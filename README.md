@@ -80,6 +80,14 @@ Reprenez les informations du calendrier et des résultats publiés par l'IBU (bi
 
 ---
 
+## 4 bis. Synchronisation automatique IBU (robot GitHub Actions)
+
+Le dépôt contient un robot (`scripts/ibu-sync.mjs`, lancé par `.github/workflows/ibu-sync.yml`) capable de récupérer sur biathlonresults.com les biathlètes engagés, le calendrier et les résultats de la Coupe du monde, et d'écrire `data/ibu/season.json`. L'application lit ce fichier toutes les 5 minutes, et vos saisies manuelles restent prioritaires.
+
+**État actuel :** le service de données de l'IBU refuse les accès non autorisés (erreur 401). La planification toutes les 15 minutes est donc **en pause**. Si l'IBU vous accorde un accès, il suffira de brancher la clé et de réactiver la planification dans le fichier du workflow.
+
+En attendant, après chaque course : **Administration › Résultats › Coller un classement**, puis collez le tableau copié depuis la page de résultats de biathlonresults.com. Les biathlètes inconnus sont ajoutés automatiquement, et les points Fantasy et gains de pronostics sont **calculés sans aucune validation**.
+
 ## 5. Règles du jeu (paramétrables)
 
 - **Budget** : 100 M au départ. Budget disponible = budget initial − achats + ventes + gains de pronostics.
