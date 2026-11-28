@@ -221,9 +221,13 @@ async function mirrorRaces() {
       updates[`datasets/official/races/${id}`] = { stageId: r.stageId, format: r.format, gender: r.gender, start: r.start, status: r.status, source: 'ibu' };
     }
   }
-  const g = globesWindow(Object.entries({ ...(state.ibu.races || {}), ...db }).filter(([id, r]) => id !== GLOBES_ID && r?.kind !== 'season').map(([, r]) => r));
+  const g = globesWindow(Object.entries({ ...(state.ibu.races || {}), ...db }).filter(([id, r]) => isRealRace(id, r)).map(([, r]) => r));
   const cg = db[GLOBES_ID];
   if (g && (!cg || cg.start !== g.lock || cg.opens !== g.opens)) updates[`datasets/official/races/${GLOBES_ID}`] = { kind: 'season', start: g.lock, opens: g.opens, status: 'scheduled', source: 'ibu' };
+  // Pseudo-courses « stage winner » : une par étape, verrouillée au premier départ de l'étape
+  const firstByStage = {};
+  for (const [id, r] of Object.entries({ ...(state.ibu.races || {}), ...db })) if (isRealRace(id, r) && r.stageId && r.start && r.status !== 'cancelled') firstByStage[r.stageId] = Math.min(firstByStage[r.stageId] || Infinity, r.start);
+  for (const [sid, start] of Object.entries(firstByStage)) { const k = SW_PREFIX + sid; if (db[k]?.start !== start) updates[`datasets/official/races/${k}`] = { kind: 'stageWinner', stageId: sid, start, status: 'scheduled', source: 'ibu' }; }
   if (!Object.keys(updates).length) return;
   mirroring = true;
   try { await backend.db.update(updates); } catch (e) { reportError('mirror', e); } finally { mirroring = false; }
@@ -233,6 +237,8 @@ async function mirrorRaces() {
 // Fait en rejoignant la ligue, définitif pour la saison. Possible jusqu'au départ de la dernière course.
 
 export const GLOBES_ID = 'globes';
+export const SW_PREFIX = 'sw-';
+const isRealRace = (id, r) => id !== GLOBES_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
 const raceBoost = (stage, settings) => isChampionship(stage) ? { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 } : null;
 export function globesWindow(raceArr) {
   const starts = raceArr.map(r => r?.start).filter(Boolean).sort((a, b) => a - b);
@@ -292,12 +298,12 @@ export function league() {
   const scores = { ...(d.scores || {}) };
   const scoringIn = mergeScoring(d.scoring), rewardsIn = mergeRewards(d.rewards);
   for (const [id, r] of entries(races)) {
-    if (scores[id] || r.kind === 'season' || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
+    if (scores[id] || !isRealRace(id, r) || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
     try {
-      scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings) }), auto: true };
+      scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings), stageWinners: state.predictions[SW_PREFIX + r.stageId] }), auto: true };
     } catch (e) { console.warn('Calcul impossible pour', id, e); }
   }
-  const raceList = entries(races).filter(([id, r]) => id !== GLOBES_ID && r?.kind !== 'season').map(([id, r]) => ({
+  const raceList = entries(races).filter(([id, r]) => isRealRace(id, r)).map(([id, r]) => ({
     id, ...r, stage: stages[r.stageId] || null, championship: isChampionship(stages[r.stageId]),
     hasResult: !!values(results[id]?.rows).length, validated: !!scores[id], autoScored: !!scores[id]?.auto,
     provisional: results[id]?.source === 'ibu' && results[id]?.official === false, resultSource: results[id]?.source || null,
@@ -314,7 +320,8 @@ export function league() {
   // Pronostic des globes de cristal
   const gw = globesWindow(raceList);
   const standings = state.ds === 'official' ? state.ibu?.standings || null : d.standings || null;
-  const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, preds: state.predictions[GLOBES_ID] || {} } : null;
+  const standingsMid = state.ds === 'official' ? state.ibu?.standingsMid || null : d.standingsMid || null;
+  const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, standingsMid, preds: state.predictions[GLOBES_ID] || {} } : null;
 
   const participants = [];
   entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });
@@ -340,10 +347,11 @@ export function league() {
       p.raceScores.push({ raceId: r.id, fantasy: f, predMoney: u?.predMoney || 0 });
       entries(u?.owned).forEach(([aid, v]) => { athletePts[aid] = round1((athletePts[aid] || 0) + v); });
     }
-    if (globes?.standings?.final) {
-      const ev = evaluateGlobes(globes.preds[p.uid], globes.standings, rewardsIn);
-      p.globes = ev; predMoney += ev.money; predHits += ev.hits;
-    }
+    // Globes : points au classement de mi-saison (après le Grand-Bornand) puis au classement final
+    p.globes = { pts: 0, lines: [] };
+    if (globes?.standingsMid) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standingsMid, scoringIn, 'Mi-saison · '); p.globes.mid = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
+    if (globes?.standings?.final) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standings, scoringIn, 'Fin de saison · '); p.globes.final = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
+    fantasy += p.globes.pts;
     p.fantasy = round1(fantasy);
     p.predMoney = round1(predMoney);
     p.predHits = predHits; p.predCount = predCount;
@@ -386,12 +394,23 @@ export function league() {
   const upcoming = raceList.filter(r => r.start > t && r.status !== 'cancelled');
   const mercato = mercatoStatus({ settings, stages, races: raceList, periods: d.mercatoPeriods, now: t });
   const me = participants.find(p => p.uid === state.user?.uid) || null;
+  // Transferts : nombre de ventes limité par période de mercato (les achats qui comblent une place libre sont libres)
+  const limit = Number(settings.maxTransfers) || 0;
+  const used = me && mercato.open && !mercato.unlimited ? me.transactions.filter(x => x.type === 'sell' && x.at >= (mercato.since || 0)).length : 0;
+  const transfers = { limit, used, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
+  // Stage winner : étape en cours (verrouillée) et prochaine étape (choix ouvert)
+  const swOf = st => st ? { stage: st, id: SW_PREFIX + st.id, pick: me ? state.predictions[SW_PREFIX + st.id]?.[me.uid] || null : null, locked: st.first <= t } : null;
+  const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
+  const nextStage = stageList.find(st => st.first && st.first > t);
+  const stageWinner = { current: swOf(curStage), next: swOf(nextStage) };
+  // Rappel : prochaine course (sous 48 h) sans pronostic
+  const pendingPred = me ? upcoming.find(r => r.start - t < 48 * 3600e3 && !state.predictions[r.id]?.[me.uid]) || null : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
 
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, participants, me,
+    validatedRaces, upcoming, globes, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, stageWinner, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -462,8 +481,21 @@ export async function sell(athleteId) {
   if (!me || !a) throw new Error('Données introuvables.');
   if (!L.mercato.open) throw new Error('Le mercato est fermé.');
   if (!me.roster.some(x => x.id === athleteId)) throw new Error('Ce biathlète n\'est pas dans votre équipe.');
+  if (L.transfers.left <= 0) throw new Error(`Vous avez déjà fait vos ${L.transfers.limit} transferts pour ce mercato.`);
   const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
   await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'sell', athleteId, price: Number(a.price), at: now() });
+}
+
+export async function saveStageWinner(stageId, pick) {
+  const L = league();
+  const st = L.stages[stageId];
+  if (!st) throw new Error('Étape introuvable.');
+  const first = L.stageList.find(x => x.id === stageId)?.first;
+  if (!first || first <= now()) throw new Error('L\'étape a commencé : le choix est verrouillé.');
+  const mine = new Set(L.me?.roster.map(x => x.id));
+  for (const g of ['M', 'F']) if (pick[g] && (!mine.has(pick[g]) || L.athletes[pick[g]]?.gender !== g)) throw new Error('Choisissez un biathlète de votre équipe.');
+  if (!pick.M && !pick.F) throw new Error('Choisissez au moins un biathlète.');
+  await db().set(dsPath(`predictions/${SW_PREFIX + stageId}/${state.user.uid}`), { M: pick.M || '', F: pick.F || '', updatedAt: now() });
 }
 
 export async function savePrediction(raceId, pred) {
@@ -542,7 +574,7 @@ export const admin = {
     if (!race) throw new Error('Course introuvable.');
     if (!values(result?.rows).length) throw new Error('Aucun résultat saisi pour cette course.');
     const preds = state.predictions[raceId] || {};
-    const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings) });
+    const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings), stageWinners: state.predictions[SW_PREFIX + race.stageId] });
     const prevAdjusted = (state.data.scores || {})[raceId]?.priceAdjusted;
     const updates = {};
     if (adjustPrices && !prevAdjusted) {

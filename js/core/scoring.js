@@ -171,10 +171,11 @@ export function ownershipAt(team, t = Infinity) {
 export const isChampionship = stage => !!(stage && (stage.championship || /world championships|championnats? du monde|mondiaux/i.test(stage.name || '')));
 
 // Pronostic des globes de cristal : top 3 final du classement général, par sexe.
-export function evaluateGlobes(pred, standings, rewardsIn) {
-  const R = mergeRewards(rewardsIn);
+// Globes de cristal : comparé au classement général (mi-saison ou final). Rapporte des points Fantasy.
+export function evaluateGlobes(pred, standings, scoringIn, tag = '') {
+  const S = mergeScoring(scoringIn);
   const lines = [];
-  if (!pred || !standings?.final) return { money: 0, lines, hits: 0 };
+  if (!pred || !standings) return { pts: 0, lines, hits: 0 };
   for (const g of ['M', 'F']) {
     const real = (standings[g] || []).slice(0, 3);
     const mine = Array.from({ length: 3 }, (_, i) => pred[g]?.[i] || null);
@@ -182,15 +183,15 @@ export function evaluateGlobes(pred, standings, rewardsIn) {
     mine.forEach((id, i) => {
       if (!id) return;
       const ok = real[i] === id; if (ok) exact++;
-      const label = `${g === 'M' ? 'Hommes' : 'Femmes'} : ${i + 1}${i ? 'e' : 'er'} au général`;
-      lines.push(ok ? { l: label, ok: true, m: Number(R.globeExact) || 0 } : { l: label, ok: real.includes(id), m: real.includes(id) ? Number(R.globePresence) || 0 : 0 });
+      const label = `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : ${i + 1}${i ? 'e' : 'er'} au général`;
+      lines.push(ok ? { l: label, ok: true, v: Number(S.globeExact) || 0 } : { l: label, ok: real.includes(id), v: real.includes(id) ? Number(S.globePresence) || 0 : 0 });
     });
-    if (exact === 3) lines.push({ l: `${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 parfait`, ok: true, m: Number(R.globePerfect) || 0 });
+    if (exact === 3) lines.push({ l: `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 parfait`, ok: true, v: Number(S.globePerfect) || 0 });
   }
-  return { money: round1(lines.reduce((s, x) => s + x.m, 0)), lines, hits: lines.filter(x => x.ok).length };
+  return { pts: round1(lines.reduce((s, x) => s + x.v, 0)), lines, hits: lines.filter(x => x.ok).length };
 }
 
-export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now, boost }) {
+export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now, boost, stageWinners }) {
   const kF = Number(boost?.fantasy) || 1, kP = Number(boost?.pred) || 1;
   const a = analyze(race, result, athletes);
   const ap = athletePoints(race, a, scoring);
@@ -200,7 +201,9 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     const owned = ownershipAt(teams?.[uid], race.start);
     const ownedPts = {};
     let fantasy = 0;
-    for (const id of owned.keys()) { const p = ap[id]?.total || 0; ownedPts[id] = round1(p * kF); fantasy += p; }
+    // Stage winner : points du biathlète choisi pour l'étape multipliés (s'il est dans l'équipe au départ)
+    const sw = stageWinners?.[uid], kSW = Number(mergeScoring(scoring).stageWinnerCoef) || 1;
+    for (const id of owned.keys()) { const p = (ap[id]?.total || 0) * (sw && (sw.M === id || sw.F === id) ? kSW : 1); ownedPts[id] = round1(p * kF); fantasy += p; }
     const pred = predictions?.[uid];
     const ev = pred ? evaluatePrediction(race, a, pred, rewards) : null;
     users[uid] = {
@@ -232,12 +235,12 @@ export function adjustedPrice(price, pts, avg, settings) {
 // Statut du mercato à l'instant "now".
 export function mercatoStatus({ settings, stages, races, periods, now }) {
   const mode = settings.mercatoMode || 'auto';
-  if (mode === 'open') return { open: true, label: 'Ouvert (manuel)', until: null };
+  if (mode === 'open') return { open: true, label: 'Ouvert (manuel)', until: null, unlimited: true };
   if (mode === 'closed') return { open: false, label: 'Fermé (manuel)', until: null };
   if (mode === 'periods') {
     const list = values(periods).sort((a, b) => a.start - b.start);
     const cur = list.find(p => p.start <= now && now < p.end);
-    if (cur) return { open: true, label: cur.label || 'Période de mercato', until: cur.end };
+    if (cur) return { open: true, label: cur.label || 'Période de mercato', until: cur.end, since: cur.start };
     const next = list.find(p => p.start > now);
     return { open: false, label: 'Fermé', until: null, nextOpen: next?.start || null };
   }
@@ -253,9 +256,12 @@ export function mercatoStatus({ settings, stages, races, periods, now }) {
   Object.entries(byStage).forEach(([k, list]) => windows.push({ start: Math.min(...list), end: Math.max(...list) + buffer, open: MERCATO_OPEN_STAGES.includes(k) || !!stages?.[k]?.mercatoOpen }));
   windows.sort((a, b) => a.start - b.start);
   const exc = windows.find(w => w.open && w.start <= now && now < w.end);
-  if (exc) return { open: true, label: 'Ouvert exceptionnellement pendant l\'étape', until: windows.find(w => !w.open && w.start > now)?.start || null };
+  if (exc) return { open: true, label: 'Ouvert exceptionnellement pendant l\'étape', until: windows.find(w => !w.open && w.start > now)?.start || null, unlimited: true };
   const cur = windows.find(w => !w.open && w.start <= now && now < w.end);
   if (cur) return { open: false, label: 'Fermé pendant l\'étape', until: null, nextOpen: cur.end };
   const next = windows.find(w => !w.open && w.start > now);
-  return { open: true, label: 'Ouvert entre les étapes', until: next ? next.start : null };
+  // Début de la fenêtre : fin de la dernière étape close (ou fin d'une ouverture exceptionnelle)
+  const prev = windows.filter(w => w.end <= now).sort((a, b) => b.end - a.end)[0];
+  if (prev?.open) return { open: true, label: 'Ouvert entre les étapes', until: next ? next.start : null, unlimited: true };
+  return { open: true, label: 'Ouvert entre les étapes', until: next ? next.start : null, since: prev ? prev.end : 0 };
 }

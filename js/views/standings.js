@@ -27,7 +27,7 @@ function podium(top, medals = false) {
   return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
 }
 
-// Gage du dernier : propositions des joueurs puis choix final à la mi-saison
+// Gage du dernier : propositions des joueurs puis choix final après le Grand-Bornand
 function gageCard(L) {
   const g = L.gage;
   const last = L.byGeneral.length > 1 ? L.byGeneral[L.byGeneral.length - 1] : null;
@@ -35,7 +35,7 @@ function gageCard(L) {
   if (g.final) return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="badge">Choix final</span></div>
     <p class="gage-final">${esc(g.final)}</p>
     ${last ? `<p class="muted small">Lanterne rouge actuelle : <b>${esc(last.name)}</b>. Le dernier du classement général en fin de saison relèvera ce gage.</p>` : ''}</div>`;
-  return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="muted small">choix final à la mi-saison</span></div>
+  return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="muted small">choix final après le Grand-Bornand</span></div>
     ${g.proposals.length ? `<ol class="leader">${g.proposals.map(x => `<li><span class="grow">${esc(x.text)}<br><span class="muted small">${x.who.map(esc).join(', ')}</span></span><b>${x.votes} vote${x.votes > 1 ? 's' : ''}</b></li>`).join('')}</ol>` : '<p class="muted small">Aucune proposition pour l\'instant.</p>'}
     ${L.me ? `<details class="gage-edit" ${mine ? '' : 'open'}><summary>${mine ? 'Modifier ma proposition' : 'Proposer un gage'}</summary>
       <form data-submit="gage" class="stack">${gageFields(mine, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
@@ -46,7 +46,7 @@ export default {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
     const table = (list, cols) => list.length ? `<div class="table-wrap"><table class="table standings"><thead><tr><th>#</th><th>Participant</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>
-      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]])}</td><td><b>${esc(p.name)}</b>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
+      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]])}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><b>${esc(p.name)}</b>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}<span class="muted small see-team">Voir l'équipe ›</span></button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>` : empty('Aucun participant');
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
@@ -98,6 +98,16 @@ export default {
   },
   actions: {
     tab: (el, c) => { tab = el.dataset.v; c.rerender(); },
+    'see-team': (el, c) => {
+      const L = c.L, p = L.participants.find(x => x.uid === el.dataset.uid);
+      if (!p) return;
+      const row = x => { const a = L.athletes[x.id] ? { id: x.id, ...L.athletes[x.id] } : null; return `<li class="tm-row">${avatar(a, 34)}<span class="grow"><b>${esc(a?.name || x.id)}</b><br><span class="muted small">${flag(a?.nation)} ${esc(a?.nation || '')} · ${fmtPts(p.athletePts[x.id] || 0)} pts pour ${esc(p.name)}</span></span><b>${fmtM(a?.price)}</b></li>`; };
+      const by = g => p.roster.filter(x => L.athletes[x.id]?.gender === g);
+      const sec = (g, l) => `<h3>${l} <span class="muted small">${by(g).length}/${g === 'M' ? L.settings.maxMen : L.settings.maxWomen}</span></h3>${by(g).length ? `<ol class="leader">${by(g).map(row).join('')}</ol>` : '<p class="muted">Aucun biathlète.</p>'}`;
+      c.openModal(`<h2>Équipe de ${esc(p.name)}</h2>
+        <div class="pred-summary"><div><span class="muted small">Classement</span><b>${p.rank_general}e · ${fmtPts(p.general)} pts</b></div><div><span class="muted small">Valeur de l'équipe</span><b>${fmtM(p.teamValue)}</b></div></div>
+        ${sec('M', 'Hommes')}${sec('F', 'Femmes')}`);
+    },
   },
   submits: {
     gage: (f, fd, btn, c) => c.run(() => c.store.saveGage(gageFromForm(fd)), 'Proposition de gage enregistrée.', btn),

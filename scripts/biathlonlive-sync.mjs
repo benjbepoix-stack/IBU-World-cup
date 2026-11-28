@@ -336,11 +336,28 @@ async function main() {
     }
     if (st.M.length || st.F.length) standings = st;
   }
+  // Classement de mi-saison : figé une fois toutes les courses de l'année civile (jusqu'au
+  // Grand-Bornand, dernière étape avant 2027) officialisées. Sert au pronostic des globes.
+  let standingsMid = cache?.standingsMid || null;
+  if (!standingsMid && standings) {
+    const newYear = Date.UTC(2027, 0, 1);
+    const firstHalf = Object.entries(races).filter(([, r]) => r.start < newYear && r.status !== 'cancelled');
+    if (firstHalf.length && firstHalf.every(([id]) => results[id]?.official)) standingsMid = { ...standings, final: false, mid: true, at: Date.now() };
+  }
+
+  // Marché : seuls les biathlètes ayant pris part à une course de la saison sont proposés
+  // (les nouveaux venus, par exemple montés de l'IBU Cup, apparaissent dès leur première course).
+  const raced = new Set();
+  for (const res of Object.values(results)) for (const row of Object.values(res.rows || {})) {
+    if (row.athleteId) raced.add(row.athleteId);
+    for (const id of row.athleteIds || []) raced.add(id);
+  }
+  for (const [id, a] of Object.entries(athletes)) a.active = raced.has(id);
 
   // 6. Écriture si changement
-  const payload = { athletes, stages, races, results, prevRanking, standings };
+  const payload = { athletes, stages, races, results, prevRanking, standings, standingsMid };
   const body = JSON.stringify(payload);
-  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings }) : null;
+  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings, standingsMid: previous.standingsMid }) : null;
   log(`${requests} page(s) lue(s)`);
   if (prevBody === body) { log('aucun changement'); return; }
   const doc = { meta: { kind: 'official', provider: 'biathlon.live', source: 'Résultats officiels IBU, via biathlon.live', season: SEASON, generatedAt: new Date().toISOString() }, ...payload };

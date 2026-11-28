@@ -180,7 +180,7 @@ export function gageFields(current = null, proposals = []) {
   const curText = current?.choice === 'other' ? String(current.text || '') : '';
   const radio = (v, label, sub, on) => `<label class="gage-opt"><input type="radio" name="gage" value="${esc(v)}" ${on ? 'checked' : ''}><span>${esc(label)}${sub ? `<small class="muted">${esc(sub)}</small>` : ''}</span></label>`;
   return `<fieldset class="gage-fields"><legend>Gage du dernier en fin de saison</legend>
-    <p class="muted small">Choisissez le gage que le dernier du classement général devra relever, ou proposez le vôtre. Les propositions sont visibles par tous, le choix final se fera à la mi-saison.</p>
+    <p class="muted small">Choisissez le gage que le dernier du classement général devra relever, ou proposez le vôtre. Les propositions sont visibles par tous, le choix final se fera après l'étape du Grand-Bornand.</p>
     ${presets.map(([k, l]) => radio(k, l, '', current?.choice === k)).join('')}
     ${others.map(p => radio('t:' + p.text, p.text, `Proposé par ${p.who.join(', ')}`, curText && curText.toLowerCase() === p.text.toLowerCase())).join('')}
     <input name="gageText" maxlength="140" placeholder="Ou écrivez votre propre gage" value="" aria-label="Votre propre gage">
