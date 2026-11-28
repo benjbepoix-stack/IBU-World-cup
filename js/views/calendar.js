@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtHour } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceStatus, flag, empty, demoBadge, raceImg } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceStatus, flag, empty, demoBadge, raceImg, stageTitle, stageKind } from '../ui.js';
 
 const F = { gender: '', show: 'upcoming' };
 
@@ -10,8 +10,8 @@ export default {
     const match = r => (!F.gender || r.gender === F.gender) && (F.show === 'all' || r.start > t || (r.start <= t && !r.validated));
     const stages = L.stageList.map(s => ({ ...s, list: s.races.filter(match) })).filter(s => s.list.length);
     const orphan = L.raceList.filter(r => !r.stage && match(r));
-    const block = (title, sub, list) => `<div class="card stage">
-      <div class="stage-head"><div><h2>${title}</h2><p class="muted small">${sub}</p></div></div>
+    const block = (title, sub, list, s = null) => `<div class="card stage ${s?.championship ? 'champ' : ''}">
+      <div class="stage-head"><div>${s ? `<p class="stage-kind">${stageKind(s)}</p>` : ''}<h2>${title}</h2><p class="muted small">${sub}</p></div></div>
       <div class="race-list">${list.map(r => `
         <a class="race-row ${r.status === 'cancelled' ? 'cancelled' : ''}" href="${r.hasResult ? `#/resultats/${r.id}` : `#/pronostics/${r.id}`}">
           <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
@@ -22,9 +22,9 @@ export default {
         </a>`).join('')}</div>
     </div>`;
     const html = stages.map(s => block(
-      `${esc(s.name || 'Étape')} ${s.location ? `· ${esc(s.location)}` : ''}`,
+      esc(stageTitle(s)),
       `${s.country ? `${flag(s.country)} ${esc(NATIONS[s.country] || s.country)} · ` : ''}${esc(fmtDate(s.first, { day: 'numeric', month: 'long' }))} → ${esc(fmtDate(s.last, { day: 'numeric', month: 'long', year: 'numeric' }))}`,
-      s.list)).join('') + (orphan.length ? block('Courses hors étape', '', orphan) : '');
+      s.list, s)).join('') + (orphan.length ? block('Courses hors étape', '', orphan) : '');
     return `
     <section class="page-head"><div><p class="eyebrow">Calendrier ${demoBadge(L)}</p><h1>Coupe du monde ${esc(L.settings.season)}</h1></div></section>
     <div class="row wrap gap-s toolbar">

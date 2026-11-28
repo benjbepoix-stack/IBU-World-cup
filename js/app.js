@@ -2,7 +2,7 @@
 
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
-import { icon, demoBadge } from './ui.js';
+import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
 import { PHOTOS } from './config/photos.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -188,7 +188,9 @@ function shell() {
 }
 
 function heroStyle() {
-  const bg = PHOTOS.hero ? `url('${PHOTOS.hero}'), ` : '';
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 900 && PHOTOS.heroMobile;
+  const photo = narrow ? PHOTOS.heroMobile : PHOTOS.hero;
+  const bg = photo ? `url('${photo}'), ` : '';
   return `background-image:${bg}url('assets/illustrations/hero.svg')`;
 }
 
@@ -229,6 +231,7 @@ function authScreen() {
         <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
         <label>Code d'invitation de la ligue<input name="code" ${local ? '' : 'required'} placeholder="Fourni par l'administrateur" autocapitalize="characters"></label>
+        ${gageFields()}
         <button class="btn primary block" type="submit">Créer mon compte</button>
       </form>
       ${local ? `<p class="hint">${icon('info', 15)} <b>Mode local</b> : Firebase n'est pas encore configuré. Les comptes et données restent dans ce navigateur. Le premier compte créé devient administrateur.</p>` : ''}
@@ -244,6 +247,7 @@ function pendingScreen() {
     <form data-submit="join" class="stack">
       <label>Pseudo<input name="name" required maxlength="30" value="${esc((s.user.email || '').split('@')[0])}"></label>
       <label>Code d'invitation<input name="code" required autocapitalize="characters"></label>
+      ${gageFields()}
       <button class="btn primary block">Rejoindre</button>
     </form>
     <details class="hint"><summary>Vous êtes l'organisateur ?</summary>
@@ -288,11 +292,11 @@ const globalSubmits = {
     if (fd.get('password').length < 6) return toast('Mot de passe : 6 caractères minimum.', 'error');
     if (!fd.get('name').trim()) return toast('Choisissez un pseudo.', 'error');
     return run(async () => {
-      try { await store.auth.signUp(fd.get('email').trim(), fd.get('password'), fd.get('name'), fd.get('code')); }
+      try { await store.auth.signUp(fd.get('email').trim(), fd.get('password'), fd.get('name'), fd.get('code'), gageFromForm(fd)); }
       catch (e) { if (store.state.user) throw new Error('Compte créé, mais le code d\'invitation est refusé. Vérifiez-le ci-dessous.'); throw e; }
     }, null, btn);
   },
-  join: (f, fd, btn) => run(() => store.joinLeague(fd.get('name'), fd.get('code')), 'Bienvenue dans la ligue !', btn).then(() => { shellKey = null; render(); }),
+  join: (f, fd, btn) => run(() => store.joinLeague(fd.get('name'), fd.get('code'), gageFromForm(fd)), 'Bienvenue dans la ligue !', btn).then(() => { shellKey = null; render(); }),
 };
 
 function handlersFor(kind) {

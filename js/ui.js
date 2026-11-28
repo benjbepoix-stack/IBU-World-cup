@@ -1,12 +1,31 @@
 // Composants d'interface réutilisables (HTML sous forme de chaînes).
 
 import { esc, initials, fmtM, fmtPts, fmtDate, fmtHour, countdown, values } from './core/utils.js';
-import { FORMATS, GENDERS, NATIONS, flagEmoji } from './core/defaults.js';
+import { FORMATS, GENDERS, NATIONS, flagEmoji, GAGE_OPTIONS } from './core/defaults.js';
 import { PHOTOS } from './config/photos.js';
 
 const ILLUSTRATION = { sprint: 'track', pursuit: 'forest', individual: 'range', shortIndividual: 'range', mass: 'stadium', relay: 'stadium', mixedRelay: 'range', singleMixed: 'track' };
 export const raceImageUrl = r => PHOTOS[r?.format] || `assets/illustrations/${ILLUSTRATION[r?.format] || 'stadium'}.svg`;
-export const raceImg = (r, cls = '') => `<img class="race-img ${cls}" src="${esc(raceImageUrl(r))}" alt="" loading="lazy" decoding="async">`;
+// Emblème de chaque format de course (dessin original, trait fin)
+const FORMAT_ICONS = {
+  sprint: '<circle cx="16" cy="18" r="10"/><path d="M13 4h6M16 4v4M16 18l4.5-5"/><path d="M25 9l2-2"/>',
+  pursuit: '<path d="M5 9l7 7-7 7"/><path d="M14 9l7 7-7 7"/><circle cx="26.5" cy="16" r="1.6" fill="currentColor" stroke="none"/>',
+  individual: '<circle cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="7"/><circle cx="16" cy="16" r="2.5" fill="currentColor" stroke="none"/>',
+  shortIndividual: '<circle cx="14" cy="18" r="9.5"/><circle cx="14" cy="18" r="4.5"/><path d="M14 18L27 5M21 5h6v6"/>',
+  mass: '<path d="M8 27V8M16 27V5M24 27V8"/><path d="M4.5 11.5L8 8l3.5 3.5M12.5 8.5L16 5l3.5 3.5M20.5 11.5L24 8l3.5 3.5"/>',
+  relay: '<path d="M7 13a10 10 0 0 1 17.5-4.5"/><path d="M25 4.5v4.5h-4.5"/><path d="M25 19a10 10 0 0 1-17.5 4.5"/><path d="M7 27.5V23h4.5"/>',
+  mixedRelay: '<circle cx="11" cy="12" r="5.5"/><path d="M11 17.5V27M7.5 23h7"/><circle cx="21" cy="19" r="5.5"/><path d="M25 15l3.5-3.5M24 11.5h4.5V16"/>',
+  singleMixed: '<path d="M5 11h21M21 6l5 5-5 5"/><path d="M27 21H6M11 16l-5 5 5 5"/>',
+};
+export const formatIcon = (format, size = 24) => `<svg class="fmt-ico" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMAT_ICONS[format] || FORMAT_ICONS.sprint}</svg>`;
+// Visuel d'une course : photo choisie dans js/config/photos.js, sinon l'emblème du format.
+export const raceImg = (r, cls = '') => PHOTOS[r?.format]
+  ? `<img class="race-img ${cls}" src="${esc(PHOTOS[r.format])}" alt="" loading="lazy" decoding="async">`
+  : `<span class="race-emblem f-${esc(r?.format || 'sprint')} ${r?.championship ? 'champ' : ''} ${cls}" title="${esc(FORMATS[r?.format]?.label || '')}">${formatIcon(r?.format, 40)}</span>`;
+// Nom court d'une étape (« Kontiolahti ») et type d'épreuve
+export const stageTitle = s => s ? (s.location || String(s.name || '').replace(/^.*?(world cup|world championships|coupe du monde)\s*(biathlon)?\s*/i, '') || s.name || 'Étape') : 'Étape';
+export const stageKind = s => s?.championship ? 'Championnats du monde' : 'Coupe du monde';
+export const champBadge = r => r?.championship || r?.stage?.championship ? '<span class="badge champ">Mondiaux</span>' : '';
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
@@ -58,7 +77,7 @@ export function avatar(a, size = 40) {
 }
 
 export const genderTag = g => `<span class="tag g-${esc(g)}">${esc(g === 'M' ? 'H' : g === 'F' ? 'F' : 'Mixte')}</span>`;
-export const formatTag = r => `<span class="tag fmt">${esc(FORMATS[r.format]?.label || r.format || '—')}</span>`;
+export const formatTag = r => `<span class="tag fmt">${formatIcon(r.format, 14)}${esc(FORMATS[r.format]?.label || r.format || '—')}</span>${r.championship ? ' <span class="badge champ">Mondiaux</span>' : ''}`;
 export const raceTitle = r => `${FORMATS[r.format]?.label || r.format || 'Course'} ${GENDERS[r.gender] ? (r.gender === 'X' ? '' : (r.gender === 'M' ? 'hommes' : 'femmes')) : ''}`.trim();
 export const raceWhere = r => r.stage ? `${esc(r.stage.location || r.stage.name || '')}${r.stage.country ? ' ' + flag(r.stage.country) : ''}` : '<span class="muted">Étape non renseignée</span>';
 
@@ -143,3 +162,20 @@ export function lastResultsMini(stats) {
 }
 
 export { fmtM, fmtPts, fmtDate, fmtHour, values };
+
+// Gage du dernier : champs du formulaire (inscription, classement)
+export function gageFields(current = null) {
+  const opts = Object.entries(GAGE_OPTIONS);
+  return `<fieldset class="gage-fields"><legend>Gage du dernier en fin de saison</legend>
+    <p class="muted small">Proposez le gage que le dernier du classement général devra relever. Le choix final se fera à la mi-saison.</p>
+    ${opts.map(([k, l]) => `<label class="gage-opt"><input type="radio" name="gage" value="${k}" ${current?.choice === k ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}
+    <input name="gageText" maxlength="140" placeholder="Si « Autre » : écrivez votre gage" value="${esc(current?.choice === 'other' ? current.text || '' : '')}" aria-label="Votre gage">
+  </fieldset>`;
+}
+export function gageFromForm(fd) {
+  const text = String(fd.get('gageText') || '').trim();
+  let choice = fd.get('gage');
+  if (text && (!choice || choice === 'other')) choice = 'other';
+  if (!choice || (choice === 'other' && !text)) return null;
+  return { choice, text: choice === 'other' ? text : '' };
+}

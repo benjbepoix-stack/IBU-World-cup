@@ -6,6 +6,19 @@ export const SEASON = '2026-2027';
 // résultats (biathlon.live) ne publie pas les temps de ski. Passer à true pour le réactiver.
 export const BEST_SKI_PREDICTION = false;
 
+// Pronostics de course : uniquement le podium (le vainqueur et le top 5 ne sont plus demandés).
+export const PODIUM_ONLY = true;
+
+// Gage du dernier au classement général en fin de saison : chaque joueur propose un gage en
+// rejoignant la ligue, l'administrateur arrête le choix final à la mi-saison.
+export const GAGE_OPTIONS = {
+  apero: 'Payer l\'apéro',
+  photo: 'Photo de profil choisie par le vainqueur pendant un mois',
+  fondue: 'Préparer une fondue ou une raclette pour tout le monde',
+  other: 'Autre',
+};
+export const gageText = g => !g ? '' : g.choice === 'other' ? String(g.text || '').trim() : (GAGE_OPTIONS[g.choice] || '');
+
 export const FORMATS = {
   sprint:          { label: 'Sprint',              short: 'SP',  relay: false },
   pursuit:         { label: 'Poursuite',           short: 'PU',  relay: false },
@@ -39,6 +52,9 @@ export const DEFAULT_SETTINGS = {
   priceAutoMaxPct: 15,          // variation maximale par course (%)
   priceMin: 2,
   priceMax: 30,
+  championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
+  championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés
+  gageFinal: '',                // gage du dernier, arrêté par l'administrateur à la mi-saison
 };
 
 export const DEFAULT_SCORING = {
@@ -76,6 +92,9 @@ export const DEFAULT_REWARDS = {
   bestShooter: 1.5,
   winnerMisses: 1,
   frenchTop10: 1,
+  globeExact: 3,        // Pronostic des globes (classement général final) : place exacte
+  globePresence: 1,     // dans le top 3 final mais mal placé
+  globePerfect: 5,      // top 3 parfait (par classement)
 };
 
 export const SCORING_LABELS = {
@@ -92,6 +111,7 @@ export const REWARD_LABELS = {
   perfectPodium: 'Bonus podium parfait', top5Exact: 'Top 5 : place exacte', top5Presence: 'Top 5 : présent mais mal placé',
   bestSki: 'Meilleur temps de ski', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
   frenchTop10: 'Nombre de Français dans le top 10',
+  globeExact: 'Globes : place exacte au général final', globePresence: 'Globes : dans le top 3 mais mal placé', globePerfect: 'Globes : top 3 parfait',
 };
 
 export const NATIONS = {

@@ -1,6 +1,6 @@
 // Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
 import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1 } from '../core/utils.js';
-import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, DEFAULT_SETTINGS, BEST_SKI_PREDICTION } from '../core/defaults.js';
+import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, DEFAULT_SETTINGS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge, athleteName } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers, sortedTransactions } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
@@ -47,6 +47,10 @@ function tabLigue(L, state) {
       <label>Nombre d'hommes<input name="maxMen" type="number" min="0" max="20" value="${L.settings.maxMen}"></label>
       <label>Nombre de femmes<input name="maxWomen" type="number" min="0" max="20" value="${L.settings.maxWomen}"></label>
       <label>Poids des pronostics au général (pts par M)<input name="generalPredictionWeight" type="number" step="0.5" min="0" value="${L.settings.generalPredictionWeight}"></label>
+      <label>Mondiaux : coefficient des points Fantasy<input name="championshipCoef" type="number" step="0.1" min="1" value="${L.settings.championshipCoef}"></label>
+      <label>Mondiaux : coefficient des gains de pronostics<input name="championshipPredCoef" type="number" step="0.1" min="1" value="${L.settings.championshipPredCoef}"></label>
+      <label>Gage final du dernier (à fixer à la mi-saison, vide = vote en cours)<input name="gageFinal" maxlength="140" list="gage-props" value="${esc(L.settings.gageFinal || '')}" placeholder="${esc(L.gage.proposals[0]?.text || 'Choisir parmi les propositions')}"></label>
+      <datalist id="gage-props">${L.gage.proposals.map(x => `<option value="${esc(x.text)}">${x.votes} vote(s)</option>`).join('')}</datalist>
       <div class="full row end"><button class="btn primary">Enregistrer</button></div>
     </form>
   </div>`;
@@ -232,7 +236,7 @@ function tabBaremes(L) {
     </form></div>
   <div class="card"><div class="card-head"><h2>Barème des gains de pronostics (M)</h2><button class="btn sm ghost" data-action="reset-rewards">Valeurs par défaut</button></div>
     <form data-submit="rewards" class="stack">
-      <div class="form-grid">${Object.entries(REWARD_LABELS).filter(([k]) => k !== 'bestSki' || BEST_SKI_PREDICTION).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
+      <div class="form-grid">${Object.entries(REWARD_LABELS).filter(([k]) => (k !== 'bestSki' || BEST_SKI_PREDICTION) && (!PODIUM_ONLY || !['winner', 'top5Exact', 'top5Presence'].includes(k))).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
       <div class="row end"><button class="btn primary">Enregistrer les gains</button></div>
     </form>
     <p class="muted small">Après une modification de barème, utilisez « Recalculer toutes les courses validées » (onglet Résultats) pour l'appliquer rétroactivement.</p>
@@ -670,7 +674,7 @@ export default {
     invite: (f, fd, btn, c) => c.run(() => c.store.admin.setInviteCode(fd.get('code').trim()), 'Code d\'invitation enregistré.', btn),
     settings: (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
       leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
-      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')),
+      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
     }), 'Paramètres enregistrés.', btn),
     'mercato-mode': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ mercatoMode: fd.get('mercatoMode'), mercatoBufferHours: Number(fd.get('mercatoBufferHours')) || 0 }), 'Mercato mis à jour.', btn),
     'add-period': (f, fd, btn, c) => {

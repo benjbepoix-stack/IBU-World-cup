@@ -1,7 +1,7 @@
 import { esc, fmtM, fmtPts, normName } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
 import { icon, avatar, flag, empty, trend, lastResultsMini, countdownEl, demoBadge } from '../ui.js';
-import { tradeActions } from './athlete-modal.js';
+import { tradeActions, tradeButton } from './athlete-modal.js';
 
 const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc', onlyAvailable: false };
 
@@ -32,11 +32,7 @@ function listHtml(L) {
   return `<p class="muted small">${list.length} biathlète(s)</p><div class="ath-list">${list.map(a => {
     const st = L.stats[a.id] || {};
     const owned = me?.roster.some(x => x.id === a.id);
-    const full = me && (a.gender === 'M' ? me.men >= L.settings.maxMen : me.women >= L.settings.maxWomen);
-    const tooExpensive = me && Number(a.price) > me.budget + 1e-9;
-    let btn;
-    if (owned) btn = `<button class="btn sm danger" data-action="sell" data-id="${esc(a.id)}" ${L.mercato.open ? '' : 'disabled'}>Vendre</button>`;
-    else btn = `<button class="btn sm primary" data-action="buy" data-id="${esc(a.id)}" ${!L.mercato.open || full || tooExpensive || a.active === false ? 'disabled' : ''} title="${full ? 'Effectif complet' : tooExpensive ? 'Budget insuffisant' : ''}">Acheter</button>`;
+    const btn = tradeButton(L, a, true);
     return `<div class="ath-row ${owned ? 'owned' : ''} ${a.active === false ? 'inactive' : ''}">
       <button class="ath-main" data-action="open-athlete" data-id="${esc(a.id)}">
         ${avatar(a, 44)}
@@ -46,6 +42,27 @@ function listHtml(L) {
       <div class="ath-btn">${owned ? '<span class="badge ok">Dans mon équipe</span>' : ''}${btn}</div>
     </div>`;
   }).join('')}</div>`;
+}
+
+// Sélection préparée pendant la fermeture du mercato
+function selectionCard(L) {
+  const me = L.me, d = L.draft;
+  if (!me || (!d.buy.length && !d.sell.length)) return L.mercato.open || !me ? '' : `<p class="hint">${icon('info', 15)} Mercato fermé : sélectionnez dès maintenant les biathlètes à recruter ou à vendre. Vous validerez votre sélection à l'ouverture du mercato.</p>`;
+  const A = id => L.athletes[id] ? { id, ...L.athletes[id] } : null;
+  const buys = d.buy.map(A).filter(Boolean), sells = d.sell.map(A).filter(Boolean);
+  const budget = me.budget + sells.reduce((s, a) => s + Number(a.price), 0) - buys.reduce((s, a) => s + Number(a.price), 0);
+  const count = g => me.roster.filter(x => x.athlete?.gender === g && !d.sell.includes(x.id)).length + buys.filter(a => a.gender === g).length;
+  const men = count('M'), women = count('F');
+  const problems = [budget < -1e-9 && 'budget dépassé', men > L.settings.maxMen && `${men} hommes`, women > L.settings.maxWomen && `${women} femmes`].filter(Boolean);
+  const line = (a, kind) => `<li><span class="grow">${kind === 'buy' ? '<span class="pos">+</span>' : '<span class="neg">−</span>'} ${esc(a.name)} <span class="muted small">${flag(a.nation)}</span></span><b>${fmtM(a.price)}</b><button class="icon-btn sm" data-action="${kind === 'buy' ? 'draft-buy' : 'draft-sell'}" data-id="${esc(a.id)}" aria-label="Retirer">${icon('close', 16)}</button></li>`;
+  return `<div class="card selection-card">
+    <div class="card-head"><h2>Ma sélection</h2><button class="link" data-action="draft-clear">Tout effacer</button></div>
+    <ul class="sel-list">${sells.map(a => line(a, 'sell')).join('')}${buys.map(a => line(a, 'buy')).join('')}</ul>
+    <div class="mini-stats"><span>Budget après <b class="${budget < 0 ? 'neg' : ''}">${fmtM(budget)}</b></span><span>Hommes <b>${men}/${L.settings.maxMen}</b></span><span>Femmes <b>${women}/${L.settings.maxWomen}</b></span></div>
+    ${problems.length ? `<p class="hint warn">${icon('info', 15)} À ajuster : ${problems.join(', ')}.</p>` : ''}
+    <button class="btn primary block" data-action="draft-commit" ${L.mercato.open ? '' : 'disabled'}>${L.mercato.open ? 'Valider ma sélection' : `Validation à l'ouverture du mercato${L.mercato.nextOpen ? ` · ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}`}</button>
+    <p class="muted small">Prix indicatifs : la validation se fait aux prix du moment.</p>
+  </div>`;
 }
 
 export default {
@@ -60,6 +77,7 @@ export default {
         <span class="muted small">${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, L.now)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}</span></div>
       ${me ? `<div class="mini-stats"><span>Budget <b>${fmtM(me.budget)}</b></span><span>Hommes <b>${me.men}/${L.settings.maxMen}</b></span><span>Femmes <b>${me.women}/${L.settings.maxWomen}</b></span></div>` : ''}
     </div>
+    ${selectionCard(L)}
     <form class="filters card" data-live id="mercato-filters" onsubmit="return false">
       <label class="search">${icon('search', 18)}<input name="q" type="search" placeholder="Rechercher un biathlète" value="${esc(F.q)}" autocomplete="off"></label>
       <div class="seg sm" role="group">
@@ -83,5 +101,12 @@ export default {
   actions: {
     ...tradeActions(),
     'm-gender': (el, c) => { F.gender = el.dataset.v; c.rerender(); },
+    'draft-clear': (el, c) => c.store.clearDraft(),
+    'draft-commit': async (el, c) => {
+      el.disabled = true;
+      const { done, failed } = await c.store.commitDraft();
+      if (failed.length) c.toast(`${done.length} opération(s) validée(s). Refusé : ${failed.map(f => `${c.L.athletes[f.id]?.name || f.id} (${f.msg})`).join(', ')}`, 'error');
+      else c.toast(`Sélection validée : ${done.length} opération(s).`);
+    },
   },
 };

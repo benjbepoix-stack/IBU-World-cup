@@ -235,6 +235,7 @@ async function main() {
       country: ev.nat || cachedStage?.country || '',
       order: ++order,
       startDate: info.startDate ?? null, endDate: info.endDate ?? null,
+      championship: /world championships/i.test(info.name || ''),
       source: 'ibu', provider: 'biathlon.live',
     };
     for (const r of info.races) {
@@ -321,10 +322,25 @@ async function main() {
     }
   }
 
-  // 5. Écriture si changement
-  const payload = { athletes, stages, races, results, prevRanking };
+  // 5. Classement général de la saison en cours (top 10 par sexe), relu quand un nouveau résultat
+  //    arrive ; "final" une fois la saison terminée. Sert au pronostic des globes de cristal.
+  const newResults = Object.keys(results).filter(id => JSON.stringify(results[id]) !== JSON.stringify(cache?.results?.[id]));
+  let standings = cache?.standings || null;
+  if (!standings?.final && (newResults.length || !standings) && Object.keys(results).length) {
+    const st = { season: SEASON, final: true, M: [], F: [] };
+    for (const [g, path] of [['M', 'total-men'], ['F', 'total-women']]) {
+      const html = await page(`/en/rankings/${SEASON}/world-cup/${path}`);
+      if (!html) { st.final = false; continue; }
+      if (!/final standings/i.test(text(html))) st.final = false;
+      st[g] = parseRanking(html).slice(0, 10).map(r => seen(r.name, r.nation, g));
+    }
+    if (st.M.length || st.F.length) standings = st;
+  }
+
+  // 6. Écriture si changement
+  const payload = { athletes, stages, races, results, prevRanking, standings };
   const body = JSON.stringify(payload);
-  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking }) : null;
+  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings }) : null;
   log(`${requests} page(s) lue(s)`);
   if (prevBody === body) { log('aucun changement'); return; }
   const doc = { meta: { kind: 'official', provider: 'biathlon.live', source: 'Résultats officiels IBU, via biathlon.live', season: SEASON, generatedAt: new Date().toISOString() }, ...payload };

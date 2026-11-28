@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate, fmtHour, clamp } from '../core/utils.js';
-import { icon, raceTitle, raceWhere, formatTag, genderTag, countdownEl, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, teamName, flag, raceImg } from '../ui.js';
+import { icon, raceTitle, raceWhere, formatTag, genderTag, countdownEl, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, teamName, flag, raceImg, stageTitle, stageKind } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
 const dateRange = (a, b) => {
@@ -70,9 +70,9 @@ export default {
     <section class="home-hero">
       ${timeline}
       <div class="hh-center">
-        <p class="kicker">Coupe du monde IBU · Fantasy ${demoBadge(L)}</p>
-        ${current ? `<a class="glass-pill" href="#/calendrier">${esc(current.location || current.name || 'Étape')} ${icon('arrow', 22)}</a>
-          <p class="hh-sub">${esc(current.name || '')}${current.country ? ' · ' + flag(current.country) : ''} · ${esc(dateRange(current.first, current.last))}</p>`
+        <p class="kicker ${current?.championship ? 'gold' : ''}">${current ? stageKind(current) : 'Coupe du monde'} ${demoBadge(L)}</p>
+        ${current ? `<a class="glass-pill" href="#/calendrier">${esc(stageTitle(current))} ${icon('arrow', 22)}</a>
+          <p class="hh-sub">${current.country ? flag(current.country) + ' · ' : ''}${esc(dateRange(current.first, current.last))}${current.championship ? ` · points ×${esc(L.settings.championshipCoef)}` : ''}</p>`
           : `<a class="glass-pill" href="#/calendrier">Calendrier ${icon('arrow', 22)}</a>`}
         ${next ? `<p class="hh-count">${icon('clock', 15)} Prochain départ dans ${countdownEl(next.start, t)}</p>` : ''}
       </div>
@@ -94,6 +94,9 @@ export default {
         <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, t)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, t)}` : ''}</small></span>
         <a class="btn sm ${L.mercato.open ? 'primary' : 'ghost'}" href="#/mercato">Mercato</a>
       </div>
+      ${L.globes?.open && !L.globes.preds[state.user.uid] ? `<a class="feature-banner" href="#/pronostics"><span class="fb-ico">${icon('trophy', 22)}</span><span class="grow"><b>Globes de cristal</b><small>Pronostiquez le top 3 final du général avant la reprise · ${countdownEl(L.globes.lock, t)}</small></span>${icon('arrow', 20)}</a>` : ''}
+      ${L.championshipRaces.some(r => r.start > t) ? (() => { const s = L.stageList.find(x => x.championship); return `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">🏆</span><span class="grow"><b>Championnats du monde${s ? ' · ' + esc(stageTitle(s)) : ''}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })() : ''}
+      ${L.draft.buy.length + L.draft.sell.length ? `<a class="feature-banner" href="#/mercato"><span class="fb-ico">${icon('market', 22)}</span><span class="grow"><b>Ma sélection : ${L.draft.buy.length + L.draft.sell.length} mouvement(s)</b><small>${L.mercato.open ? 'Le mercato est ouvert : validez-la maintenant' : 'À valider à l\'ouverture du mercato'}</small></span>${icon('arrow', 20)}</a>` : ''}
       ${me && (me.men < L.settings.maxMen || me.women < L.settings.maxWomen) ? `<p class="hint">${icon('info', 15)} Équipe incomplète : ${L.settings.maxMen - me.men} homme(s) et ${L.settings.maxWomen - me.women} femme(s) à recruter.</p>` : ''}
 
       <div class="section-title-row"><h2 class="display">${icon('ski', 26)} Compétitions à venir</h2><a class="link" href="#/calendrier">Calendrier</a></div>
