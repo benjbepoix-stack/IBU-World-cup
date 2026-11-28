@@ -64,6 +64,10 @@ Ces clés Firebase ne sont pas secrètes : la sécurité repose sur les règles 
 
 ---
 
+## 3 bis. Mise à jour du site sur iPhone (cache)
+
+`index.html` charge les fichiers CSS et JavaScript avec un numéro de version (`?v=…`). Après toute modification de `css/` ou `js/`, lancez `node scripts/bump-version.mjs` avant de publier : les téléphones chargeront alors la nouvelle version au lieu de leur copie en cache.
+
 ## 4. Saison officielle : saisir les données
 
 Tout se fait dans **Administration**, sur l'espace **Officiel** (sélectionné par défaut).
