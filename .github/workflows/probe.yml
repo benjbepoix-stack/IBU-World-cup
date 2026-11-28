@@ -1,0 +1,17 @@
+name: Sonde classements (temporaire)
+on:
+  push:
+    branches: [probe-rankings]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p probe; UA="fantasy-biathlon-sync (private league)"
+          curl -sSL -A "$UA" https://biathlon.live/en/rankings/2025-26/world-cup/total-men -o probe/m.html; sleep 1
+          curl -sSL -A "$UA" https://biathlon.live/en/rankings/2025-26/world-cup/total-women -o probe/w.html
+          git config user.name "probe[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe && git commit -m "probe" && git push
