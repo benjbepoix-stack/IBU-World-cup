@@ -1,6 +1,6 @@
 // Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
 import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1 } from '../core/utils.js';
-import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, DEFAULT_SETTINGS } from '../core/defaults.js';
+import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, DEFAULT_SETTINGS, BEST_SKI_PREDICTION } from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge, athleteName } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers, sortedTransactions } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
@@ -232,7 +232,7 @@ function tabBaremes(L) {
     </form></div>
   <div class="card"><div class="card-head"><h2>Barème des gains de pronostics (M)</h2><button class="btn sm ghost" data-action="reset-rewards">Valeurs par défaut</button></div>
     <form data-submit="rewards" class="stack">
-      <div class="form-grid">${Object.entries(REWARD_LABELS).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
+      <div class="form-grid">${Object.entries(REWARD_LABELS).filter(([k]) => k !== 'bestSki' || BEST_SKI_PREDICTION).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
       <div class="row end"><button class="btn primary">Enregistrer les gains</button></div>
     </form>
     <p class="muted small">Après une modification de barème, utilisez « Recalculer toutes les courses validées » (onglet Résultats) pour l'appliquer rétroactivement.</p>
@@ -697,7 +697,7 @@ export default {
       c.run(() => c.store.admin.saveScoring(s), 'Barème enregistré.', btn);
     },
     rewards: (f, fd, btn, c) => {
-      const r = {}; Object.keys(REWARD_LABELS).forEach(k => { r[k] = Number(fd.get(k)) || 0; });
+      const r = {}; Object.keys(REWARD_LABELS).forEach(k => { r[k] = fd.has(k) ? Number(fd.get(k)) || 0 : (c.L.rewards?.[k] ?? DEFAULT_REWARDS[k]); });
       c.run(() => c.store.admin.saveRewards(r), 'Gains enregistrés.', btn);
     },
     news: (f, fd, btn, c) => c.run(() => c.store.admin.saveNews(null, { title: fd.get('title').trim(), body: fd.get('body').trim(), at: c.store.now() }), 'Actualité publiée.', btn).then(() => f.reset()),

@@ -80,13 +80,19 @@ Reprenez les informations du calendrier et des résultats publiés par l'IBU (bi
 
 ---
 
-## 4 bis. Synchronisation automatique IBU (robot GitHub Actions)
+## 4 bis. Synchronisation automatique des résultats (robot GitHub Actions)
 
-Le dépôt contient un robot (`scripts/ibu-sync.mjs`, lancé par `.github/workflows/ibu-sync.yml`) capable de récupérer sur biathlonresults.com les biathlètes engagés, le calendrier et les résultats de la Coupe du monde, et d'écrire `data/ibu/season.json`. L'application lit ce fichier toutes les 5 minutes, et vos saisies manuelles restent prioritaires.
+Un robot (`scripts/biathlonlive-sync.mjs`, lancé toutes les 15 minutes par `.github/workflows/ibu-sync.yml`) lit les pages publiques de **biathlon.live**, qui publie les résultats officiels de la Coupe du monde IBU. Il récupère le calendrier des étapes et des courses, les biathlètes, et les résultats (classement, temps, fautes au tir, relais), puis écrit `data/ibu/season.json`. L'application lit ce fichier toutes les 5 minutes et **calcule les points Fantasy et les gains sans validation**. Vos saisies manuelles restent prioritaires.
 
-**État actuel :** le service de données de l'IBU refuse les accès non autorisés (erreur 401). La planification toutes les 15 minutes est donc **en pause**. Si l'IBU vous accorde un accès, il suffira de brancher la clé et de réactiver la planification dans le fichier du workflow.
+- Le robot respecte le fichier robots.txt du site, attend une seconde entre deux pages et ne relit plus les résultats déjà officiels. Usage privé et non commercial uniquement, comme le prévoient les mentions légales du site.
+- Biathlon.live ne publie pas les temps de ski : le bonus Fantasy « meilleur temps de ski » n'est donc pas attribué automatiquement. Vous pouvez le compléter à la main dans Administration › Résultats.
+- Valeurs marchandes de départ selon le classement général de la saison précédente (22 M pour le 1er, puis −0,3 M par place, 4 M minimum), puis évolution automatique après chaque course de la saison en cours.
+- Le pronostic « meilleur temps de ski » est désactivé pour l'instant (`BEST_SKI_PREDICTION` dans `js/core/defaults.js`).
+- Pour forcer une mise à jour : onglet **Actions › Synchronisation des résultats › Run workflow** sur GitHub.
 
-En attendant, après chaque course : **Administration › Résultats › Coller un classement**, puis collez le tableau copié depuis la page de résultats de biathlonresults.com. Les biathlètes inconnus sont ajoutés automatiquement, et les points Fantasy et gains de pronostics sont **calculés sans aucune validation**.
+Si l'IBU vous accorde une clé d'accès officielle, l'ancien robot `scripts/ibu-sync.mjs` (données biathlonresults.com, avec temps de ski) pourra être réactivé.
+
+En secours : **Administration › Résultats › Coller un classement**, puis collez le tableau copié depuis la page de résultats.
 
 ## 5. Règles du jeu (paramétrables)
 
