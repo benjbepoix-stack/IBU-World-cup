@@ -1,0 +1,658 @@
+// Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
+import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1 } from '../core/utils.js';
+import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, DEFAULT_SETTINGS } from '../core/defaults.js';
+import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge, athleteName } from '../ui.js';
+import { isRelay, legsOf, analyze, relayMembers, sortedTransactions } from '../core/scoring.js';
+import { DATASETS } from '../core/store.js';
+
+let tab = 'ligue';
+let draft = null; // brouillon de saisie des résultats
+let resultRaceId = null;
+let athQ = '';
+
+const TABS = [
+  ['ligue', 'Ligue'], ['participants', 'Participants'], ['biathletes', 'Biathlètes'], ['calendrier', 'Calendrier'],
+  ['resultats', 'Résultats'], ['mercato', 'Mercato & valeurs'], ['baremes', 'Barèmes'], ['actus', 'Actualités'], ['donnees', 'Données'],
+];
+
+const nationOptions = v => Object.entries(NATIONS).sort((a, b) => a[1].localeCompare(b[1], 'fr')).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)} (${k})</option>`).join('');
+const opt = (obj, v) => Object.entries(obj).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(typeof l === 'object' ? l.label : l)}</option>`).join('');
+
+/* ------------------------------------------------------------------ Onglets */
+
+function tabLigue(L, state) {
+  const ds = state.ds;
+  return `
+  <div class="card"><div class="card-head"><h2>Espace de données actif</h2></div>
+    <p>Les données <b>officielles</b> et les données de <b>démonstration</b> sont stockées dans deux espaces totalement séparés (équipes, pronostics, résultats et classements compris). Tous les participants voient l'espace actif.</p>
+    <div class="seg">${Object.entries(DATASETS).map(([k, l]) => `<button class="${ds === k ? 'active' : ''}" data-action="set-ds" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="row wrap gap-s mt">
+      <button class="btn" data-action="seed-demo">${icon('refresh', 16)} ${ds === 'demo' && L.athleteList.length ? 'Régénérer' : 'Charger'} les données de démonstration</button>
+      <button class="btn ghost danger-text" data-action="purge" data-v="demo">Supprimer l'espace démo</button>
+    </div>
+    <p class="muted small">La démonstration contient des biathlètes, sites, dates et résultats <b>fictifs</b>, ainsi que 3 participants fictifs. Elle n'est jamais copiée dans l'espace officiel.</p>
+  </div>
+  <div class="card"><div class="card-head"><h2>Code d'invitation</h2></div>
+    <form data-submit="invite" class="row wrap gap-s">
+      <input name="code" value="${esc(state.inviteCode || '')}" placeholder="Ex. BIATHLON2027" required minlength="4" style="flex:1;min-width:180px">
+      <button class="btn primary">Enregistrer</button>
+    </form>
+    <p class="muted small">Vos amis le saisissent lors de la création de leur compte pour rejoindre la ligue privée.</p>
+  </div>
+  <div class="card"><div class="card-head"><h2>Paramètres de la ligue <span class="muted small">(espace ${esc(DATASETS[ds])})</span></h2></div>
+    <form data-submit="settings" class="form-grid">
+      <label>Nom de la ligue<input name="leagueName" value="${esc(L.settings.leagueName)}" required></label>
+      <label>Saison<input name="season" value="${esc(L.settings.season)}" required></label>
+      <label>Budget initial (M)<input name="initialBudget" type="number" step="0.1" min="0" value="${L.settings.initialBudget}"></label>
+      <label>Nombre d'hommes<input name="maxMen" type="number" min="0" max="20" value="${L.settings.maxMen}"></label>
+      <label>Nombre de femmes<input name="maxWomen" type="number" min="0" max="20" value="${L.settings.maxWomen}"></label>
+      <label>Poids des pronostics au général (pts par M)<input name="generalPredictionWeight" type="number" step="0.5" min="0" value="${L.settings.generalPredictionWeight}"></label>
+      <div class="full row end"><button class="btn primary">Enregistrer</button></div>
+    </form>
+  </div>`;
+}
+
+function tabParticipants(L, state) {
+  const members = Object.entries(state.members || {});
+  const bots = L.participants.filter(p => p.isBot);
+  return `<div class="card"><div class="card-head"><h2>Participants (${members.length})</h2></div>
+    <p class="muted small">Les participants créent eux-mêmes leur compte avec le code d'invitation. Vous pouvez ensuite les renommer, les nommer administrateurs, corriger leur équipe ou les désactiver.</p>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Pseudo</th><th>E-mail</th><th class="num">Budget</th><th class="num">Pts</th><th>Rôle</th><th></th></tr></thead><tbody>
+    ${members.map(([uid, m]) => { const p = L.participants.find(x => x.uid === uid); return `<tr class="${m.disabled ? 'inactive' : ''}">
+      <td><b>${esc(m.name)}</b>${m.disabled ? ' <span class="badge muted-b">Désactivé</span>' : ''}</td><td class="small">${esc(m.email || '')}</td>
+      <td class="num">${p ? fmtM(p.budget) : '—'}</td><td class="num">${p ? fmtPts(p.fantasy) : '—'}</td>
+      <td>${state.admins[uid] ? '<span class="badge ok">Admin</span>' : '<span class="badge">Joueur</span>'}</td>
+      <td class="num nowrap"><button class="btn sm ghost" data-action="edit-member" data-id="${esc(uid)}">${icon('edit', 15)}</button><button class="btn sm ghost" data-action="member-team" data-id="${esc(uid)}">Équipe</button></td></tr>`; }).join('')}
+    </tbody></table></div></div>
+    ${bots.length ? `<div class="card"><div class="card-head"><h2>Participants fictifs ${demoBadge(L)}</h2></div><p class="muted small">${bots.map(b => esc(b.name)).join(', ')} — présents uniquement dans l'espace démonstration.</p></div>` : ''}`;
+}
+
+function tabBiathletes(L) {
+  const q = normName(athQ);
+  const list = L.athleteList.filter(a => !q || normName(a.name).includes(q));
+  return `<div class="card"><div class="card-head"><h2>Biathlètes (${L.athleteList.length})</h2>
+      <div class="row gap-s"><button class="btn sm ghost" data-action="import-athletes">${icon('upload', 15)} Import CSV</button><button class="btn sm primary" data-action="edit-athlete">${icon('plus', 15)} Ajouter</button></div></div>
+    <form data-live onsubmit="return false"><label class="search">${icon('search', 18)}<input id="adm-ath-q" type="search" placeholder="Filtrer" value="${esc(athQ)}"></label></form>
+    ${list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Biathlète</th><th>Nation</th><th></th><th class="num">Prix</th><th></th></tr></thead><tbody>
+      ${list.map(a => `<tr class="${a.active === false ? 'inactive' : ''}"><td><span class="cell-ath">${avatar(a, 28)}<b>${esc(a.name)}</b></span></td><td>${flag(a.nation)} ${esc(a.nation)}</td><td>${genderTag(a.gender)}</td><td class="num">${fmtM(a.price)}</td>
+      <td class="num nowrap"><button class="btn sm ghost" data-action="edit-athlete" data-id="${esc(a.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
+    </tbody></table></div>` : empty('Aucun biathlète', 'Ajoutez les biathlètes de la saison un par un ou par import CSV.')}
+  </div>`;
+}
+
+function tabCalendrier(L) {
+  return `<div class="card"><div class="card-head"><h2>Étapes (${L.stageList.length})</h2><button class="btn sm primary" data-action="edit-stage">${icon('plus', 15)} Étape</button></div>
+    ${L.stageList.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Étape</th><th>Lieu</th><th>Dates</th><th class="num">Courses</th><th></th></tr></thead><tbody>
+      ${L.stageList.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.location || '')} ${s.country ? flag(s.country) : ''}</td><td class="small">${s.first ? esc(fmtDate(s.first, { day: 'numeric', month: 'short' })) + ' → ' + esc(fmtDate(s.last, { day: 'numeric', month: 'short' })) : '—'}</td><td class="num">${s.races.length}</td>
+      <td class="num nowrap"><button class="btn sm ghost" data-action="edit-stage" data-id="${esc(s.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
+    </tbody></table></div>` : empty('Aucune étape')}
+  </div>
+  <div class="card"><div class="card-head"><h2>Courses (${L.raceList.length})</h2>
+    <div class="row gap-s"><button class="btn sm ghost" data-action="import-races">${icon('upload', 15)} Import CSV</button><button class="btn sm primary" data-action="edit-race" ${L.stageList.length ? '' : 'disabled title="Créez d\'abord une étape"'}>${icon('plus', 15)} Course</button></div></div>
+    <p class="muted small">Saisissez le calendrier à partir des informations officielles publiées par l'IBU. Heures dans votre fuseau horaire.</p>
+    ${L.raceList.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Course</th><th>Étape</th><th>Statut</th><th></th></tr></thead><tbody>
+      ${L.raceList.map(r => `<tr><td class="small nowrap">${esc(fmtDateTime(r.start))}</td><td>${formatTag(r)} ${genderTag(r.gender)}</td><td class="small">${esc(r.stage?.name || '—')}</td><td>${raceStatus(r, L.now)}</td>
+      <td class="num nowrap"><button class="btn sm ghost" data-action="edit-race" data-id="${esc(r.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
+    </tbody></table></div>` : empty('Aucune course')}
+  </div>`;
+}
+
+function emptyRow(race) { return isRelay(race) ? { rank: '', nation: '', athleteIds: Array(legsOf(race)).fill(''), time: '', penalties: '', misses: '', status: 'OK' } : { rank: '', athleteId: '', time: '', skiTime: '', misses: '', status: 'OK', startPos: '' }; }
+
+function loadDraft(L, raceId) {
+  const race = L.races[raceId];
+  const res = L.results[raceId];
+  const rows = values(res?.rows).map(r => ({ ...r, athleteIds: r.athleteIds ? relayMembers(r) : undefined }));
+  draft = { raceId, rows: rows.length ? rows : [emptyRow(race)], bestSkiId: res?.bestSkiId || '', bestShooterId: res?.bestShooterId || '' };
+}
+
+function tabResultats(L) {
+  const races = L.raceList.filter(r => r.status !== 'cancelled');
+  const pending = races.filter(r => r.start <= L.now && !r.validated);
+  if (!resultRaceId) resultRaceId = pending[0]?.id || races[0]?.id || null;
+  if (!races.length) return `<div class="card">${empty('Aucune course', 'Créez d\'abord le calendrier.')}</div>`;
+  const race = L.raceList.find(r => r.id === resultRaceId) || races[0];
+  resultRaceId = race.id;
+  if (!draft || draft.raceId !== race.id) loadDraft(L, race.id);
+  const relay = isRelay(race);
+  const pool = L.athleteList.filter(a => race.gender === 'X' || a.gender === race.gender);
+  const athOpts = v => `<option value="">—</option>` + pool.map(a => `<option value="${esc(a.id)}" ${a.id === v ? 'selected' : ''}>${esc(a.name)} (${a.nation})</option>`).join('');
+  const natOpts = v => `<option value="">—</option>` + [...new Set(pool.map(a => a.nation))].sort().map(n => `<option value="${n}" ${n === v ? 'selected' : ''}>${n}</option>`).join('');
+  const statusOpts = v => Object.entries(STATUSES).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${k}</option>`).join('');
+  const inp = (i, f, v, attrs = '') => `<input data-i="${i}" data-f="${f}" value="${esc(v ?? '')}" ${attrs}>`;
+  const rows = draft.rows.map((r, i) => relay ? `<tr>
+      <td>${inp(i, 'rank', r.rank, 'type="number" min="1" class="w-xs"')}</td>
+      <td><select data-i="${i}" data-f="nation" class="w-s">${natOpts(r.nation)}</select></td>
+      <td>${(r.athleteIds || []).map((id, k) => `<select data-i="${i}" data-f="athleteIds" data-k="${k}" class="w-m">${athOpts(id).replace('<option value="">—</option>', `<option value="">Relayeur ${k + 1}</option>`)}</select>`).join('')}</td>
+      <td>${inp(i, 'time', r.time, 'class="w-s" placeholder="1:10:22.5"')}</td>
+      <td>${inp(i, 'penalties', r.penalties, 'type="number" min="0" class="w-xs"')}</td>
+      <td>${inp(i, 'misses', r.misses, 'type="number" min="0" class="w-xs"')}</td>
+      <td><select data-i="${i}" data-f="status">${statusOpts(r.status)}</select></td>
+      <td><button type="button" class="icon-btn" data-action="row-del" data-i="${i}">${icon('trash', 16)}</button></td></tr>`
+    : `<tr>
+      <td>${inp(i, 'rank', r.rank, 'type="number" min="1" class="w-xs"')}</td>
+      <td><select data-i="${i}" data-f="athleteId" class="w-m">${athOpts(r.athleteId)}</select></td>
+      <td>${inp(i, 'time', r.time, 'class="w-s" placeholder="22:31.5 / +12.3"')}</td>
+      <td>${inp(i, 'skiTime', r.skiTime, 'class="w-s" placeholder="21:05.0"')}</td>
+      <td>${inp(i, 'misses', r.misses, 'type="number" min="0" class="w-xs"')}</td>
+      ${race.format === 'pursuit' ? `<td>${inp(i, 'startPos', r.startPos, 'type="number" min="1" class="w-xs"')}</td>` : ''}
+      <td><select data-i="${i}" data-f="status">${statusOpts(r.status)}</select></td>
+      <td><button type="button" class="icon-btn" data-action="row-del" data-i="${i}">${icon('trash', 16)}</button></td></tr>`).join('');
+  const a = analyze(race, { rows: draft.rows, bestSkiId: draft.bestSkiId, bestShooterId: draft.bestShooterId }, L.athletes);
+  const score = L.scores[race.id];
+  return `<div class="card">
+    <div class="card-head"><h2>Saisie des résultats</h2></div>
+    <label>Course<select id="res-race">${races.map(r => `<option value="${esc(r.id)}" ${r.id === race.id ? 'selected' : ''}>${esc(fmtDate(r.start, { day: '2-digit', month: '2-digit' }))} · ${esc(raceTitle(r))} · ${esc(r.stage?.location || r.stage?.name || '')} ${r.validated ? '✓' : r.hasResult ? '•' : ''}</option>`).join('')}</select></label>
+    <p class="muted small">${raceStatus(race, L.now)} ${score ? `Points distribués le ${esc(fmtDateTime(score.computedAt))}.` : ''}</p>
+    <form data-submit="save-result" id="res-form" onsubmit="return false">
+      <div class="table-wrap"><table class="table edit"><thead><tr>
+        ${relay ? '<th>Rang</th><th>Nation</th><th>Relayeurs</th><th>Temps</th><th>Tours pén.</th><th>Pioches</th><th>Statut</th><th></th>'
+          : `<th>Rang</th><th>Biathlète</th><th>Temps</th><th>Temps ski</th><th>Fautes</th>${race.format === 'pursuit' ? '<th>Départ</th>' : ''}<th>Statut</th><th></th>`}
+      </tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="row wrap gap-s mt">
+        <button type="button" class="btn sm ghost" data-action="row-add">${icon('plus', 15)} Ligne</button>
+        <button type="button" class="btn sm ghost" data-action="row-add10">+10 lignes</button>
+        <button type="button" class="btn sm ghost" data-action="paste-results">${icon('upload', 15)} Coller un classement</button>
+        <button type="button" class="btn sm ghost" data-action="sort-rows">Trier par rang</button>
+      </div>
+      ${relay ? '' : `<div class="form-grid mt">
+        <label>Meilleur temps de ski <span class="muted small">(auto : ${a.bestSkiId && !draft.bestSkiId ? esc(L.athletes[a.bestSkiId]?.name) : '—'})</span><select data-f="bestSkiId"><option value="">Automatique</option>${pool.map(x => `<option value="${esc(x.id)}" ${x.id === draft.bestSkiId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+        <label>Meilleur tireur <span class="muted small">(auto : ${a.bestShooterId && !draft.bestShooterId ? esc(L.athletes[a.bestShooterId]?.name) : '—'})</span><select data-f="bestShooterId"><option value="">Automatique</option>${pool.map(x => `<option value="${esc(x.id)}" ${x.id === draft.bestShooterId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      </div>`}
+      <div class="row wrap gap-s mt end">
+        <button type="button" class="btn ghost" data-action="reload-draft">Annuler les modifications</button>
+        ${L.results[race.id] ? '<button type="button" class="btn ghost danger-text" data-action="delete-result">Supprimer le résultat</button>' : ''}
+        <button type="button" class="btn" data-action="save-result">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+  <div class="card"><div class="card-head"><h2>Validation et distribution</h2></div>
+    <p>La validation calcule automatiquement les points Fantasy de chaque biathlète, les points de chaque participant (selon son effectif au départ de la course) et les gains de pronostics, puis les ajoute aux classements et budgets.</p>
+    <label class="check"><input type="checkbox" id="adjust-prices" ${L.settings.priceAutoEnabled && !score?.priceAdjusted ? 'checked' : ''} ${score?.priceAdjusted ? 'disabled' : ''}> Ajuster automatiquement les valeurs marchandes ${score?.priceAdjusted ? '(déjà fait pour cette course)' : ''}</label>
+    <div class="row wrap gap-s mt">
+      <button class="btn primary" data-action="validate" ${L.results[race.id] ? '' : 'disabled'}>${icon('check', 16)} ${score ? 'Recalculer et redistribuer' : 'Valider et distribuer les points'}</button>
+      ${score ? '<button class="btn ghost" data-action="unvalidate">Annuler la distribution</button>' : ''}
+      <button class="btn ghost" data-action="recompute-all">Recalculer toutes les courses validées</button>
+    </div>
+    ${score ? `<details class="mt"><summary>Aperçu de la distribution</summary><div class="table-wrap"><table class="table"><thead><tr><th>Participant</th><th class="num">Pts Fantasy</th><th class="num">Gain pronostic</th></tr></thead><tbody>
+      ${L.participants.map(p => { const u = score.users?.[p.uid]; return `<tr><td>${esc(p.name)}</td><td class="num">${fmtPts(u?.fantasy || 0)}</td><td class="num">${u?.predicted ? fmtM(u.predMoney, true) : '—'}</td></tr>`; }).join('')}
+    </tbody></table></div></details>` : ''}
+  </div>`;
+}
+
+function tabMercato(L) {
+  const s = L.settings;
+  return `<div class="card"><div class="card-head"><h2>Périodes de mercato</h2></div>
+    <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Ouvert' : 'Fermé'}</b><span class="muted">${esc(L.mercato.label)}</span></div>
+    <form data-submit="mercato-mode" class="form-grid mt">
+      <label>Mode<select name="mercatoMode">
+        ${[['auto', 'Automatique : ouvert entre les étapes'], ['periods', 'Périodes personnalisées'], ['open', 'Toujours ouvert'], ['closed', 'Fermé']].map(([k, l]) => `<option value="${k}" ${s.mercatoMode === k ? 'selected' : ''}>${l}</option>`).join('')}
+      </select></label>
+      <label>Délai après la dernière course d'une étape (h)<input name="mercatoBufferHours" type="number" min="0" step="1" value="${s.mercatoBufferHours}"></label>
+      <div class="full row end"><button class="btn primary">Enregistrer</button></div>
+    </form>
+    <h3>Périodes personnalisées</h3>
+    ${L.periods.length ? `<ul class="plain">${L.periods.map(p => `<li class="row between"><span><b>${esc(p.label || 'Mercato')}</b> · ${esc(fmtDateTime(p.start))} → ${esc(fmtDateTime(p.end))}</span><button class="icon-btn" data-action="del-period" data-id="${esc(p.id)}">${icon('trash', 16)}</button></li>`).join('')}</ul>` : '<p class="muted small">Aucune période.</p>'}
+    <form data-submit="add-period" class="form-grid">
+      <label>Libellé<input name="label" placeholder="Mercato de Noël"></label>
+      <label>Ouverture<input name="start" type="datetime-local" required></label>
+      <label>Fermeture<input name="end" type="datetime-local" required></label>
+      <div class="row end"><button class="btn">Ajouter</button></div>
+    </form>
+  </div>
+  <div class="card"><div class="card-head"><h2>Évolution automatique des valeurs</h2></div>
+    <form data-submit="price-auto" class="form-grid">
+      <label class="check full"><input type="checkbox" name="priceAutoEnabled" ${s.priceAutoEnabled ? 'checked' : ''}> Proposer l'ajustement automatique à chaque validation</label>
+      <label>Sensibilité (par 100 pts d'écart)<input name="priceAutoFactor" type="number" step="0.01" min="0" value="${s.priceAutoFactor}"></label>
+      <label>Variation max par course (%)<input name="priceAutoMaxPct" type="number" step="1" min="0" value="${s.priceAutoMaxPct}"></label>
+      <label>Prix minimum (M)<input name="priceMin" type="number" step="0.1" min="0" value="${s.priceMin}"></label>
+      <label>Prix maximum (M)<input name="priceMax" type="number" step="0.1" min="0" value="${s.priceMax}"></label>
+      <div class="full row end"><button class="btn primary">Enregistrer</button></div>
+    </form>
+    <p class="muted small">Nouvelle valeur = valeur × (1 + sensibilité × (points de la course − moyenne) / 100), bornée par la variation maximale et les prix min/max.</p>
+  </div>
+  <div class="card"><div class="card-head"><h2>Valeurs marchandes</h2></div>
+    ${L.athleteList.length ? `<form data-submit="prices"><div class="table-wrap"><table class="table"><thead><tr><th>Biathlète</th><th></th><th class="num">Prix (M)</th></tr></thead><tbody>
+      ${L.athleteList.map(a => `<tr><td>${esc(a.name)} ${flag(a.nation)}</td><td>${genderTag(a.gender)}</td><td class="num"><input name="${esc(a.id)}" type="number" step="0.1" min="0" value="${a.price}" class="w-s"></td></tr>`).join('')}
+    </tbody></table></div><div class="row end mt"><button class="btn primary">Enregistrer les prix modifiés</button></div></form>` : empty('Aucun biathlète')}
+  </div>`;
+}
+
+function tabBaremes(L) {
+  const S = L.scoring, R = L.rewards;
+  const numIn = (name, v, step = 1) => `<input name="${name}" type="number" step="${step}" value="${v}">`;
+  return `<div class="card"><div class="card-head"><h2>Barème des points Fantasy</h2><button class="btn sm ghost" data-action="reset-scoring">Valeurs par défaut</button></div>
+    <form data-submit="scoring" class="stack">
+      <label>Points du classement final (du 1er au dernier, séparés par des virgules)<textarea name="rankPoints" rows="2">${esc(S.rankPoints.join(', '))}</textarea></label>
+      <label>Points du classement des relais<textarea name="relayRankPoints" rows="2">${esc(S.relayRankPoints.join(', '))}</textarea></label>
+      <div class="form-grid">${Object.entries(SCORING_LABELS).map(([k, l]) => `<label>${esc(l)}${numIn(k, S[k], k === 'pursuitGainThreshold' ? 1 : 0.5)}</label>`).join('')}</div>
+      <fieldset><legend>Coefficient par format</legend><div class="form-grid">${Object.entries(FORMATS).map(([k, f]) => `<label>${esc(f.label)}${numIn('coef_' + k, S.coef[k] ?? 1, 0.05)}</label>`).join('')}</div></fieldset>
+      <p class="muted small">Bonus de classement non cumulatifs (seul le palier le plus haut compte). Le total est multiplié par le coefficient du format. Pour les relais, chaque relayeur reçoit les points de son équipe.</p>
+      <div class="row end"><button class="btn primary">Enregistrer le barème</button></div>
+    </form></div>
+  <div class="card"><div class="card-head"><h2>Barème des gains de pronostics (M)</h2><button class="btn sm ghost" data-action="reset-rewards">Valeurs par défaut</button></div>
+    <form data-submit="rewards" class="stack">
+      <div class="form-grid">${Object.entries(REWARD_LABELS).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
+      <div class="row end"><button class="btn primary">Enregistrer les gains</button></div>
+    </form>
+    <p class="muted small">Après une modification de barème, utilisez « Recalculer toutes les courses validées » (onglet Résultats) pour l'appliquer rétroactivement.</p>
+  </div>`;
+}
+
+function tabActus(L) {
+  return `<div class="card"><div class="card-head"><h2>Publier une actualité</h2></div>
+    <form data-submit="news" class="stack">
+      <label>Titre<input name="title" required maxlength="120"></label>
+      <label>Texte<textarea name="body" rows="3" maxlength="1000"></textarea></label>
+      <div class="row end"><button class="btn primary">Publier</button></div>
+    </form></div>
+  <div class="card"><div class="card-head"><h2>Actualités publiées</h2></div>
+    ${L.news.length ? `<ul class="news">${L.news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at))}</span><div class="grow"><b>${esc(n.title)}</b><p>${esc(n.body || '')}</p></div><button class="icon-btn" data-action="del-news" data-id="${esc(n.id)}">${icon('trash', 16)}</button></li>`).join('')}</ul>` : empty('Aucune actualité')}
+  </div>`;
+}
+
+function tabDonnees(L, state) {
+  return `<div class="card"><div class="card-head"><h2>Sauvegarde</h2></div>
+    <p>Exportez l'intégralité de l'espace <b>${esc(DATASETS[state.ds])}</b> (biathlètes, calendrier, résultats, équipes, pronostics, barèmes) au format JSON.</p>
+    <button class="btn" data-action="export">${icon('download', 16)} Exporter en JSON</button></div>
+  <div class="card"><div class="card-head"><h2>Restauration / import</h2></div>
+    <p>Remplace <b>tout le contenu</b> de l'espace choisi par celui du fichier. Un fichier marqué comme démonstration ne peut pas être importé dans l'espace officiel.</p>
+    <div class="form-grid">
+      <label>Espace cible<select id="import-target">${Object.entries(DATASETS).map(([k, l]) => `<option value="${k}" ${k === state.ds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Fichier JSON<input type="file" id="import-file" accept="application/json,.json"></label>
+    </div>
+    <div class="row end mt"><button class="btn danger" data-action="import">Importer</button></div></div>
+  <div class="card"><div class="card-head"><h2>Zone sensible</h2></div>
+    <button class="btn ghost danger-text" data-action="purge" data-v="official">Vider l'espace officiel</button>
+    <p class="muted small">Supprime définitivement toutes les données officielles (pensez à exporter avant).</p></div>`;
+}
+
+/* ------------------------------------------------------------------ Imports CSV */
+
+const splitLine = l => l.split(/\t|;/).map(s => s.trim());
+const lines = txt => String(txt || '').split(/\r?\n/).map(l => l.trim()).filter(l => l && !/^#/.test(l));
+
+function findAthlete(L, key, gender) {
+  if (!key) return null;
+  if (L.athletes[key]) return key;
+  const k = normName(key);
+  const tokens = k.split(' ').sort().join(' ');
+  const pool = L.athleteList.filter(a => !gender || gender === 'X' || a.gender === gender);
+  const exact = pool.find(a => normName(a.name) === k) || pool.find(a => normName(a.name).split(' ').sort().join(' ') === tokens);
+  return exact?.id || null;
+}
+
+function parseFormat(s) {
+  const k = normName(s).replace(/\s/g, '');
+  const found = Object.entries(FORMATS).find(([id, f]) => id.toLowerCase() === k || normName(f.label).replace(/[\s-]/g, '') === k.replace(/-/g, '') || f.short.toLowerCase() === k);
+  return found?.[0] || null;
+}
+const parseGender = s => { const k = normName(s); return /^(h|m|hommes?|men)$/.test(k) ? 'M' : /^(f|w|femmes?|women|dames)$/.test(k) ? 'F' : /^(x|mixte|mixed)$/.test(k) ? 'X' : null; };
+
+/* ------------------------------------------------------------------ Vue */
+
+export default {
+  render({ L, state }) {
+    const body = { ligue: tabLigue, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
+    return `<section class="page-head"><div><p class="eyebrow">${icon('shield', 14)} Administration · espace ${esc(DATASETS[state.ds])} ${demoBadge(L)}</p><h1>Administration</h1></div></section>
+      <div class="seg tabs scroll">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="adm-tab" data-v="${k}">${l}</button>`).join('')}</div>
+      ${body}`;
+  },
+  mount(root, ctx) {
+    const q = root.querySelector('#adm-ath-q');
+    if (q) q.addEventListener('input', () => { athQ = q.value; const pos = q.selectionStart; ctx.rerender(); const n = document.querySelector('#adm-ath-q'); n?.focus(); n?.setSelectionRange(pos, pos); });
+    const rr = root.querySelector('#res-race');
+    if (rr) rr.addEventListener('change', () => { resultRaceId = rr.value; draft = null; ctx.rerender(); });
+    const form = root.querySelector('#res-form');
+    if (form) {
+      const onEdit = e => {
+        const t = e.target; const f = t.dataset.f; if (!f || !draft) return;
+        if (t.dataset.i === undefined) { draft[f] = t.value; return; }
+        const row = draft.rows[Number(t.dataset.i)];
+        if (f === 'athleteIds') row.athleteIds[Number(t.dataset.k)] = t.value; else row[f] = t.value;
+        if (f === 'athleteId' && t.value && !row.nation) row.nation = ctx.L.athletes[t.value]?.nation || '';
+      };
+      form.addEventListener('input', onEdit);
+      form.addEventListener('change', onEdit);
+    }
+  },
+  actions: {
+    'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
+
+    /* Ligue */
+    'set-ds': async (el, c) => {
+      const v = el.dataset.v;
+      if (v === c.state.ds) return;
+      if (!(await c.confirmBox(`Basculer toute la ligue sur l'espace <b>${DATASETS[v]}</b> ? Tous les participants verront ces données.`))) return;
+      draft = null; resultRaceId = null;
+      c.run(() => c.store.admin.setActiveDataset(v), `Espace ${DATASETS[v]} activé.`);
+    },
+    'seed-demo': async (el, c) => {
+      if (!(await c.confirmBox('Charger (ou régénérer) les données de démonstration fictives ? L\'espace démo actuel sera remplacé. L\'espace officiel n\'est pas modifié.'))) return;
+      await c.run(() => c.store.admin.seedDemo(), 'Données de démonstration chargées.', el);
+      if (c.state.ds !== 'demo' && await c.confirmBox('Basculer maintenant la ligue sur l\'espace démonstration ?', { ok: 'Basculer' })) c.run(() => c.store.admin.setActiveDataset('demo'));
+    },
+    purge: async (el, c) => {
+      const v = el.dataset.v;
+      if (!(await c.confirmBox(`Supprimer définitivement toutes les données de l'espace <b>${DATASETS[v]}</b> ?`, { ok: 'Supprimer', danger: true }))) return;
+      draft = null;
+      c.run(() => c.store.admin.purgeDataset(v), 'Espace vidé.', el);
+    },
+
+    /* Participants */
+    'edit-member': (el, c) => {
+      const uid = el.dataset.id, m = c.state.members[uid] || {};
+      c.openModal(`<h2>Participant</h2><form data-submit="member" class="stack">
+        <input type="hidden" name="uid" value="${esc(uid)}">
+        <label>Pseudo<input name="name" value="${esc(m.name || '')}" required maxlength="30"></label>
+        <label class="check"><input type="checkbox" name="admin" ${c.state.admins[uid] ? 'checked' : ''} ${uid === c.state.user.uid ? 'disabled' : ''}> Administrateur</label>
+        <label class="check"><input type="checkbox" name="disabled" ${m.disabled ? 'checked' : ''} ${uid === c.state.user.uid ? 'disabled' : ''}> Désactivé (exclu de la ligue et des classements)</label>
+        <div class="row between"><button type="button" class="btn ghost danger-text" data-action="remove-member" data-id="${esc(uid)}" ${uid === c.state.user.uid ? 'disabled' : ''}>Retirer de la ligue</button><button class="btn primary">Enregistrer</button></div>
+      </form>`, {
+        submits: {
+          member: async (f, fd, btn, cc) => {
+            await cc.run(async () => {
+              await cc.store.admin.updateMember(uid, { name: fd.get('name').trim(), disabled: uid !== cc.state.user.uid && fd.get('disabled') ? true : null });
+              if (uid !== cc.state.user.uid) await cc.store.admin.setAdmin(uid, !!fd.get('admin'));
+            }, 'Participant mis à jour.', btn);
+            cc.closeModal();
+          },
+        },
+        actions: {
+          'remove-member': async (b, cc) => {
+            if (!(await cc.confirmBox('Retirer ce participant ? Son profil est supprimé (son équipe reste archivée dans les données).', { danger: true, ok: 'Retirer' }))) return;
+            await cc.run(() => cc.store.admin.removeMember(uid), 'Participant retiré.');
+            cc.closeModal();
+          },
+        },
+      });
+    },
+    'member-team': (el, c) => {
+      const uid = el.dataset.id;
+      const show = () => {
+        const L = c.store.league();
+        const p = L.participants.find(x => x.uid === uid);
+        const txs = Object.entries(L.teams[uid]?.transactions || {}).sort((a, b) => a[1].at - b[1].at);
+        return `<h2>Équipe de ${esc(p?.name || c.state.members[uid]?.name || uid)}</h2>
+          <p class="muted">Budget ${fmtM(p?.budget || 0)} · Valeur ${fmtM(p?.teamValue || 0)} · Effectif : ${(p?.roster || []).map(x => esc(x.athlete?.name || x.id)).join(', ') || '—'}</p>
+          <h3>Transactions</h3>
+          ${txs.length ? `<div class="table-wrap"><table class="table"><tbody>${txs.map(([id, t]) => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? 'Achat' : 'Vente'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num">${fmtM(t.price)}</td><td><button class="icon-btn" data-action="del-tx" data-id="${esc(id)}" title="Annuler cette transaction">${icon('trash', 15)}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Aucune transaction.</p>'}
+          <p class="muted small">Supprimer une transaction la retire de l'historique (correction d'erreur). Pensez à recalculer les courses validées ensuite.</p>`;
+      };
+      const m = c.openModal(show(), {
+        actions: {
+          'del-tx': async (b, cc) => {
+            if (!(await cc.confirmBox('Annuler cette transaction ?', { danger: true }))) return;
+            await cc.run(() => cc.store.admin.removeTransaction(uid, b.dataset.id), 'Transaction supprimée.');
+            cc.closeModal();
+          },
+        },
+      }, { wide: true });
+      return m;
+    },
+
+    /* Biathlètes */
+    'edit-athlete': (el, c) => {
+      const id = el.dataset.id || null;
+      const a = id ? c.L.athletes[id] : { gender: 'M', nation: 'FRA', price: 8, active: true };
+      c.openModal(`<h2>${id ? 'Modifier' : 'Ajouter'} un biathlète</h2>
+        <form data-submit="athlete" class="form-grid">
+          <label class="full">Nom complet<input name="name" value="${esc(a.name || '')}" required maxlength="60"></label>
+          <label>Catégorie<select name="gender"><option value="M" ${a.gender === 'M' ? 'selected' : ''}>Homme</option><option value="F" ${a.gender === 'F' ? 'selected' : ''}>Femme</option></select></label>
+          <label>Nation<select name="nation">${nationOptions(a.nation)}</select></label>
+          <label>Valeur (M)<input name="price" type="number" step="0.1" min="0" value="${a.price ?? ''}" required></label>
+          <label class="check"><input type="checkbox" name="active" ${a.active !== false ? 'checked' : ''}> Disponible au mercato</label>
+          <label class="full">URL de la photo (facultatif)<input name="photoUrl" type="url" value="${esc(a.photoUrl || '')}" placeholder="https://…"></label>
+          <div class="full row between">${id ? '<button type="button" class="btn ghost danger-text" data-action="del-athlete">Supprimer</button>' : '<span></span>'}<button class="btn primary">Enregistrer</button></div>
+        </form>`, {
+        submits: {
+          athlete: async (f, fd, btn, cc) => {
+            const price = Number(fd.get('price'));
+            if (!(price >= 0)) return cc.toast('Valeur invalide.', 'error');
+            const ok = await cc.run(() => cc.store.admin.saveAthlete(id, { name: fd.get('name').trim(), gender: fd.get('gender'), nation: fd.get('nation'), price: round1(price), photoUrl: fd.get('photoUrl').trim(), active: !!fd.get('active') }), 'Biathlète enregistré.', btn);
+            if (ok) cc.closeModal();
+          },
+        },
+        actions: {
+          'del-athlete': async (b, cc) => {
+            const owners = cc.L.stats[id]?.owners || 0;
+            if (!(await cc.confirmBox(`Supprimer ce biathlète ? ${owners ? `<b>${owners} participant(s)</b> le possèdent : préférez le rendre indisponible.` : ''}`, { danger: true, ok: 'Supprimer' }))) return;
+            await cc.run(() => cc.store.admin.deleteAthlete(id), 'Biathlète supprimé.');
+            cc.closeModal(); cc.closeModal();
+          },
+        },
+      });
+    },
+    'import-athletes': (el, c) => {
+      c.openModal(`<h2>Importer des biathlètes</h2>
+        <p class="muted small">Une ligne par biathlète : <code>nom ; genre (H/F) ; nation (code IOC) ; valeur en M ; URL photo (facultatif)</code>. Séparateur « ; » ou tabulation. Un nom existant est mis à jour.</p>
+        <form data-submit="imp-ath" class="stack"><textarea name="txt" rows="10" placeholder="Prénom Nom;H;FRA;12.5"></textarea><button class="btn primary">Importer</button></form>`, {
+        submits: {
+          'imp-ath': async (f, fd, btn, cc) => {
+            const errs = []; const items = [];
+            lines(fd.get('txt')).forEach((l, i) => {
+              const [name, g, nat, price, photo] = splitLine(l);
+              const gender = parseGender(g);
+              if (!name || !gender || gender === 'X' || !nat || !(Number(String(price).replace(',', '.')) >= 0)) return errs.push(`Ligne ${i + 1} invalide : ${l}`);
+              items.push({ name, gender, nation: nat.toUpperCase(), price: round1(Number(String(price).replace(',', '.'))), photoUrl: photo || '' });
+            });
+            if (errs.length) return cc.toast(errs.slice(0, 3).join(' · '), 'error');
+            await cc.run(async () => { for (const it of items) { const ex = findAthlete(cc.store.league(), it.name, it.gender); await cc.store.admin.saveAthlete(ex, { ...it, active: true }); } }, `${items.length} biathlète(s) importé(s).`, btn);
+            cc.closeModal();
+          },
+        },
+      });
+    },
+
+    /* Calendrier */
+    'edit-stage': (el, c) => {
+      const id = el.dataset.id || null;
+      const s = id ? c.L.stages[id] : { order: c.L.stageList.length + 1 };
+      c.openModal(`<h2>${id ? 'Modifier' : 'Ajouter'} une étape</h2>
+        <form data-submit="stage" class="form-grid">
+          <label class="full">Nom<input name="name" value="${esc(s.name || '')}" required placeholder="Étape 1"></label>
+          <label>Lieu<input name="location" value="${esc(s.location || '')}" required></label>
+          <label>Pays<select name="country">${nationOptions(s.country)}</select></label>
+          <label>Ordre<input name="order" type="number" min="1" value="${s.order || 1}"></label>
+          <div class="full row between">${id ? '<button type="button" class="btn ghost danger-text" data-action="del-stage">Supprimer</button>' : '<span></span>'}<button class="btn primary">Enregistrer</button></div>
+        </form>`, {
+        submits: { stage: async (f, fd, btn, cc) => { const ok = await cc.run(() => cc.store.admin.saveStage(id, { name: fd.get('name').trim(), location: fd.get('location').trim(), country: fd.get('country'), order: Number(fd.get('order')) || 1 }), 'Étape enregistrée.', btn); if (ok) cc.closeModal(); } },
+        actions: { 'del-stage': async (b, cc) => { if (!(await cc.confirmBox('Supprimer cette étape ?', { danger: true }))) return; const ok = await cc.run(() => cc.store.admin.deleteStage(id).then(() => true), 'Étape supprimée.'); cc.closeModal(); if (ok) cc.closeModal(); } },
+      });
+    },
+    'edit-race': (el, c) => {
+      const id = el.dataset.id || null;
+      const r = id ? c.L.races[id] : { stageId: c.L.stageList[c.L.stageList.length - 1]?.id, format: 'sprint', gender: 'M', status: 'scheduled' };
+      c.openModal(`<h2>${id ? 'Modifier' : 'Ajouter'} une course</h2>
+        <form data-submit="race" class="form-grid">
+          <label class="full">Étape<select name="stageId" required>${c.L.stageList.map(s => `<option value="${esc(s.id)}" ${s.id === r.stageId ? 'selected' : ''}>${esc(s.name)} · ${esc(s.location || '')}</option>`).join('')}</select></label>
+          <label>Format<select name="format">${opt(FORMATS, r.format)}</select></label>
+          <label>Catégorie<select name="gender">${opt(GENDERS, r.gender)}</select></label>
+          <label>Date et heure de départ<input name="start" type="datetime-local" value="${toLocalInput(r.start)}" required></label>
+          <label>Statut<select name="status">${opt({ scheduled: 'Programmée', finished: 'Terminée', cancelled: 'Annulée' }, r.status)}</select></label>
+          <div class="full row between">${id ? '<button type="button" class="btn ghost danger-text" data-action="del-race">Supprimer</button>' : '<span></span>'}<button class="btn primary">Enregistrer</button></div>
+        </form>`, {
+        submits: {
+          race: async (f, fd, btn, cc) => {
+            const start = fromLocalInput(fd.get('start'));
+            if (!start) return cc.toast('Date invalide.', 'error');
+            const fmt = fd.get('format'), g = fd.get('gender');
+            if (FORMATS[fmt].mixed && g !== 'X') return cc.toast('Un relais mixte doit être en catégorie Mixte.', 'error');
+            if (!FORMATS[fmt].mixed && g === 'X') return cc.toast('Seuls les relais mixtes sont en catégorie Mixte.', 'error');
+            const ok = await cc.run(() => cc.store.admin.saveRace(id, { stageId: fd.get('stageId'), format: fmt, gender: g, start, status: fd.get('status') }), 'Course enregistrée.', btn);
+            if (ok) cc.closeModal();
+          },
+        },
+        actions: { 'del-race': async (b, cc) => { if (!(await cc.confirmBox('Supprimer cette course ainsi que ses résultats, points et pronostics ?', { danger: true }))) return; await cc.run(() => cc.store.admin.deleteRace(id), 'Course supprimée.'); cc.closeModal(); cc.closeModal(); } },
+      });
+    },
+    'import-races': (el, c) => {
+      c.openModal(`<h2>Importer des courses</h2>
+        <p class="muted small">Une ligne par course : <code>étape ; lieu ; pays (code IOC) ; AAAA-MM-JJ HH:MM ; format ; genre (H/F/X)</code>.<br>Formats acceptés : ${Object.values(FORMATS).map(f => esc(f.label)).join(', ')}. L'étape est créée si elle n'existe pas. Heure dans votre fuseau horaire.</p>
+        <form data-submit="imp-races" class="stack"><textarea name="txt" rows="10" placeholder="Étape 1;Lieu;SWE;2026-12-01 14:15;Sprint;F"></textarea><button class="btn primary">Importer</button></form>`, {
+        submits: {
+          'imp-races': async (f, fd, btn, cc) => {
+            const errs = [], items = [];
+            lines(fd.get('txt')).forEach((l, i) => {
+              const [stage, loc, country, date, fmtS, gS] = splitLine(l);
+              const fmt = parseFormat(fmtS), g = parseGender(gS);
+              const start = fromLocalInput(String(date || '').replace(' ', 'T'));
+              if (!stage || !fmt || !g || !start) return errs.push(`Ligne ${i + 1} invalide`);
+              items.push({ stage, loc, country: (country || '').toUpperCase(), start, format: fmt, gender: FORMATS[fmt].mixed ? 'X' : g });
+            });
+            if (errs.length) return cc.toast(errs.slice(0, 3).join(' · '), 'error');
+            await cc.run(async () => {
+              const map = {};
+              cc.L.stageList.forEach(s => { map[normName(s.name)] = s.id; });
+              let order = cc.L.stageList.length;
+              for (const it of items) {
+                const k = normName(it.stage);
+                if (!map[k]) map[k] = await cc.store.admin.saveStage(null, { name: it.stage, location: it.loc || '', country: it.country || '', order: ++order });
+                await cc.store.admin.saveRace(null, { stageId: map[k], format: it.format, gender: it.gender, start: it.start, status: 'scheduled' });
+              }
+            }, `${items.length} course(s) importée(s).`, btn);
+            cc.closeModal();
+          },
+        },
+      });
+    },
+
+    /* Résultats */
+    'row-add': (el, c) => { draft.rows.push(emptyRow(c.L.races[draft.raceId])); c.rerender(); },
+    'row-add10': (el, c) => { const r = c.L.races[draft.raceId]; const start = draft.rows.length; for (let i = 0; i < 10; i++) draft.rows.push({ ...emptyRow(r), rank: String(start + i + 1) }); c.rerender(); },
+    'row-del': (el, c) => { draft.rows.splice(Number(el.dataset.i), 1); if (!draft.rows.length) draft.rows.push(emptyRow(c.L.races[draft.raceId])); c.rerender(); },
+    'sort-rows': (el, c) => { draft.rows.sort((a, b) => (num(a.rank) ?? 9999) - (num(b.rank) ?? 9999)); c.rerender(); },
+    'reload-draft': (el, c) => { draft = null; c.rerender(); },
+    'paste-results': (el, c) => {
+      const race = c.L.races[draft.raceId];
+      const relay = isRelay(race);
+      c.openModal(`<h2>Coller un classement</h2>
+        <p class="muted small">${relay ? 'Une ligne par équipe : <code>rang ; nation (code IOC) ; relayeurs séparés par des virgules ; temps ; tours de pénalité ; balles de pioche ; statut</code>'
+          : 'Une ligne par biathlète : <code>rang ; nom ; temps ; temps de ski ; fautes ; statut (OK/DNF/DNS/DSQ/LAP) ; position de départ</code>'}. Séparateur « ; » ou tabulation. Les noms sont reconnus même inversés (NOM Prénom).</p>
+        <form data-submit="paste" class="stack"><textarea name="txt" rows="12"></textarea>
+        <label class="check"><input type="checkbox" name="replace" checked> Remplacer les lignes existantes</label>
+        <button class="btn primary">Analyser et ajouter</button></form>`, {
+        submits: {
+          paste: (f, fd, btn, cc) => {
+            const L = cc.L, out = [], errs = [];
+            lines(fd.get('txt')).forEach((l, i) => {
+              const p = splitLine(l);
+              if (relay) {
+                const [rank, nat, mem, time, pen, sp, st] = p;
+                const ids = String(mem || '').split(',').map(s => findAthlete(L, s.trim(), race.gender === 'X' ? null : race.gender) || '');
+                if (!nat) return errs.push(`Ligne ${i + 1}`);
+                while (ids.length < legsOf(race)) ids.push('');
+                out.push({ rank: rank || '', nation: nat.toUpperCase(), athleteIds: ids.slice(0, legsOf(race)), time: time || '', penalties: pen || '', misses: sp || '', status: (st || (rank ? 'OK' : 'DNF')).toUpperCase() });
+              } else {
+                const [rank, name, time, ski, misses, st, sp] = p;
+                const id = findAthlete(L, name, race.gender);
+                if (!id) return errs.push(`« ${name} » introuvable (ligne ${i + 1})`);
+                out.push({ rank: rank || '', athleteId: id, nation: L.athletes[id].nation, time: time || '', skiTime: ski || '', misses: misses ?? '', status: (st || (num(rank) ? 'OK' : 'DNF')).toUpperCase(), startPos: sp || '' });
+              }
+            });
+            if (!out.length) return cc.toast(errs[0] || 'Aucune ligne reconnue.', 'error');
+            draft.rows = fd.get('replace') ? out : [...draft.rows.filter(r => r.athleteId || r.nation), ...out];
+            cc.closeModal(); cc.rerender();
+            cc.toast(`${out.length} ligne(s) ajoutée(s).${errs.length ? ` ${errs.length} non reconnue(s) : ${errs.slice(0, 2).join(', ')}` : ''}`, errs.length ? 'error' : 'ok');
+          },
+        },
+      }, { wide: true });
+    },
+    'save-result': async (el, c) => {
+      const race = c.L.races[draft.raceId];
+      const relay = isRelay(race);
+      const rows = draft.rows.filter(r => relay ? r.nation : r.athleteId).map(r => {
+        const status = r.status || 'OK';
+        const base = { rank: status === 'OK' ? num(r.rank) : null, time: r.time || '', misses: num(r.misses), status };
+        return relay ? { ...base, nation: r.nation, athleteIds: (r.athleteIds || []).filter(Boolean), penalties: num(r.penalties) }
+          : { ...base, athleteId: r.athleteId, nation: c.L.athletes[r.athleteId]?.nation || r.nation || '', skiTime: r.skiTime || '', ...(num(r.startPos) ? { startPos: num(r.startPos) } : {}) };
+      });
+      if (!rows.length) return c.toast('Aucune ligne complète à enregistrer.', 'error');
+      const ids = rows.map(r => relay ? r.nation : r.athleteId);
+      if (new Set(ids).size !== ids.length) return c.toast(`Un même ${relay ? 'pays' : 'biathlète'} apparaît deux fois.`, 'error');
+      if (rows.some(r => r.status === 'OK' && !r.rank)) return c.toast('Chaque biathlète classé (statut OK) doit avoir un rang.', 'error');
+      const ok = await c.run(() => c.store.admin.saveResult(draft.raceId, { rows, bestSkiId: draft.bestSkiId || null, bestShooterId: draft.bestShooterId || null }).then(() => true), 'Résultat enregistré. Pensez à valider pour distribuer les points.', el);
+      if (ok) { draft = null; c.rerender(); }
+    },
+    'delete-result': async (el, c) => {
+      if (!(await c.confirmBox('Supprimer le résultat et les points distribués pour cette course ?', { danger: true }))) return;
+      await c.run(() => c.store.admin.deleteResult(draft.raceId), 'Résultat supprimé.');
+      draft = null;
+    },
+    validate: async (el, c) => {
+      const adjust = document.getElementById('adjust-prices')?.checked;
+      const sc = await c.run(() => c.store.admin.validateRace(resultRaceId, { adjustPrices: adjust }), 'Points et gains distribués.', el);
+      if (sc) draft = null;
+    },
+    unvalidate: async (el, c) => {
+      if (!(await c.confirmBox('Annuler la distribution des points et gains de cette course ? (les variations de prix déjà appliquées sont conservées)'))) return;
+      c.run(() => c.store.admin.unvalidateRace(resultRaceId), 'Distribution annulée.');
+    },
+    'recompute-all': async (el, c) => {
+      if (!(await c.confirmBox('Recalculer toutes les courses validées avec les barèmes actuels ? (les valeurs marchandes ne sont pas réajustées)'))) return;
+      c.run(() => c.store.admin.recomputeAll(), n => `${n} course(s) recalculée(s).`, el);
+    },
+
+    /* Mercato */
+    'del-period': (el, c) => c.run(() => c.store.admin.deletePeriod(el.dataset.id), 'Période supprimée.'),
+
+    /* Barèmes */
+    'reset-scoring': async (el, c) => { if (await c.confirmBox('Rétablir le barème de points par défaut ?')) c.run(() => c.store.admin.saveScoring(DEFAULT_SCORING), 'Barème rétabli.'); },
+    'reset-rewards': async (el, c) => { if (await c.confirmBox('Rétablir le barème de gains par défaut ?')) c.run(() => c.store.admin.saveRewards(DEFAULT_REWARDS), 'Barème rétabli.'); },
+
+    /* Actualités */
+    'del-news': (el, c) => c.run(() => c.store.admin.deleteNews(el.dataset.id), 'Actualité supprimée.'),
+
+    /* Données */
+    export: async (el, c) => {
+      const data = await c.run(() => c.store.admin.exportDataset(), null, el);
+      if (data) download(`fantasy-biathlon-${data.dataset}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
+    },
+    import: async (el, c) => {
+      const file = document.getElementById('import-file')?.files?.[0];
+      const target = document.getElementById('import-target')?.value;
+      if (!file) return c.toast('Choisissez un fichier JSON.', 'error');
+      let json;
+      try { json = JSON.parse(await file.text()); } catch { return c.toast('Le fichier n\'est pas un JSON valide.', 'error'); }
+      if (!(await c.confirmBox(`Remplacer tout l'espace <b>${DATASETS[target]}</b> par le contenu de <b>${esc(file.name)}</b> ?`, { danger: true, ok: 'Importer' }))) return;
+      draft = null;
+      c.run(() => c.store.admin.importDataset(json, target), 'Import terminé.', el);
+    },
+  },
+  submits: {
+    invite: (f, fd, btn, c) => c.run(() => c.store.admin.setInviteCode(fd.get('code').trim()), 'Code d\'invitation enregistré.', btn),
+    settings: (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
+      leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
+      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')),
+    }), 'Paramètres enregistrés.', btn),
+    'mercato-mode': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ mercatoMode: fd.get('mercatoMode'), mercatoBufferHours: Number(fd.get('mercatoBufferHours')) || 0 }), 'Mercato mis à jour.', btn),
+    'add-period': (f, fd, btn, c) => {
+      const start = fromLocalInput(fd.get('start')), end = fromLocalInput(fd.get('end'));
+      if (!start || !end || end <= start) return c.toast('Dates de période invalides.', 'error');
+      c.run(() => c.store.admin.savePeriod(null, { label: fd.get('label').trim() || 'Mercato', start, end }), 'Période ajoutée.', btn);
+    },
+    'price-auto': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
+      priceAutoEnabled: !!fd.get('priceAutoEnabled'), priceAutoFactor: Number(fd.get('priceAutoFactor')) || 0, priceAutoMaxPct: Number(fd.get('priceAutoMaxPct')) || 0,
+      priceMin: Number(fd.get('priceMin')) || 0, priceMax: Number(fd.get('priceMax')) || 999,
+    }), 'Réglages enregistrés.', btn),
+    prices: (f, fd, btn, c) => {
+      const changes = {};
+      for (const [id, v] of fd.entries()) { const a = c.L.athletes[id]; const p = round1(Number(v)); if (a && p >= 0 && p !== Number(a.price)) changes[id] = p; }
+      if (!Object.keys(changes).length) return c.toast('Aucun prix modifié.');
+      c.run(() => c.store.admin.setPrices(changes), `${Object.keys(changes).length} prix mis à jour.`, btn);
+    },
+    scoring: (f, fd, btn, c) => {
+      const list = k => String(fd.get(k) || '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(n => !Number.isNaN(n));
+      const s = { rankPoints: list('rankPoints'), relayRankPoints: list('relayRankPoints'), coef: {} };
+      if (!s.rankPoints.length) return c.toast('Le barème de classement est vide.', 'error');
+      Object.keys(SCORING_LABELS).forEach(k => { s[k] = Number(fd.get(k)) || 0; });
+      Object.keys(FORMATS).forEach(k => { s.coef[k] = Number(fd.get('coef_' + k)) || 0; });
+      c.run(() => c.store.admin.saveScoring(s), 'Barème enregistré.', btn);
+    },
+    rewards: (f, fd, btn, c) => {
+      const r = {}; Object.keys(REWARD_LABELS).forEach(k => { r[k] = Number(fd.get(k)) || 0; });
+      c.run(() => c.store.admin.saveRewards(r), 'Gains enregistrés.', btn);
+    },
+    news: (f, fd, btn, c) => c.run(() => c.store.admin.saveNews(null, { title: fd.get('title').trim(), body: fd.get('body').trim(), at: c.store.now() }), 'Actualité publiée.', btn).then(() => f.reset()),
+  },
+};

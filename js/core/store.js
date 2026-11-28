@@ -1,0 +1,429 @@
+// État global de l'application, abonnements temps réel et actions (écritures).
+// Chemins de la base :
+//   admins/{uid}                  -> true
+//   private/inviteCode            -> code d'invitation (lisible par les admins)
+//   members/{uid}                 -> profil participant
+//   config/activeDataset          -> "official" | "demo"
+//   datasets/{official|demo}/...  -> settings, scoring, rewards, mercatoPeriods, stages, races,
+//                                    athletes, results, scores, teams, predictions, news, bots
+
+import { createBackend } from './backend.js';
+import { DEFAULT_SETTINGS } from './defaults.js';
+import { computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay } from './scoring.js';
+import { buildDemoDataset } from './demo-data.js';
+import { values, entries, round1 } from './utils.js';
+
+export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
+const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots'];
+
+export const state = {
+  booted: false, bootError: null, mode: null, online: true,
+  authReady: false, user: null,
+  adminsLoaded: false, admins: {}, isAdmin: false,
+  memberLoaded: false, member: null, memberError: null,
+  config: {}, members: {}, ds: null, data: {}, predictions: {}, inviteCode: null,
+  dataLoaded: false, errors: [],
+};
+
+export let backend = null;
+const listeners = new Set();
+const subs = new Map();
+let version = 0, cache = null, cacheVersion = -1;
+let emitQueued = false;
+
+export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+function emit() {
+  version++;
+  if (emitQueued) return;
+  emitQueued = true;
+  queueMicrotask(() => { emitQueued = false; listeners.forEach(f => f()); });
+}
+export const now = () => (backend ? backend.now() : Date.now());
+
+function reportError(where, e) {
+  console.error(where, e);
+  state.errors = [...state.errors.slice(-4), { where, message: e?.message || String(e), at: Date.now() }];
+  emit();
+}
+function sub(key, path, cb) {
+  if (subs.has(key)) return;
+  subs.set(key, { path, off: backend.db.on(path, v => { try { cb(v); } catch (e) { reportError(path, e); } }, e => reportError(path, e)) });
+}
+function unsub(predicate) {
+  for (const [k, s] of subs) if (predicate(k)) { try { s.off(); } catch { /* ignore */ } subs.delete(k); }
+}
+
+export async function boot() {
+  try {
+    backend = await createBackend();
+  } catch (e) {
+    state.bootError = 'Impossible de charger Firebase : ' + (e.message || e) + '. Vérifiez votre connexion et la configuration.';
+    state.booted = true; emit(); return;
+  }
+  state.mode = backend.type;
+  state.booted = true;
+  backend.onConnection(on => { state.online = on; emit(); });
+  backend.auth.onChange(user => {
+    unsub(() => true);
+    Object.assign(state, { user, authReady: true, adminsLoaded: false, admins: {}, isAdmin: false, memberLoaded: false, member: null, memberError: null, config: {}, members: {}, ds: null, data: {}, predictions: {}, dataLoaded: false, inviteCode: null });
+    if (user) startUser();
+    emit();
+  });
+  // Re-vérifie régulièrement le verrouillage des pronostics.
+  setInterval(() => { if (state.dataLoaded) { syncPredictionSubs(); emit(); } }, 30000);
+}
+
+function startUser() {
+  const uid = state.user.uid;
+  sub('admins', 'admins', v => {
+    state.admins = v || {}; state.adminsLoaded = true;
+    const was = state.isAdmin;
+    state.isAdmin = !!state.admins[uid];
+    if (was !== state.isAdmin && state.ds) { const ds = state.ds; state.ds = null; subscribeDataset(ds); }
+    maybeCreateAdminMember();
+    if (state.isAdmin) sub('invite', 'private/inviteCode', c => { state.inviteCode = c; emit(); });
+    emit();
+  });
+  sub('me', `members/${uid}`, v => {
+    state.member = v; state.memberLoaded = true;
+    if (v && !v.disabled) startData(); else maybeCreateAdminMember();
+    emit();
+  });
+}
+
+async function maybeCreateAdminMember() {
+  if (!state.isAdmin || !state.memberLoaded || state.member) return;
+  try {
+    await backend.db.set(`members/${state.user.uid}`, { name: (state.user.email || 'Admin').split('@')[0], email: state.user.email || '', joinedAt: now() });
+  } catch (e) { state.memberError = e; emit(); }
+}
+
+function startData() {
+  sub('config', 'config', v => {
+    state.config = v || {};
+    const ds = DATASETS[state.config.activeDataset] ? state.config.activeDataset : 'official';
+    subscribeDataset(ds);
+    emit();
+  });
+  sub('members', 'members', v => { state.members = v || {}; emit(); });
+}
+
+function subscribeDataset(ds) {
+  if (state.ds === ds) return;
+  unsub(k => k.startsWith('ds:') || k.startsWith('pred:'));
+  state.ds = ds; state.data = {}; state.predictions = {}; state.dataLoaded = false;
+  if (state.isAdmin) {
+    sub('ds:all', `datasets/${ds}`, v => {
+      const d = v || {};
+      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; emit();
+    });
+    return;
+  }
+  let pending = new Set(PUBLIC_KEYS);
+  for (const k of PUBLIC_KEYS) {
+    sub('ds:' + k, `datasets/${ds}/${k}`, v => {
+      state.data = { ...state.data, [k]: v };
+      pending.delete(k);
+      if (!pending.size) state.dataLoaded = true;
+      if (k === 'races') syncPredictionSubs();
+      emit();
+    });
+  }
+}
+
+// Non-admin : on lit son propre pronostic avant le départ, et tous les pronostics après le départ.
+function syncPredictionSubs() {
+  if (state.isAdmin || !state.ds || !state.user) return;
+  const uid = state.user.uid, t = now();
+  const races = state.data.races || {};
+  for (const [rid, r] of Object.entries(races)) {
+    const started = r.start && r.start <= t;
+    const key = `pred:${rid}`;
+    const want = started ? 'all' : 'own';
+    const cur = subs.get(key);
+    if (cur && cur.mode === want) continue;
+    if (cur) unsub(k => k === key);
+    const path = started ? `datasets/${state.ds}/predictions/${rid}` : `datasets/${state.ds}/predictions/${rid}/${uid}`;
+    sub(key, path, v => {
+      state.predictions = { ...state.predictions, [rid]: started ? (v || {}) : { ...(state.predictions[rid] || {}), [uid]: v } };
+      emit();
+    });
+    subs.get(key).mode = want;
+  }
+}
+
+/* ----------------------------------------------------------- Vue dérivée */
+
+export function league() {
+  if (cache && cacheVersion === version) return cache;
+  const d = state.data || {};
+  const t = now();
+  const settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
+  const scoring = mergeScoring(d.scoring);
+  const rewards = mergeRewards(d.rewards);
+  const athletes = d.athletes || {};
+  const athleteList = entries(athletes).map(([id, a]) => ({ id, ...a })).sort((a, b) => (b.price || 0) - (a.price || 0));
+  const stages = d.stages || {};
+  const stageList = entries(stages).map(([id, s]) => ({ id, ...s }));
+  const races = d.races || {};
+  const results = d.results || {};
+  const scores = d.scores || {};
+  const raceList = entries(races).map(([id, r]) => ({
+    id, ...r, stage: stages[r.stageId] || null,
+    hasResult: !!values(results[id]?.rows).length, validated: !!scores[id],
+    locked: !!(r.start && r.start <= t),
+  })).sort((a, b) => (a.start || 0) - (b.start || 0));
+  // dates des étapes
+  stageList.forEach(s => {
+    const rs = raceList.filter(r => r.stageId === s.id);
+    s.races = rs; s.first = rs[0]?.start || null; s.last = rs[rs.length - 1]?.start || null;
+  });
+  stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
+  const validatedRaces = raceList.filter(r => r.validated);
+
+  const participants = [];
+  entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', isBot: false, isAdmin: !!state.admins[uid] }); });
+  entries(d.bots).forEach(([uid, b]) => participants.push({ uid, name: b.name, isBot: true }));
+  const teams = d.teams || {};
+
+  for (const p of participants) {
+    const team = teams[p.uid];
+    const txs = sortedTransactions(team);
+    const owned = ownershipAt(team);
+    p.transactions = txs;
+    p.roster = [...owned.entries()].map(([id, tx]) => ({ id, boughtAt: tx.at, boughtPrice: tx.price, athlete: athletes[id] ? { id, ...athletes[id] } : null }));
+    p.spent = txs.reduce((s, x) => s + (x.type === 'buy' ? x.price : -x.price), 0);
+    let fantasy = 0, predMoney = 0, predHits = 0, predCount = 0, cum = 0;
+    const athletePts = {};
+    p.series = [];
+    p.raceScores = [];
+    for (const r of validatedRaces) {
+      const u = scores[r.id]?.users?.[p.uid];
+      const f = u?.fantasy || 0;
+      fantasy += f; predMoney += u?.predMoney || 0; predHits += u?.predHits || 0; if (u?.predicted) predCount++;
+      cum += f;
+      p.series.push({ x: r.start, y: round1(cum), raceId: r.id });
+      p.raceScores.push({ raceId: r.id, fantasy: f, predMoney: u?.predMoney || 0 });
+      entries(u?.owned).forEach(([aid, v]) => { athletePts[aid] = round1((athletePts[aid] || 0) + v); });
+    }
+    p.fantasy = round1(fantasy);
+    p.predMoney = round1(predMoney);
+    p.predHits = predHits; p.predCount = predCount;
+    p.athletePts = athletePts;
+    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney);
+    p.teamValue = round1(p.roster.reduce((s, x) => s + (Number(x.athlete?.price) || 0), 0));
+    p.general = round1(fantasy + predMoney * Number(settings.generalPredictionWeight || 0));
+    p.men = p.roster.filter(x => x.athlete?.gender === 'M').length;
+    p.women = p.roster.filter(x => x.athlete?.gender === 'F').length;
+  }
+  const rankBy = (key, list = participants) => {
+    const sorted = list.slice().sort((a, b) => b[key] - a[key]);
+    sorted.forEach((p, i) => { p['rank_' + key] = i > 0 && sorted[i - 1][key] === p[key] ? sorted[i - 1]['rank_' + key] : i + 1; });
+    return sorted;
+  };
+  const byGeneral = rankBy('general'), byFantasy = rankBy('fantasy'), byPred = rankBy('predMoney'), byBudget = rankBy('budget'), byValue = rankBy('teamValue');
+
+  // Statistiques des biathlètes
+  const stats = {};
+  athleteList.forEach(a => { stats[a.id] = { points: 0, races: 0, wins: 0, podiums: 0, top10: 0, misses: 0, shotRaces: 0, last: [], owners: 0 }; });
+  for (const r of validatedRaces) {
+    const sc = scores[r.id];
+    const rows = values(results[r.id]?.rows);
+    for (const [aid, v] of Object.entries(sc.athletes || {})) {
+      const s = stats[aid]; if (!s) continue;
+      s.points = round1(s.points + v.total); s.races++;
+      if (v.rank === 1) s.wins++;
+      if (v.rank && v.rank <= 3) s.podiums++;
+      if (v.rank && v.rank <= 10) s.top10++;
+      if (!isRelay(r)) {
+        const row = rows.find(x => x.athleteId === aid);
+        if (row && row.misses !== null && row.misses !== undefined && row.misses !== '') { s.misses += Number(row.misses); s.shotRaces++; }
+      }
+      s.last.push({ raceId: r.id, rank: v.rank, pts: v.total, format: r.format, start: r.start });
+    }
+  }
+  Object.values(stats).forEach(s => { s.last = s.last.slice(-5).reverse(); s.avgMisses = s.shotRaces ? round1(s.misses / s.shotRaces) : null; });
+  participants.forEach(p => p.roster.forEach(x => { if (stats[x.id]) stats[x.id].owners++; }));
+
+  const upcoming = raceList.filter(r => r.start > t && r.status !== 'cancelled');
+  const mercato = mercatoStatus({ settings, stages, races: raceList, periods: d.mercatoPeriods, now: t });
+  const me = participants.find(p => p.uid === state.user?.uid) || null;
+  const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
+
+  cache = {
+    now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
+    settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
+    validatedRaces, upcoming, nextRace: upcoming[0] || null, mercato, participants, me,
+    byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
+    periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
+  };
+  cacheVersion = version;
+  return cache;
+}
+
+/* --------------------------------------------------------------- Actions */
+
+const dsPath = p => `datasets/${state.ds}/${p}`;
+const db = () => backend.db;
+
+export const auth = {
+  signIn: (e, p) => backend.auth.signIn(e, p),
+  signOut: () => backend.auth.signOut(),
+  reset: e => backend.auth.reset(e),
+  async signUp(email, pw, name, code) {
+    await backend.auth.signUp(email, pw);
+    await waitFor(() => state.user);
+    return joinLeague(name, code);
+  },
+};
+
+function waitFor(cond, ms = 5000) {
+  return new Promise((res, rej) => {
+    const t0 = Date.now();
+    const tick = () => { const v = cond(); if (v) return res(v); if (Date.now() - t0 > ms) return rej(new Error('Délai dépassé')); setTimeout(tick, 50); };
+    tick();
+  });
+}
+
+export async function joinLeague(name, code) {
+  const uid = state.user.uid;
+  await db().set(`members/${uid}`, { name: String(name || '').trim() || state.user.email.split('@')[0], email: state.user.email || '', code: String(code || '').trim(), joinedAt: now() });
+}
+
+export async function buy(athleteId) {
+  const L = league();
+  const me = L.me, a = L.athletes[athleteId];
+  if (!me) throw new Error('Profil participant introuvable.');
+  if (!a) throw new Error('Biathlète introuvable.');
+  if (!L.mercato.open) throw new Error('Le mercato est fermé.');
+  if (a.active === false) throw new Error('Ce biathlète n\'est pas disponible.');
+  if (me.roster.some(x => x.id === athleteId)) throw new Error('Ce biathlète est déjà dans votre équipe.');
+  const max = a.gender === 'M' ? L.settings.maxMen : L.settings.maxWomen;
+  const count = a.gender === 'M' ? me.men : me.women;
+  if (count >= max) throw new Error(`Vous avez déjà ${max} ${a.gender === 'M' ? 'hommes' : 'femmes'}. Vendez-en un d'abord.`);
+  if (Number(a.price) > me.budget + 1e-9) throw new Error(`Budget insuffisant (${me.budget} M disponibles).`);
+  const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
+  await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'buy', athleteId, price: Number(a.price), at: now() });
+}
+
+export async function sell(athleteId) {
+  const L = league();
+  const me = L.me, a = L.athletes[athleteId];
+  if (!me || !a) throw new Error('Données introuvables.');
+  if (!L.mercato.open) throw new Error('Le mercato est fermé.');
+  if (!me.roster.some(x => x.id === athleteId)) throw new Error('Ce biathlète n\'est pas dans votre équipe.');
+  const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
+  await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'sell', athleteId, price: Number(a.price), at: now() });
+}
+
+export async function savePrediction(raceId, pred) {
+  const r = league().races[raceId];
+  if (!r) throw new Error('Course introuvable.');
+  if (r.start <= now()) throw new Error('Les pronostics sont verrouillés : la course a commencé.');
+  await db().set(dsPath(`predictions/${raceId}/${state.user.uid}`), { ...pred, updatedAt: now() });
+}
+
+/* -------- Administration */
+
+export const admin = {
+  setActiveDataset: ds => db().set('config/activeDataset', ds),
+  setInviteCode: code => db().set('private/inviteCode', code),
+  setAdmin: (uid, on) => db().set(`admins/${uid}`, on ? true : null),
+  updateMember: (uid, patch) => db().update(Object.fromEntries(Object.entries(patch).map(([k, v]) => [`members/${uid}/${k}`, v]))),
+  removeMember: uid => db().remove(`members/${uid}`),
+  saveSettings: s => db().update(Object.fromEntries(Object.entries(s).map(([k, v]) => [dsPath(`settings/${k}`), v]))),
+  saveScoring: s => db().set(dsPath('scoring'), s),
+  saveRewards: r => db().set(dsPath('rewards'), r),
+
+  async saveAthlete(id, a) {
+    const L = league();
+    const prev = id ? L.athletes[id] : null;
+    const key = id || db().newKey(dsPath('athletes'));
+    const updates = {};
+    const fields = { name: a.name, gender: a.gender, nation: a.nation, price: Number(a.price), photoUrl: a.photoUrl || '', active: a.active !== false };
+    Object.entries(fields).forEach(([k, v]) => { updates[dsPath(`athletes/${key}/${k}`)] = v; });
+    if (!prev || Number(prev.price) !== Number(a.price)) updates[dsPath(`athletes/${key}/history/${now()}`)] = Number(a.price);
+    await db().update(updates);
+    return key;
+  },
+  async setPrices(map) {
+    const t = now(), updates = {};
+    Object.entries(map).forEach(([id, price]) => { updates[dsPath(`athletes/${id}/price`)] = price; updates[dsPath(`athletes/${id}/history/${t}`)] = price; });
+    if (Object.keys(updates).length) await db().update(updates);
+  },
+  deleteAthlete: id => db().remove(dsPath(`athletes/${id}`)),
+
+  async saveStage(id, s) { const key = id || db().newKey(dsPath('stages')); await db().set(dsPath(`stages/${key}`), s); return key; },
+  async deleteStage(id) {
+    const L = league();
+    if (L.raceList.some(r => r.stageId === id)) throw new Error('Supprimez ou déplacez d\'abord les courses de cette étape.');
+    await db().remove(dsPath(`stages/${id}`));
+  },
+  async saveRace(id, r) { const key = id || db().newKey(dsPath('races')); await db().set(dsPath(`races/${key}`), r); return key; },
+  async deleteRace(id) {
+    await db().update({ [dsPath(`races/${id}`)]: null, [dsPath(`results/${id}`)]: null, [dsPath(`scores/${id}`)]: null, [dsPath(`predictions/${id}`)]: null });
+  },
+  async saveResult(raceId, result) {
+    await db().update({
+      [dsPath(`results/${raceId}`)]: { ...result, updatedAt: now(), source: result.source || 'manual' },
+      [dsPath(`races/${raceId}/status`)]: 'finished',
+    });
+  },
+  async deleteResult(raceId) {
+    await db().update({ [dsPath(`results/${raceId}`)]: null, [dsPath(`scores/${raceId}`)]: null, [dsPath(`races/${raceId}/status`)]: 'scheduled' });
+  },
+  // Valide les résultats d'une course : calcule et distribue points Fantasy et gains de pronostics.
+  async validateRace(raceId, { adjustPrices = false } = {}) {
+    const L = league();
+    const race = L.races[raceId];
+    const result = L.results[raceId];
+    if (!race) throw new Error('Course introuvable.');
+    if (!values(result?.rows).length) throw new Error('Aucun résultat saisi pour cette course.');
+    const preds = state.predictions[raceId] || {};
+    const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now() });
+    const prevAdjusted = L.scores[raceId]?.priceAdjusted;
+    const updates = {};
+    if (adjustPrices && !prevAdjusted) {
+      const pts = Object.entries(sc.athletes);
+      const avg = pts.reduce((s, [, v]) => s + v.total, 0) / (pts.length || 1);
+      const t = now();
+      pts.forEach(([id, v]) => {
+        const a = L.athletes[id]; if (!a) return;
+        const np = adjustedPrice(Number(a.price), v.total, avg, L.settings);
+        if (np !== Number(a.price)) { updates[dsPath(`athletes/${id}/price`)] = np; updates[dsPath(`athletes/${id}/history/${t}`)] = np; }
+      });
+      sc.priceAdjusted = true;
+    } else if (prevAdjusted) sc.priceAdjusted = true;
+    updates[dsPath(`scores/${raceId}`)] = sc;
+    updates[dsPath(`races/${raceId}/status`)] = 'finished';
+    await db().update(updates);
+    return sc;
+  },
+  unvalidateRace: raceId => db().remove(dsPath(`scores/${raceId}`)),
+  async recomputeAll() {
+    const L = league();
+    let n = 0;
+    for (const r of L.raceList) if (values(L.results[r.id]?.rows).length && L.scores[r.id]) { await admin.validateRace(r.id); n++; }
+    return n;
+  },
+  savePeriod: (id, p) => db().set(dsPath(`mercatoPeriods/${id || db().newKey(dsPath('mercatoPeriods'))}`), p),
+  deletePeriod: id => db().remove(dsPath(`mercatoPeriods/${id}`)),
+  saveNews: (id, n) => db().set(dsPath(`news/${id || db().newKey(dsPath('news'))}`), n),
+  deleteNews: id => db().remove(dsPath(`news/${id}`)),
+  removeTransaction: (uid, txId) => db().remove(dsPath(`teams/${uid}/transactions/${txId}`)),
+
+  async seedDemo() { await db().set('datasets/demo', buildDemoDataset(now())); },
+  purgeDataset: ds => db().remove(`datasets/${ds}`),
+  async exportDataset() {
+    const data = state.isAdmin ? await db().get(`datasets/${state.ds}`) : state.data;
+    return { exportedAt: new Date().toISOString(), dataset: state.ds, data: data || {} };
+  },
+  async importDataset(json, targetDs) {
+    const data = json?.data || json;
+    if (!data || typeof data !== 'object') throw new Error('Fichier JSON invalide.');
+    const allowed = [...PUBLIC_KEYS, 'predictions'];
+    const clean = Object.fromEntries(Object.entries(data).filter(([k]) => allowed.includes(k)));
+    if (targetDs === 'official') { delete clean.bots; if (clean.meta?.kind === 'demo') throw new Error('Ce fichier contient des données de démonstration : import refusé dans l\'espace officiel.'); }
+    await db().set(`datasets/${targetDs}`, clean);
+  },
+};

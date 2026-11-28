@@ -1,0 +1,74 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "private": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "config": {
+      ".read": "auth != null && (root.child('members').child(auth.uid).exists() || root.child('admins').child(auth.uid).val() === true)",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "members": {
+      ".read": "auth != null && (root.child('members').child(auth.uid).exists() || root.child('admins').child(auth.uid).val() === true)",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && (data.exists() ? newData.exists() && newData.child('disabled').val() === data.child('disabled').val() : true)))",
+        ".validate": "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 40 && (root.child('admins').child(auth.uid).val() === true || data.exists() || (root.child('private/inviteCode').exists() && newData.child('code').val() === root.child('private/inviteCode').val()))"
+      }
+    },
+
+    "datasets": {
+      "$ds": {
+        ".validate": "$ds === 'official' || $ds === 'demo'",
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+
+        "meta":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "settings":       { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "scoring":        { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "rewards":        { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "mercatoPeriods": { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "stages":         { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "races":          { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "athletes":       { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "results":        { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "scores":         { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "news":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "bots":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+
+        "teams": {
+          ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+          "$uid": {
+            "transactions": {
+              "$tx": {
+                ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true && !data.exists()",
+                ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['type', 'athleteId', 'price', 'at']) && (newData.child('type').val() === 'buy' || newData.child('type').val() === 'sell') && newData.child('at').val() <= now + 60000 && newData.child('at').val() >= now - 60000 && newData.child('price').val() === root.child('datasets').child($ds).child('athletes').child(newData.child('athleteId').val()).child('price').val())"
+              }
+            }
+          }
+        },
+
+        "predictions": {
+          "$raceId": {
+            ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('datasets').child($ds).child('races').child($raceId).child('start').val() <= now",
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true && root.child('datasets').child($ds).child('races').child($raceId).exists() && root.child('datasets').child($ds).child('races').child($raceId).child('start').val() > now",
+              ".validate": "newData.hasChildren(['updatedAt'])"
+            }
+          }
+        }
+      }
+    }
+  }
+}

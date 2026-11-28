@@ -1,0 +1,150 @@
+# Fantasy Biathlon · Coupe du monde IBU 2026-2027
+
+Jeu Fantasy entre amis basé sur la Coupe du monde IBU : recrutement de 10 biathlètes (5 hommes, 5 femmes) avec un budget de 100 M, pronostics avant chaque course, points calculés automatiquement à partir des résultats réels, classements et espace administrateur.
+
+- **Technique** : HTML, CSS et JavaScript (modules ES, sans compilation), Firebase Authentication + Realtime Database, hébergement GitHub Pages.
+- **Données** : l'application n'invente **aucun** calendrier ni résultat officiel. Ils sont saisis ou importés par l'administrateur. Un espace de **démonstration** séparé contient des données entièrement fictives pour tester.
+
+---
+
+## 1. Essayer tout de suite (mode local, sans Firebase)
+
+Tant que `js/config/firebase-config.js` n'est pas renseigné, l'application tourne en **mode local** : comptes et données restent dans le navigateur (badge « LOCAL »).
+
+```bash
+cd fantasy-biathlon
+python3 -m http.server 8000
+# puis ouvrir http://localhost:8000
+```
+
+1. Créez un compte (le premier compte local devient administrateur, aucun code d'invitation n'est demandé).
+2. Ouvrez **Administration › Ligue › Charger les données de démonstration**, puis basculez la ligue sur l'espace « Démonstration ».
+3. Recrutez des biathlètes dans le **Mercato**, faites vos **Pronostics**, explorez les **Résultats** et le **Classement**.
+
+> Les modules JavaScript ne fonctionnent pas en ouvrant `index.html` directement (`file://`) : utilisez un petit serveur comme ci-dessus, ou GitHub Pages.
+
+---
+
+## 2. Configurer Firebase
+
+1. Allez sur <https://console.firebase.google.com> › **Ajouter un projet** (Google Analytics facultatif).
+2. **Authentication** › Commencer › onglet *Sign-in method* › activez **Adresse e-mail/Mot de passe**.
+3. **Realtime Database** › Créer une base de données › choisissez la région **europe-west1 (Belgique)** › démarrez en **mode verrouillé**.
+4. Onglet **Règles** de la Realtime Database : remplacez le contenu par celui du fichier [`database.rules.json`](database.rules.json), puis **Publier**.
+5. **Paramètres du projet** (roue dentée) › *Vos applications* › icône **Web `</>`** › enregistrez l'application (sans Firebase Hosting). Copiez l'objet `firebaseConfig` affiché.
+6. Collez ces valeurs dans [`js/config/firebase-config.js`](js/config/firebase-config.js). Vérifiez que `databaseURL` est bien présent (il ressemble à `https://xxx-default-rtdb.europe-west1.firebasedatabase.app`).
+7. **Authentication › Paramètres › Domaines autorisés** : ajoutez `VOTRE-PSEUDO.github.io` (le domaine GitHub Pages).
+
+Ces clés Firebase ne sont pas secrètes : la sécurité repose sur les règles de la base.
+
+### Devenir administrateur (une seule fois)
+
+1. Ouvrez l'application en ligne et **créez votre compte** (onglet « Créer un compte »). Le code d'invitation sera refusé : c'est normal, aucun code n'existe encore. L'écran « Rejoindre la ligue » affiche votre **UID**.
+2. Dans la console Firebase › Realtime Database › **Données**, cliquez sur `+` à la racine et créez : clé `admins`, puis à l'intérieur clé `<votre UID>` avec la valeur `true` (booléen).
+3. Rechargez l'application : votre profil est créé automatiquement et l'onglet **Administration** apparaît.
+4. Dans **Administration › Ligue**, définissez le **code d'invitation** et transmettez-le à vos amis. Ils créent leur compte avec ce code.
+
+---
+
+## 3. Publier sur GitHub Pages
+
+1. Créez un dépôt sur GitHub (par exemple `fantasy-biathlon`), public ou privé (Pages sur dépôt privé nécessite un compte payant).
+2. Déposez **tout le contenu** du dossier à la racine du dépôt (`index.html`, `css/`, `js/`, `assets/`, `manifest.webmanifest`, `.nojekyll`, `database.rules.json`, `README.md`).
+   - Par le site : *Add file › Upload files* puis glissez les fichiers et dossiers.
+   - Ou en ligne de commande :
+     ```bash
+     git init && git add . && git commit -m "Fantasy Biathlon"
+     git branch -M main
+     git remote add origin https://github.com/VOTRE-PSEUDO/fantasy-biathlon.git
+     git push -u origin main
+     ```
+3. Dépôt › **Settings › Pages** › *Source* : **Deploy from a branch**, branche `main`, dossier `/ (root)` › Save.
+4. Après une à deux minutes, l'application est disponible sur `https://VOTRE-PSEUDO.github.io/fantasy-biathlon/`.
+5. Sur iPhone : ouvrez l'adresse dans Safari › Partager › **Sur l'écran d'accueil** pour l'utiliser comme une application.
+
+---
+
+## 4. Saison officielle : saisir les données
+
+Tout se fait dans **Administration**, sur l'espace **Officiel** (sélectionné par défaut).
+
+| Étape | Où | Conseil |
+|---|---|---|
+| Biathlètes | Biathlètes › Ajouter ou **Import CSV** | `Prénom Nom;H;FRA;12.5;https://photo…` (genre H/F, code nation IOC, valeur en M, photo facultative) |
+| Calendrier | Calendrier › Étape / Course ou **Import CSV** | `Étape 1;Lieu;SWE;2026-11-29 14:15;Sprint;F` (heure dans votre fuseau horaire). Formats : Sprint, Poursuite, Individuel, Individuel court, Mass-start, Relais, Relais mixte, Relais mixte simple |
+| Résultats | Résultats › choisir la course | Saisie ligne par ligne ou **Coller un classement** : `rang;nom;temps;temps de ski;fautes;statut;position de départ`. Relais : `rang;nation;relayeur1,relayeur2,…;temps;tours de pénalité;balles de pioche` |
+| Distribution | Résultats › **Valider et distribuer les points** | Calcule les points Fantasy, les gains de pronostics et (option) ajuste les valeurs marchandes |
+| Corrections | Résultats › modifier puis **Recalculer et redistribuer** | Après un changement de barème : « Recalculer toutes les courses validées » |
+
+Reprenez les informations du calendrier et des résultats publiés par l'IBU (biathlonresults.com). Les noms collés sont reconnus même dans l'ordre « NOM Prénom ».
+
+---
+
+## 5. Règles du jeu (paramétrables)
+
+- **Budget** : 100 M au départ. Budget disponible = budget initial − achats + ventes + gains de pronostics.
+- **Effectif** : 5 hommes et 5 femmes. Plusieurs participants peuvent posséder le même biathlète. Achat et vente à la valeur marchande du moment.
+- **Mercato** (Administration › Mercato & valeurs) : *automatique* (fermé de la première course d'une étape jusqu'à X heures après la dernière, ouvert entre les étapes), *périodes personnalisées*, *toujours ouvert* ou *fermé*.
+- **Points Fantasy** : un biathlète rapporte des points à chaque participant qui le possédait **au départ** de la course. Barème par défaut : points IBU du classement (90, 75, 60…), bonus de palier (victoire 20, podium 10, top 10 : 5, top 20 : 2), 0 faute +8, −2 par faute, meilleur temps de ski +8, meilleur tireur +5, performances exceptionnelles (victoire sans faute +10, meilleur skieur et tireur +10, remontée de 10 places en poursuite +10), abandon −5, puis coefficient par format (individuel et mass-start ×1,1, relais ×0,6, relais mixte simple ×0,7…). En relais, chaque relayeur reçoit les points de son équipe.
+- **Pronostics** (verrouillés au départ, y compris côté serveur) : vainqueur 3 M, place exacte au podium 1 M (présent mal placé 0,4 M), podium parfait +2 M, top 5 exact 0,5 M (présent 0,2 M), meilleur temps de ski 1,5 M, meilleur tireur 1,5 M, fautes du vainqueur 1 M, nombre de Français dans le top 10 : 1 M. En relais, les pronostics portent sur les nations.
+- **Classement général** = points Fantasy + gains de pronostics × 10 (coefficient réglable).
+- **Valeurs marchandes** : modifiables à la main, ou ajustées à la validation selon l'écart aux points moyens de la course (variation bornée).
+
+---
+
+## 6. Séparation démo / officiel
+
+La base contient deux espaces totalement indépendants : `datasets/official` et `datasets/demo`. Chacun a ses biathlètes, son calendrier, ses résultats, ses équipes, ses pronostics et ses barèmes. Un bandeau et des badges « DÉMO » signalent l'espace démo, les participants fictifs n'existent que dans cet espace, et l'import d'un fichier de démo dans l'espace officiel est refusé.
+
+---
+
+## 7. Sécurité (règles Firebase)
+
+- Seuls les membres de la ligue (inscrits avec le code d'invitation) lisent les données.
+- Seuls les administrateurs modifient biathlètes, calendrier, résultats, barèmes, points et valeurs.
+- Chaque joueur ne peut écrire que ses propres transactions, sans pouvoir les modifier après coup, et au **prix actuel** du biathlète.
+- Les pronostics ne peuvent être enregistrés qu'**avant le départ** (heure du serveur) ; ceux des autres ne sont lisibles qu'une fois la course partie.
+
+Limite assumée pour une ligue entre amis : le respect du budget, de la composition 5H/5F et des périodes de mercato est contrôlé par l'application, pas par les règles du serveur. L'administrateur peut corriger une équipe (Participants › Équipe).
+
+---
+
+## 8. Architecture
+
+```
+index.html                  Coque HTML
+css/styles.css              Thème sombre, responsive (mobile d'abord)
+js/app.js                   Routeur, navigation, modales, écrans de connexion
+js/ui.js                    Composants (avatars, badges, graphiques SVG…)
+js/config/firebase-config.js Configuration Firebase (à renseigner)
+js/core/backend.js          Accès Firebase ou mode local (même interface)
+js/core/store.js            État, abonnements temps réel, actions, calculs dérivés
+js/core/scoring.js          Calculs purs : points, pronostics, propriété, mercato
+js/core/defaults.js         Formats, barèmes et paramètres par défaut
+js/core/demo-data.js        Générateur des données fictives de démonstration
+js/views/*.js               Une vue par rubrique + administration
+database.rules.json         Règles de sécurité de la Realtime Database
+```
+
+Ajouter une rubrique : créer `js/views/ma-vue.js` (objet avec `render`, et éventuellement `mount`, `actions`, `submits`) puis la déclarer dans `ROUTES` de `js/app.js`.
+
+Structure de la base :
+
+```
+admins/{uid}: true
+private/inviteCode
+members/{uid}: { name, email, joinedAt, disabled? }
+config/activeDataset: "official" | "demo"
+datasets/{official|demo}/
+  settings, scoring, rewards, mercatoPeriods/{id}, news/{id}
+  stages/{id}, races/{id}: { stageId, format, gender, start, status }
+  athletes/{id}: { name, gender, nation, price, photoUrl, active, history/{t}: prix }
+  results/{raceId}: { rows: [...], bestSkiId?, bestShooterId? }
+  scores/{raceId}: points calculés à la validation
+  teams/{uid}/transactions/{id}: { type: buy|sell, athleteId, price, at }
+  predictions/{raceId}/{uid}
+```
+
+## 9. Sauvegarde
+
+Administration › Données : export JSON complet d'un espace, et restauration. Pensez à exporter avant toute opération importante.

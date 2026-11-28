@@ -1,0 +1,234 @@
+// Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
+// propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
+
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS } from './defaults.js';
+import { num, parseTime, round1, values, clamp } from './utils.js';
+
+export const isRelay = race => !!FORMATS[race?.format]?.relay;
+export const legsOf = race => FORMATS[race?.format]?.legs || 4;
+
+export function relayMembers(row) {
+  if (!row?.athleteIds) return [];
+  return (Array.isArray(row.athleteIds) ? row.athleteIds : String(row.athleteIds).split(',')).map(s => String(s || '').trim()).filter(Boolean);
+}
+
+export function normalizeRows(race, result) {
+  const rows = values(result?.rows).map(r => ({ ...r }));
+  rows.forEach(r => {
+    r.rank = num(r.rank);
+    r.misses = num(r.misses);
+    r.penalties = num(r.penalties);
+    r.startPos = num(r.startPos);
+    r.timeSec = parseTime(r.time);
+    r.skiSec = parseTime(r.skiTime);
+    r.status = r.status || (r.rank ? 'OK' : 'DNF');
+  });
+  rows.sort((a, b) => (a.status === 'OK' ? 0 : 1) - (b.status === 'OK' ? 0 : 1) || (a.rank ?? 9999) - (b.rank ?? 9999));
+  return rows;
+}
+
+const rowKey = (race, r) => (isRelay(race) ? r.nation : r.athleteId);
+
+// Synthèse d'un résultat : vainqueur, podium, top 5, meilleur skieur, meilleur tireur...
+export function analyze(race, result, athletes = {}) {
+  const rows = normalizeRows(race, result);
+  const finished = rows.filter(r => r.status === 'OK' && r.rank);
+  const at = n => { const r = finished.find(x => x.rank === n); return r ? rowKey(race, r) : null; };
+  const winnerRow = finished.find(r => r.rank === 1) || null;
+  const relay = isRelay(race);
+
+  let bestSkiId = result?.bestSkiId || null;
+  if (!bestSkiId && !relay) {
+    const s = finished.filter(r => r.skiSec != null).sort((a, b) => a.skiSec - b.skiSec)[0];
+    bestSkiId = s ? s.athleteId : null;
+  }
+  let bestShooterId = result?.bestShooterId || null;
+  if (!bestShooterId && !relay) {
+    const s = finished.filter(r => r.misses != null).sort((a, b) => a.misses - b.misses || a.rank - b.rank)[0];
+    bestShooterId = s ? s.athleteId : null;
+  }
+  const nationOf = r => r.nation || athletes[r.athleteId]?.nation;
+  return {
+    rows,
+    finished,
+    relay,
+    winnerId: winnerRow ? rowKey(race, winnerRow) : null,
+    podium: [at(1), at(2), at(3)],
+    top5: [at(1), at(2), at(3), at(4), at(5)],
+    bestSkiId: relay ? null : bestSkiId,
+    bestShooterId: relay ? null : bestShooterId,
+    winnerMisses: winnerRow?.misses ?? null,
+    frenchTop10: relay ? null : finished.filter(r => r.rank <= 10 && nationOf(r) === 'FRA').length,
+    hasData: rows.length > 0,
+  };
+}
+
+export function mergeScoring(s) {
+  const out = { ...DEFAULT_SCORING, ...(s || {}) };
+  out.coef = { ...DEFAULT_SCORING.coef, ...(s?.coef || {}) };
+  out.rankPoints = values(out.rankPoints).map(Number);
+  out.relayRankPoints = values(out.relayRankPoints).map(Number);
+  return out;
+}
+export const mergeRewards = r => ({ ...DEFAULT_REWARDS, ...(r || {}) });
+
+// Points Fantasy de chaque biathlète pour une course.
+export function athletePoints(race, analysis, scoringIn) {
+  const S = mergeScoring(scoringIn);
+  const coef = Number(S.coef[race.format] ?? 1);
+  const out = {};
+  const tier = rank => (rank === 1 ? ['Victoire', S.bonusWin] : rank <= 3 ? ['Podium', S.bonusPodium]
+    : rank <= 10 ? ['Top 10', S.bonusTop10] : rank <= 20 ? ['Top 20', S.bonusTop20] : null);
+
+  for (const r of analysis.rows) {
+    const lines = [];
+    const add = (label, v) => { v = Number(v) || 0; if (v) lines.push({ l: label, v }); };
+    const ok = r.status === 'OK' && r.rank;
+    if (analysis.relay) {
+      if (ok) {
+        add(`Place ${r.rank}`, S.relayRankPoints[r.rank - 1] || 0);
+        const t = tier(r.rank); if (t) add(t[0], t[1]);
+        if (r.penalties === 0) add('Aucun tour de pénalité', S.relayBonusClean);
+        if (r.penalties > 0) add(`${r.penalties} tour(s) de pénalité`, r.penalties * S.relayPenaltyLoop);
+        if (r.misses > 0) add(`${r.misses} balle(s) de pioche`, r.misses * S.relayPenaltySpare);
+      } else add(r.status === 'DNS' ? 'Non partant' : 'Non classé', r.status === 'DNS' ? S.penaltyDNS : S.penaltyDNF);
+      const total = round1(lines.reduce((a, b) => a + b.v, 0) * coef);
+      for (const id of relayMembers(r)) out[id] = { total, lines, coef, rank: r.rank, team: r.nation };
+      continue;
+    }
+    if (!r.athleteId) continue;
+    if (ok) {
+      add(`Place ${r.rank}`, S.rankPoints[r.rank - 1] || 0);
+      const t = tier(r.rank); if (t) add(t[0], t[1]);
+      if (r.misses === 0) add('0 faute au tir', S.bonusClean);
+      if (r.misses > 0) add(`${r.misses} faute(s) au tir`, r.misses * S.penaltyMiss);
+      const ski = analysis.bestSkiId === r.athleteId, shoot = analysis.bestShooterId === r.athleteId;
+      if (ski) add('Meilleur temps de ski', S.bonusBestSki);
+      if (shoot) add('Meilleur tireur', S.bonusBestShooter);
+      if (r.rank === 1 && r.misses === 0) add('Exceptionnel : victoire sans faute', S.bonusWinClean);
+      if (ski && shoot) add('Exceptionnel : meilleur skieur et tireur', S.bonusSkiAndShoot);
+      if (race.format === 'pursuit' && r.startPos && r.startPos - r.rank >= S.pursuitGainThreshold)
+        add(`Exceptionnel : remontée de ${r.startPos - r.rank} places`, S.bonusPursuitGain);
+    } else {
+      add(r.status === 'DNS' ? 'Non partant' : 'Non classé', r.status === 'DNS' ? S.penaltyDNS : S.penaltyDNF);
+    }
+    out[r.athleteId] = { total: round1(lines.reduce((a, b) => a + b.v, 0) * coef), lines, coef, rank: r.rank };
+  }
+  return out;
+}
+
+// Évaluation d'un pronostic -> gains de budget (millions).
+export function evaluatePrediction(race, a, pred, rewardsIn) {
+  const R = mergeRewards(rewardsIn);
+  const lines = [];
+  const add = (label, ok, m) => lines.push({ l: label, ok, m: ok ? Number(m) || 0 : 0 });
+  if (!pred) return { money: 0, lines, hits: 0 };
+  if (pred.winner) add('Vainqueur', pred.winner === a.winnerId, R.winner);
+  const toArr = (v, n) => Array.from({ length: n }, (_, i) => v?.[i] || null);
+  const podArr = toArr(pred.podium, 3), top5Arr = toArr(pred.top5, 5);
+  if (podArr.some(Boolean)) {
+    let exact = 0;
+    podArr.forEach((id, i) => {
+      if (!id) return;
+      if (a.podium[i] === id) { exact++; add(`Podium ${i + 1}e place`, true, R.podiumExact); }
+      else add(`Podium ${i + 1}e place`, a.podium.includes(id), R.podiumPresence);
+    });
+    if (exact === 3) add('Podium parfait', true, R.perfectPodium);
+  }
+  top5Arr.forEach((id, i) => {
+    if (!id) return;
+    if (a.top5[i] === id) add(`Top 5 : ${i + 1}e place`, true, R.top5Exact);
+    else add(`Top 5 : ${i + 1}e place`, a.top5.includes(id), R.top5Presence);
+  });
+  if (!a.relay) {
+    if (pred.bestSki) add('Meilleur temps de ski', pred.bestSki === a.bestSkiId, R.bestSki);
+    if (pred.bestShooter) add('Meilleur tireur', pred.bestShooter === a.bestShooterId, R.bestShooter);
+    if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
+      add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);
+  }
+  if (pred.winnerMisses !== undefined && pred.winnerMisses !== null && pred.winnerMisses !== '')
+    add('Fautes du vainqueur', a.winnerMisses !== null && Number(pred.winnerMisses) === a.winnerMisses, R.winnerMisses);
+  return { money: round1(lines.reduce((s, x) => s + x.m, 0)), lines, hits: lines.filter(x => x.ok).length };
+}
+
+export function sortedTransactions(team) {
+  return values(team?.transactions).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
+// Effectif détenu à l'instant t (rejoue l'historique des achats et ventes).
+export function ownershipAt(team, t = Infinity) {
+  const owned = new Map();
+  for (const tx of sortedTransactions(team)) {
+    if ((tx.at || 0) > t) break;
+    if (tx.type === 'buy') owned.set(tx.athleteId, tx);
+    else if (tx.type === 'sell') owned.delete(tx.athleteId);
+  }
+  return owned;
+}
+
+// Calcul complet d'une course : points de chaque biathlète, points Fantasy et gains de chaque participant.
+export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now }) {
+  const a = analyze(race, result, athletes);
+  const ap = athletePoints(race, a, scoring);
+  const uids = new Set([...(participantIds || []), ...Object.keys(teams || {}), ...Object.keys(predictions || {})]);
+  const users = {};
+  for (const uid of uids) {
+    const owned = ownershipAt(teams?.[uid], race.start);
+    const ownedPts = {};
+    let fantasy = 0;
+    for (const id of owned.keys()) { const p = ap[id]?.total || 0; ownedPts[id] = p; fantasy += p; }
+    const pred = predictions?.[uid];
+    const ev = pred ? evaluatePrediction(race, a, pred, rewards) : null;
+    users[uid] = {
+      fantasy: round1(fantasy),
+      owned: Object.keys(ownedPts).length ? ownedPts : null,
+      predMoney: ev ? ev.money : 0,
+      predHits: ev ? ev.hits : 0,
+      predLines: ev ? ev.lines : null,
+      predicted: !!pred,
+    };
+  }
+  return {
+    computedAt: now || Date.now(),
+    athletes: ap,
+    users,
+    summary: { winnerId: a.winnerId, podium: a.podium, bestSkiId: a.bestSkiId, bestShooterId: a.bestShooterId, winnerMisses: a.winnerMisses, frenchTop10: a.frenchTop10 },
+  };
+}
+
+// Nouvelle valeur marchande proposée après une course.
+export function adjustedPrice(price, pts, avg, settings) {
+  const f = Number(settings.priceAutoFactor) || 0;
+  const maxPct = (Number(settings.priceAutoMaxPct) || 0) / 100;
+  const pct = clamp(f * (pts - avg) / 100, -maxPct, maxPct);
+  return round1(clamp(price * (1 + pct), Number(settings.priceMin) || 0.5, Number(settings.priceMax) || 999));
+}
+
+// Statut du mercato à l'instant "now".
+export function mercatoStatus({ settings, stages, races, periods, now }) {
+  const mode = settings.mercatoMode || 'auto';
+  if (mode === 'open') return { open: true, label: 'Ouvert (manuel)', until: null };
+  if (mode === 'closed') return { open: false, label: 'Fermé (manuel)', until: null };
+  if (mode === 'periods') {
+    const list = values(periods).sort((a, b) => a.start - b.start);
+    const cur = list.find(p => p.start <= now && now < p.end);
+    if (cur) return { open: true, label: cur.label || 'Période de mercato', until: cur.end };
+    const next = list.find(p => p.start > now);
+    return { open: false, label: 'Fermé', until: null, nextOpen: next?.start || null };
+  }
+  // Mode auto : fermé pendant chaque étape (de la 1re course à la dernière + délai), ouvert entre les étapes.
+  const buffer = (Number(settings.mercatoBufferHours) || 0) * 3600e3;
+  const windows = [];
+  const byStage = {};
+  for (const r of races) {
+    if (r.status === 'cancelled' || !r.start) continue;
+    const k = r.stageId || 'none';
+    (byStage[k] ||= []).push(r.start);
+  }
+  Object.values(byStage).forEach(list => windows.push({ start: Math.min(...list), end: Math.max(...list) + buffer }));
+  windows.sort((a, b) => a.start - b.start);
+  const cur = windows.find(w => w.start <= now && now < w.end);
+  if (cur) return { open: false, label: 'Fermé pendant l\'étape', until: null, nextOpen: cur.end };
+  const next = windows.find(w => w.start > now);
+  return { open: true, label: 'Ouvert entre les étapes', until: next ? next.start : null };
+}
