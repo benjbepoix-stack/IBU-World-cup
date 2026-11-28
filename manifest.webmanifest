@@ -1,6 +1,6 @@
 {
-  "name": "Fantasy Biathlon",
-  "short_name": "Biathlon",
+  "name": "Mon Petit Biathlon",
+  "short_name": "MPB",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1d2e",
