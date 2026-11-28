@@ -1,0 +1,299 @@
+#!/usr/bin/env node
+// Synchronisation automatique depuis les pages publiques de biathlon.live
+// (site indépendant qui publie les résultats officiels de la Coupe du monde IBU).
+// Lancé par GitHub Actions (.github/workflows/ibu-sync.yml).
+//
+// Produit data/ibu/season.json, lu par l'application : biathlètes, calendrier (étapes et courses),
+// résultats (classement, temps, fautes au tir) et valeurs marchandes calculées.
+//
+// Règles de politesse respectées :
+//  - seules les pages publiques autorisées par robots.txt sont lues (jamais /api/ ni /fl_server/) ;
+//  - une seconde d'attente entre deux requêtes ;
+//  - les étapes terminées et les résultats officiels déjà récupérés ne sont plus relus.
+// Usage privé et non commercial (ligue entre amis), conformément aux mentions légales du site.
+// Aucune donnée n'est inventée : ce qui n'est pas publié reste vide.
+
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { analyze, athletePoints, adjustedPrice } from '../js/core/scoring.js';
+import { DEFAULT_SCORING, DEFAULT_SETTINGS } from '../js/core/defaults.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'data/ibu/season.json');
+const SITE = 'https://biathlon.live';
+const SEASON = process.env.BL_SEASON || '2026-27';
+const DRY = process.argv.includes('--dry-run');
+const FULL = process.argv.includes('--full'); // relit tout, sans cache
+const UA = 'fantasy-biathlon-sync/1.0 (ligue privée, usage non commercial; 1 requête/s)';
+const log = (...a) => console.log('[biathlon.live]', ...a);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ------------------------------------------------------------------ Accès aux pages */
+
+let requests = 0;
+async function page(path) {
+  if (/^\/(api|fl_server)\//.test(path)) throw new Error(`Chemin interdit par robots.txt : ${path}`);
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (requests++) await sleep(1000);
+    try {
+      const res = await fetch(SITE + path, { headers: { 'User-Agent': UA, Accept: 'text/html' } });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (e) { lastErr = e; await sleep(2000 * attempt); }
+  }
+  throw new Error(`Échec de ${SITE + path} : ${lastErr.message}`);
+}
+
+/* ------------------------------------------------------------------ Outils d'analyse HTML */
+
+const decode = s => String(s ?? '')
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
+const text = html => decode(String(html || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+const toMs = s => { const t = Date.parse(s || ''); return Number.isNaN(t) ? null : t; };
+const int = v => { const n = parseInt(String(v ?? '').trim(), 10); return Number.isNaN(n) ? null : n; };
+const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const titleCase = s => String(s || '').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, m => m.toUpperCase());
+// "Elvira OEBERG" -> "Elvira OEBERG" (prénom en casse normale, nom en majuscules : déjà le format du site)
+const cleanName = s => text(s).replace(/^(\S.*?)\s+([\p{Lu}][\p{Lu}' -]+)$/u, (_, g, f) => `${titleCase(g)} ${f}`);
+const athleteId = name => 'bl-' + slug(name);
+
+function jsonLd(html, type) {
+  for (const m of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    try { const j = JSON.parse(m[1]); if (j['@type'] === type) return j; } catch { /* ignoré */ }
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------ Correspondances */
+
+function raceFormat(title) {
+  const d = title.toLowerCase();
+  if (/single mixed/.test(d)) return 'singleMixed';
+  if (/mixed/.test(d) && /relay/.test(d)) return 'mixedRelay';
+  if (/relay/.test(d)) return 'relay';
+  if (/mass start/.test(d)) return 'mass';
+  if (/pursuit/.test(d)) return 'pursuit';
+  if (/sprint/.test(d)) return 'sprint';
+  if (/short individual/.test(d)) return 'shortIndividual';
+  if (/individual/.test(d)) return 'individual';
+  return null;
+}
+function raceGender(title, format) {
+  if (format === 'mixedRelay' || format === 'singleMixed') return 'X';
+  const d = title.toLowerCase();
+  if (/^women|women's/.test(d)) return 'F';
+  if (/^men|men's/.test(d)) return 'M';
+  return null;
+}
+const STATUS = { DNF: 'DNF', DNS: 'DNS', DSQ: 'DSQ', DQ: 'DSQ', LAP: 'LAP', LPD: 'LAP', OTL: 'LAP' };
+
+/* ------------------------------------------------------------------ Pages */
+
+// Calendrier : liste des étapes de Coupe du monde avec leur pays (code CIO à 3 lettres)
+function parseCalendar(html) {
+  const out = [];
+  const re = /href="\/en\/events\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  for (const m of html.matchAll(re)) {
+    const id = m[1];
+    if (!id.startsWith(`${SEASON}-world-cup-`) || out.some(e => e.id === id)) continue;
+    const nat = (m[2].match(/<span class="text-slate-400">([A-Z]{3})<\/span>/) || m[2].match(/alt="([A-Z]{3})"/) || [])[1] || '';
+    const name = text((m[2].match(/<span class="text-lg font-semibold[^"]*">([^<]+)<\/span>/) || [])[1] || '');
+    out.push({ id, nat, name });
+  }
+  return out;
+}
+
+// Étape : dates (JSON-LD) et liste des courses
+function parseEvent(html, id) {
+  const ld = jsonLd(html, 'SportsEvent') || {};
+  const races = [];
+  const re = new RegExp(`<a class="group relative flex[^"]*"[^>]*href="/en/events/${id}/races/([a-z0-9-]+)">([\\s\\S]*?)</a>`, 'g');
+  for (const m of html.matchAll(re)) {
+    const start = toMs((m[2].match(/datetime="([^"]+)"/) || [])[1]);
+    const title = text((m[2].match(/group-hover:text-brand-700">([^<]+)</) || [])[1] || '');
+    if (!races.some(r => r.slug === m[1])) races.push({ slug: m[1], start, title });
+  }
+  return {
+    name: decode(ld.name || ''),
+    location: decode(ld.location?.address?.addressLocality || ''),
+    startDate: toMs(ld.startDate), endDate: ld.endDate ? toMs(ld.endDate) + 86399e3 : null,
+    races,
+  };
+}
+
+// Statut affiché en tête de la page de course ("Official results", "Start list", "Live"…)
+function raceBadge(html) {
+  return text((html.match(/rounded-full px-3 py-1 text-xs font-semibold uppercase[^>]*>([^<]+)</) || [])[1] || '');
+}
+
+// Résultats individuels : tableau # | Dossard | Biathlète | Nation | Tir | Temps | Écart | Pts
+function parseIndividual(html) {
+  const rows = [];
+  const tbody = (html.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0];
+  for (const tr of tbody.match(/<tr[\s\S]*?<\/tr>/g) || []) {
+    const td = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1]);
+    if (td.length < 7) continue;
+    const rankTxt = text(td[0]).toUpperCase();
+    const name = cleanName(td[2]);
+    const nation = text(td[3]) || (td[2].match(/alt="([A-Z]{3})"/) || [])[1] || '';
+    if (!name) continue;
+    const shoot = text(td[4]);
+    const total = shoot.match(/\((\d+)\)/);
+    const misses = total ? +total[1] : (shoot.match(/\d+/g) || []).reduce((s, n) => s + +n, 0);
+    const status = STATUS[rankTxt] || (int(rankTxt) ? 'OK' : 'DNS');
+    const time = text(td[5]), behind = text(td[6]);
+    rows.push({ rank: status === 'OK' ? int(rankTxt) : null, name, nation, time: int(rankTxt) === 1 ? time : (behind || time), skiTime: '', misses: shoot ? misses : null, status });
+  }
+  return rows;
+}
+
+// Résultats des relais : un bloc <article> par équipe, avec ses relayeurs
+function parseRelay(html) {
+  const teams = [];
+  for (const art of html.match(/<article[\s\S]*?<\/article>/g) || []) {
+    const header = (art.match(/<header[\s\S]*?<\/header>/) || [''])[0];
+    if (!header) continue;
+    const rankTxt = text((header.match(/<span[^>]*>\s*<span[^>]*>([^<]*)<\/span>/) || [])[1] || '').toUpperCase();
+    const nation = (header.match(/alt="([A-Z]{3})"/) || [])[1] || '';
+    const info = text((header.match(/<h3[\s\S]*?<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/) || [])[1] || '');
+    const ps = [...header.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(m => text(m[1]));
+    const time = ps.reverse().find(p => /^\+?\d+:\d/.test(p)) || '';
+    const spares = int((info.match(/(\d+)\s+spare/) || [])[1]) ?? 0;
+    const penalties = int((info.match(/(\d+)\s+penalt/) || [])[1]) ?? 0;
+    const members = [...art.matchAll(/<a[^>]*href="\/en\/athletes\/([a-z0-9-]+)"[^>]*>([^<]+)<\/a>/g)].map(m => ({ slug: m[1], name: cleanName(m[2]) }));
+    const status = STATUS[rankTxt] || (int(rankTxt) ? 'OK' : 'DNF');
+    teams.push({ rank: status === 'OK' ? int(rankTxt) : null, nation, members, time, penalties, misses: spares, status });
+  }
+  return teams;
+}
+
+/* ------------------------------------------------------------------ Synchronisation */
+
+async function main() {
+  let previous = null;
+  try { previous = JSON.parse(await readFile(OUT, 'utf8')); } catch { /* premier passage */ }
+  const cache = !FULL && previous?.meta?.provider === 'biathlon.live' ? previous : null;
+  const now = Date.now();
+
+  const athletes = {};
+  const seen = (name, nation, gender) => {
+    if (!name) return null;
+    const id = athleteId(name);
+    const a = athletes[id] ||= { name, nation: nation || '', gender: gender || null, active: true };
+    if (!a.gender && gender) a.gender = gender;
+    if (!a.nation && nation) a.nation = nation;
+    return id;
+  };
+  // Biathlètes déjà connus (genre déterminé par une course individuelle précédente)
+  for (const [id, a] of Object.entries(cache?.athletes || {})) athletes[id] = { name: a.name, nation: a.nation, gender: a.gender, active: true };
+
+  // 1. Calendrier de la Coupe du monde
+  const cal = await page(`/en/calendar/${SEASON}/world-cup`);
+  if (!cal) throw new Error('Calendrier introuvable');
+  const events = parseCalendar(cal);
+  log(`${events.length} étape(s) de Coupe du monde`);
+  if (!events.length) throw new Error('Aucune étape lue : la structure du site a peut-être changé');
+
+  const stages = {}, races = {}, results = {};
+  let order = 0;
+  for (const ev of events) {
+    const cachedStage = cache?.stages?.[ev.id];
+    const cachedRaces = Object.entries(cache?.races || {}).filter(([, r]) => r.stageId === ev.id);
+    const stageDone = cachedStage?.endDate && cachedStage.endDate < now - 86400e3 &&
+      cachedRaces.length && cachedRaces.every(([id]) => cache.results?.[id]?.official);
+    let info;
+    if (stageDone) info = { ...cachedStage, races: cachedRaces.map(([id, r]) => ({ slug: id.slice(ev.id.length + 1), start: r.start, title: r.label })) };
+    else {
+      const html = await page(`/en/events/${ev.id}`);
+      if (!html) continue;
+      info = parseEvent(html, ev.id);
+    }
+    stages[ev.id] = {
+      name: info.name || `Coupe du monde ${ev.name}`,
+      location: info.location || ev.name,
+      country: ev.nat || cachedStage?.country || '',
+      order: ++order,
+      startDate: info.startDate ?? null, endDate: info.endDate ?? null,
+      source: 'ibu', provider: 'biathlon.live',
+    };
+    for (const r of info.races) {
+      const format = raceFormat(r.title), gender = raceGender(r.title, format);
+      if (!format || !gender) continue;
+      races[`${ev.id}-${r.slug}`] = { stageId: ev.id, format, gender, start: r.start, status: 'scheduled', label: r.title, slug: r.slug, source: 'ibu', provider: 'biathlon.live' };
+    }
+  }
+  log(`${Object.keys(races).length} course(s) au calendrier`);
+
+  // 2. Résultats des courses commencées
+  for (const [raceId, race] of Object.entries(races)) {
+    if (!race.start || race.start > now) continue;
+    const cached = cache?.results?.[raceId];
+    if (cached?.official) { results[raceId] = cached; race.status = 'finished'; continue; }
+    const html = await page(`/en/events/${race.stageId}/races/${race.slug}`);
+    if (!html) continue;
+    const badge = raceBadge(html);
+    const official = /official/i.test(badge) && !/unofficial/i.test(badge);
+    let rows = [];
+    if (race.format === 'relay' || race.format === 'mixedRelay' || race.format === 'singleMixed') {
+      for (const t of parseRelay(html)) {
+        // Relais mixtes : l'ordre des relais suit le nom de l'épreuve (w-m = femmes d'abord)
+        const womenFirst = !/-m-w(-|$)/.test(race.slug);
+        const legGender = i => race.gender !== 'X' ? race.gender
+          : race.format === 'singleMixed' ? ((i % 2 === 0) === womenFirst ? 'F' : 'M')
+          : ((i < t.members.length / 2) === womenFirst ? 'F' : 'M');
+        const ids = [...new Set(t.members.map((m, i) => seen(m.name, t.nation, legGender(i))).filter(Boolean))];
+        rows.push({ rank: t.rank, nation: t.nation, athleteIds: ids, time: t.time, penalties: t.penalties, misses: t.misses, status: t.status });
+      }
+    } else {
+      for (const r of parseIndividual(html)) {
+        const id = seen(r.name, r.nation, race.gender);
+        rows.push({ rank: r.rank, athleteId: id, nation: r.nation, time: r.time, skiTime: r.skiTime, misses: r.misses, status: r.status });
+      }
+    }
+    if (!rows.some(r => r.status === 'OK' && r.rank)) continue; // pas encore de classement
+    results[raceId] = { rows, source: 'ibu', provider: 'biathlon.live', official, ibuStatus: badge };
+    race.status = 'finished';
+  }
+  log(`${Object.keys(results).length} course(s) avec résultats`);
+
+  for (const [id, a] of Object.entries(athletes)) if (!a.gender) delete athletes[id];
+  log(`${Object.keys(athletes).length} biathlète(s)`);
+
+  // 3. Valeurs marchandes : même base pour tous en début de saison, puis évolution après chaque
+  //    course terminée (même formule que l'application).
+  const settings = { ...DEFAULT_SETTINGS };
+  const base = Number(process.env.BL_BASE_PRICE) || 8;
+  for (const a of Object.values(athletes)) { a.price = base; a.basePrice = base; a.history = { [Date.UTC(2026, 10, 1)]: base }; }
+  const finished = Object.entries(races).filter(([id]) => results[id]).sort((a, b) => a[1].start - b[1].start);
+  for (const [id, race] of finished) {
+    const pts = Object.entries(athletePoints(race, analyze(race, results[id], athletes), DEFAULT_SCORING));
+    if (!pts.length) continue;
+    const avg = pts.reduce((s, [, v]) => s + v.total, 0) / pts.length;
+    const t = race.start + 3 * 3600e3;
+    for (const [aid, v] of pts) {
+      const a = athletes[aid]; if (!a) continue;
+      a.price = adjustedPrice(a.price, v.total, avg, settings);
+      a.history[t] = a.price;
+    }
+  }
+
+  // 4. Écriture si changement
+  const payload = { athletes, stages, races, results };
+  const body = JSON.stringify(payload);
+  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results }) : null;
+  log(`${requests} page(s) lue(s)`);
+  if (prevBody === body) { log('aucun changement'); return; }
+  const doc = { meta: { kind: 'official', provider: 'biathlon.live', source: 'Résultats officiels IBU, via biathlon.live', season: SEASON, generatedAt: new Date().toISOString() }, ...payload };
+  if (DRY && !process.argv.includes('--write')) { log('mode test : fichier non écrit'); log(JSON.stringify(doc).slice(0, 2000)); return; }
+  await mkdir(dirname(OUT), { recursive: true });
+  await writeFile(OUT, JSON.stringify(doc, null, 1) + '\n');
+  log(`écrit : ${OUT}`);
+}
+
+main().catch(e => { console.error('[biathlon.live] ERREUR', e); process.exit(1); });
