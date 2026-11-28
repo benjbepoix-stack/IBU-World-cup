@@ -2,6 +2,11 @@
 
 import { esc, initials, fmtM, fmtPts, fmtDate, fmtHour, countdown, values } from './core/utils.js';
 import { FORMATS, GENDERS, NATIONS, flagEmoji } from './core/defaults.js';
+import { PHOTOS } from './config/photos.js';
+
+const ILLUSTRATION = { sprint: 'track', pursuit: 'forest', individual: 'range', shortIndividual: 'range', mass: 'stadium', relay: 'stadium', mixedRelay: 'range', singleMixed: 'track' };
+export const raceImageUrl = r => PHOTOS[r?.format] || `assets/illustrations/${ILLUSTRATION[r?.format] || 'stadium'}.svg`;
+export const raceImg = (r, cls = '') => `<img class="race-img ${cls}" src="${esc(raceImageUrl(r))}" alt="" loading="lazy" decoding="async">`;
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
@@ -33,6 +38,8 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>',
   download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
   upload: '<path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/>',
+  more: '<circle cx="12" cy="5.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor"/>',
+  arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/>',
 };
 
