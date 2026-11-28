@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-11-28T19:55:36.257Z"
+  "generatedAt": "2026-11-28T20:40:17.174Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -3045,6 +3045,7 @@
    "order": 1,
    "startDate": 1795392000000,
    "endDate": 1795996799000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3055,6 +3056,7 @@
    "order": 2,
    "startDate": 1795996800000,
    "endDate": 1796601599000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3065,6 +3067,7 @@
    "order": 3,
    "startDate": 1796601600000,
    "endDate": 1797206399000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3075,6 +3078,7 @@
    "order": 4,
    "startDate": 1798675200000,
    "endDate": 1799020799000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3085,6 +3089,7 @@
    "order": 5,
    "startDate": 1799020800000,
    "endDate": 1799625599000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3095,6 +3100,7 @@
    "order": 6,
    "startDate": 1799625600000,
    "endDate": 1800230399000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3105,6 +3111,7 @@
    "order": 7,
    "startDate": 1800230400000,
    "endDate": 1800835199000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3115,6 +3122,7 @@
    "order": 8,
    "startDate": 1801958400000,
    "endDate": 1803254399000,
+   "championship": true,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3125,6 +3133,7 @@
    "order": 9,
    "startDate": 1803859200000,
    "endDate": 1804463999000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3135,6 +3144,7 @@
    "order": 10,
    "startDate": 1804464000000,
    "endDate": 1805068799000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   },
@@ -3145,6 +3155,7 @@
    "order": 11,
    "startDate": 1805068800000,
    "endDate": 1805673599000,
+   "championship": false,
    "source": "ibu",
    "provider": "biathlon.live"
   }
@@ -7743,5 +7754,33 @@
     "nation": "ITA"
    }
   }
+ },
+ "standings": {
+  "season": "2026-27",
+  "final": false,
+  "M": [
+   "bl-campbell-wright",
+   "bl-justus-strelow",
+   "bl-vetle-sjaastad-christiansen",
+   "bl-sturla-holm-laegreid",
+   "bl-niklas-hartweg",
+   "bl-philipp-horn",
+   "bl-martin-uldal",
+   "bl-emilien-claude",
+   "bl-lukas-hofer",
+   "bl-oscar-lombardot"
+  ],
+  "F": [
+   "bl-elvira-oeberg",
+   "bl-sonja-leinamo",
+   "bl-julia-simon",
+   "bl-oceane-michelon",
+   "bl-marthe-krakstad-johansen",
+   "bl-karoline-offigstad-knotten",
+   "bl-julia-tannheimer",
+   "bl-lisa-vittozzi",
+   "bl-tereza-vobornikova",
+   "bl-lucie-charvatova"
+  ]
  }
 }
