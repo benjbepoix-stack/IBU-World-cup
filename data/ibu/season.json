@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-11-28T20:40:17.174Z"
+  "generatedAt": "2026-11-28T21:48:28.794Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -2743,7 +2743,7 @@
    "name": "Emilien JACQUELIN",
    "nation": "FRA",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 20.8,
    "basePrice": 20.8,
    "history": {
@@ -2754,7 +2754,7 @@
    "name": "Martin PONSILUOMA",
    "nation": "SWE",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 19.9,
    "basePrice": 19.9,
    "history": {
@@ -2765,7 +2765,7 @@
    "name": "Tero SEPPALA",
    "nation": "FIN",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 15.4,
    "basePrice": 15.4,
    "history": {
@@ -2776,7 +2776,7 @@
    "name": "Sivert Guttorm BAKKEN",
    "nation": "NOR",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 14.5,
    "basePrice": 14.5,
    "history": {
@@ -2787,7 +2787,7 @@
    "name": "Sverre Dahlen ASPENES",
    "nation": "NOR",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 14.2,
    "basePrice": 14.2,
    "history": {
@@ -2798,7 +2798,7 @@
    "name": "David ZOBEL",
    "nation": "GER",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 13.9,
    "basePrice": 13.9,
    "history": {
@@ -2809,7 +2809,7 @@
    "name": "Simon EDER",
    "nation": "AUT",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 12.1,
    "basePrice": 12.1,
    "history": {
@@ -2820,7 +2820,7 @@
    "name": "Malte STEFANSSON",
    "nation": "SWE",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 10.3,
    "basePrice": 10.3,
    "history": {
@@ -2831,7 +2831,7 @@
    "name": "Anton VIDMAR",
    "nation": "SLO",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 8.5,
    "basePrice": 8.5,
    "history": {
@@ -2842,7 +2842,7 @@
    "name": "Martin NEVLAND",
    "nation": "NOR",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 8.2,
    "basePrice": 8.2,
    "history": {
@@ -2853,7 +2853,7 @@
    "name": "Leonhard PFUND",
    "nation": "GER",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 7.6,
    "basePrice": 7.6,
    "history": {
@@ -2864,7 +2864,7 @@
    "name": "Lucas FRATZSCHER",
    "nation": "GER",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 7.3,
    "basePrice": 7.3,
    "history": {
@@ -2875,7 +2875,7 @@
    "name": "Roman REES",
    "nation": "GER",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 6.7,
    "basePrice": 6.7,
    "history": {
@@ -2886,7 +2886,7 @@
    "name": "Patrick BRAUNHOFER",
    "nation": "ITA",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 4.9,
    "basePrice": 4.9,
    "history": {
@@ -2897,7 +2897,7 @@
    "name": "Sean DOHERTY",
    "nation": "USA",
    "gender": "M",
-   "active": true,
+   "active": false,
    "price": 4.6,
    "basePrice": 4.6,
    "history": {
@@ -2908,7 +2908,7 @@
    "name": "Hanna OEBERG",
    "nation": "SWE",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 21.7,
    "basePrice": 21.7,
    "history": {
@@ -2919,7 +2919,7 @@
    "name": "Dorothea WIERER",
    "nation": "ITA",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 18.4,
    "basePrice": 18.4,
    "history": {
@@ -2930,7 +2930,7 @@
    "name": "Paulina BATOVSKA FIALKOVA",
    "nation": "SVK",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 17.8,
    "basePrice": 17.8,
    "history": {
@@ -2941,7 +2941,7 @@
    "name": "Franziska PREUSS",
    "nation": "GER",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 17.5,
    "basePrice": 17.5,
    "history": {
@@ -2952,7 +2952,7 @@
    "name": "Lisa Theresa HAUSER",
    "nation": "AUT",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 16.9,
    "basePrice": 16.9,
    "history": {
@@ -2963,7 +2963,7 @@
    "name": "Jeanne RICHARD",
    "nation": "FRA",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 13.9,
    "basePrice": 13.9,
    "history": {
@@ -2974,7 +2974,7 @@
    "name": "Maya CLOETENS",
    "nation": "BEL",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 12.7,
    "basePrice": 12.7,
    "history": {
@@ -2985,7 +2985,7 @@
    "name": "Linn GESTBLOM",
    "nation": "SWE",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 12.4,
    "basePrice": 12.4,
    "history": {
@@ -2996,7 +2996,7 @@
    "name": "Selina GROTIAN",
    "nation": "GER",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 11.8,
    "basePrice": 11.8,
    "history": {
@@ -3007,7 +3007,7 @@
    "name": "Rebecca PASSLER",
    "nation": "ITA",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 11.2,
    "basePrice": 11.2,
    "history": {
@@ -3018,7 +3018,7 @@
    "name": "Marketa DAVIDOVA",
    "nation": "CZE",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 9.7,
    "basePrice": 9.7,
    "history": {
@@ -3029,7 +3029,7 @@
    "name": "Estere VOLFA",
    "nation": "LAT",
    "gender": "F",
-   "active": true,
+   "active": false,
    "price": 7.3,
    "basePrice": 7.3,
    "history": {
@@ -7782,5 +7782,6 @@
    "bl-tereza-vobornikova",
    "bl-lucie-charvatova"
   ]
- }
+ },
+ "standingsMid": null
 }
