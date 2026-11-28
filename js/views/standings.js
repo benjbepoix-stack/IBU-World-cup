@@ -38,7 +38,7 @@ function gageCard(L) {
   return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="muted small">choix final à la mi-saison</span></div>
     ${g.proposals.length ? `<ol class="leader">${g.proposals.map(x => `<li><span class="grow">${esc(x.text)}<br><span class="muted small">${x.who.map(esc).join(', ')}</span></span><b>${x.votes} vote${x.votes > 1 ? 's' : ''}</b></li>`).join('')}</ol>` : '<p class="muted small">Aucune proposition pour l\'instant.</p>'}
     ${L.me ? `<details class="gage-edit" ${mine ? '' : 'open'}><summary>${mine ? 'Modifier ma proposition' : 'Proposer un gage'}</summary>
-      <form data-submit="gage" class="stack">${gageFields(mine)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
+      <form data-submit="gage" class="stack">${gageFields(mine, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
 }
 
 export default {

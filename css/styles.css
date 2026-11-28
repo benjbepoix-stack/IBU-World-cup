@@ -760,3 +760,39 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px var(--accent-s
 .gage-fields .gage-opt input[type=radio]{width:20px;height:20px;min-height:0;padding:0;border:0;background:none;box-shadow:none;flex:none;appearance:auto;-webkit-appearance:radio}
 .gage-fields .gage-opt span{flex:1}
 .gage-fields legend{color:var(--text,#0c1620)}
+
+/* Photo de fond plus visible : voile allégé, image plus nette, bandeau plus haut sur les pages */
+.page-band { height: 340px; }
+.page-band-img { filter: saturate(1.1) contrast(1.04); transform: none; }
+.page-band::after { background: linear-gradient(180deg, rgba(6, 12, 20, .5) 0%, rgba(6, 12, 20, .18) 38%, rgba(6, 12, 20, .22) 70%, var(--bg) 100%); }
+body[data-route="accueil"] .page-band-img { background-position: center 70%; }
+body[data-route="accueil"] .page-band::after { background: linear-gradient(180deg, rgba(6, 12, 20, .42) 0%, rgba(6, 12, 20, 0) 22%, rgba(6, 12, 20, 0) 55%, rgba(6, 12, 20, .45) 82%, var(--bg) 100%); }
+.page-head h1, .home-hero .kicker, .home-hero .hh-sub, .tl-item { text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
+.glass-pill { background: rgba(10, 20, 32, .28); }
+
+/* Emblèmes de course : tuile colorée par format, pictogramme blanc (style icônes iOS) */
+.race-emblem { --emb: linear-gradient(145deg, #2f3d4f, #0c1620); background: transparent; color: #fff; }
+.race-emblem.f-sprint { --emb: linear-gradient(145deg, #ff7a45, #e5402a); }
+.race-emblem.f-pursuit { --emb: linear-gradient(145deg, #3b9bff, #0a6cdb); }
+.race-emblem.f-individual { --emb: linear-gradient(145deg, #5b6cff, #3341c9); }
+.race-emblem.f-shortIndividual { --emb: linear-gradient(145deg, #2cc5b6, #0e8f8a); }
+.race-emblem.f-mass { --emb: linear-gradient(145deg, #b26bff, #7a3ad6); }
+.race-emblem.f-relay { --emb: linear-gradient(145deg, #3fcf6e, #179a4b); }
+.race-emblem.f-mixedRelay { --emb: linear-gradient(145deg, #ff6fa8, #d8336f); }
+.race-emblem.f-singleMixed { --emb: linear-gradient(145deg, #ffbe3d, #e78a00); }
+.race-emblem.champ { --emb: linear-gradient(145deg, #e3c06f, #b8892b); color: #fff; }
+.race-thumb .race-emblem, .up-img .race-emblem { background: var(--emb); }
+.race-thumb, .up-img { background: transparent; }
+.race-card > .race-emblem { background: transparent; }
+.race-card > .race-emblem .fmt-ico { width: 34px; height: 34px; padding: 13px; box-sizing: content-box; border-radius: 18px; background: var(--emb); box-shadow: 0 6px 18px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.tag.fmt .fmt-ico { opacity: .85; }
+.gage-opt small{display:block;font-size:12.5px;margin-top:2px}
+.onboard{padding:0 16px;max-width:720px;margin:0 auto}
+/* Lisibilité du texte sur la photo d'accueil */
+body[data-route="accueil"] .page-band::after { background: linear-gradient(180deg, rgba(6, 12, 20, .5) 0%, rgba(6, 12, 20, .14) 30%, rgba(6, 12, 20, .1) 50%, rgba(6, 12, 20, .4) 78%, var(--bg) 100%); }
+.home-hero .tl-item, .home-hero .kicker, .home-hero .hh-sub, .home-hero .hh-count { text-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 2px 18px rgba(0, 0, 0, .45); }
+.home-hero .tl-item { color: rgba(255, 255, 255, .88); }
+.home-hero .tl-item.active { color: #fff; font-weight: 600; }
+.home-hero .tl-dot { background: rgba(255, 255, 255, .85); box-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
+.home-hero .hh-count { background: rgba(10, 20, 32, .38); }
+.home-hero .glass-pill { background: rgba(10, 20, 32, .34); }

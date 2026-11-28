@@ -3,6 +3,7 @@
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
+import { globesOnboarding, submitGlobes } from './views/predictions.js';
 import { PHOTOS } from './config/photos.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -143,8 +144,13 @@ export function render() {
   const scroll = window.scrollY;
   const sameRoute = main.dataset.route === location.hash;
   try {
-    main.innerHTML = r.view.render(ctx(), params);
-    r.view.mount?.(main, ctx(), params);
+    // Pronostic des globes obligatoire en arrivant dans la ligue (sauf pages d'administration)
+    const L = store.league();
+    if (needsOnboarding(L, s) && !r.admin) main.innerHTML = `<div class="onboard">${onboarding(L, s)}</div>`;
+    else {
+      main.innerHTML = r.view.render(ctx(), params);
+      r.view.mount?.(main, ctx(), params);
+    }
   } catch (e) {
     console.error(e);
     main.innerHTML = `<div class="card error-card"><h2>Erreur d'affichage</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Recharger</button></div>`;
@@ -152,6 +158,16 @@ export function render() {
   main.dataset.route = location.hash;
   if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
   showRefreshHint(false);
+}
+
+// Arrivée dans la ligue : gage du dernier puis pronostic des globes (définitif), avant d'accéder au jeu.
+const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && !L.globes.preds[s.user.uid] && L.athleteList.length);
+const needsGage = L => !L.me?.gage && !L.gage.final;
+function needsOnboarding(L, s) { return !!L.me && (needsGlobes(L, s) || needsGage(L)); }
+function onboarding(L, s) {
+  if (needsGage(L)) return `<section class="page-head"><div><p class="eyebrow">Bienvenue dans la ligue · étape 1 sur ${needsGlobes(L, s) ? 2 : 1}</p><h1>Le gage du dernier</h1></div></section>
+    <div class="card gage-card"><form data-submit="gage" class="stack">${gageFields(null, L.gage.proposals)}<button class="btn primary block" type="submit">Continuer</button></form></div>`;
+  return globesOnboarding(L, s.user.uid);
 }
 
 function splash(text) {
@@ -231,7 +247,6 @@ function authScreen() {
         <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
         <label>Code d'invitation de la ligue<input name="code" ${local ? '' : 'required'} placeholder="Fourni par l'administrateur" autocapitalize="characters"></label>
-        ${gageFields()}
         <button class="btn primary block" type="submit">Créer mon compte</button>
       </form>
       ${local ? `<p class="hint">${icon('info', 15)} <b>Mode local</b> : Firebase n'est pas encore configuré. Les comptes et données restent dans ce navigateur. Le premier compte créé devient administrateur.</p>` : ''}
@@ -247,7 +262,6 @@ function pendingScreen() {
     <form data-submit="join" class="stack">
       <label>Pseudo<input name="name" required maxlength="30" value="${esc((s.user.email || '').split('@')[0])}"></label>
       <label>Code d'invitation<input name="code" required autocapitalize="characters"></label>
-      ${gageFields()}
       <button class="btn primary block">Rejoindre</button>
     </form>
     <details class="hint"><summary>Vous êtes l'organisateur ?</summary>
@@ -287,16 +301,18 @@ const globalActions = {
 };
 
 const globalSubmits = {
+  globes: submitGlobes,
+  gage: (f, fd, btn) => run(() => store.saveGage(gageFromForm(fd)), 'Gage enregistré.', btn),
   login: (f, fd, btn) => run(() => store.auth.signIn(fd.get('email').trim(), fd.get('password')), null, btn),
   signup: (f, fd, btn) => {
     if (fd.get('password').length < 6) return toast('Mot de passe : 6 caractères minimum.', 'error');
     if (!fd.get('name').trim()) return toast('Choisissez un pseudo.', 'error');
     return run(async () => {
-      try { await store.auth.signUp(fd.get('email').trim(), fd.get('password'), fd.get('name'), fd.get('code'), gageFromForm(fd)); }
+      try { await store.auth.signUp(fd.get('email').trim(), fd.get('password'), fd.get('name'), fd.get('code')); }
       catch (e) { if (store.state.user) throw new Error('Compte créé, mais le code d\'invitation est refusé. Vérifiez-le ci-dessous.'); throw e; }
     }, null, btn);
   },
-  join: (f, fd, btn) => run(() => store.joinLeague(fd.get('name'), fd.get('code'), gageFromForm(fd)), 'Bienvenue dans la ligue !', btn).then(() => { shellKey = null; render(); }),
+  join: (f, fd, btn) => run(() => store.joinLeague(fd.get('name'), fd.get('code')), 'Bienvenue dans la ligue !', btn).then(() => { shellKey = null; render(); }),
 };
 
 function handlersFor(kind) {

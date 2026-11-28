@@ -8,7 +8,7 @@
  */
 export const PHOTOS = {
   hero: 'assets/photos/grand-bornand-1920.webp',  // stade du Grand-Bornand (photo fournie par l'organisateur de la ligue)
-  heroMobile: 'assets/photos/grand-bornand-1200.webp',
+  heroMobile: 'assets/photos/grand-bornand-portrait.webp',
   sprint: '',
   pursuit: '',
   individual: '',

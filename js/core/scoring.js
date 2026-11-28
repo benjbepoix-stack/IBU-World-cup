@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -250,10 +250,12 @@ export function mercatoStatus({ settings, stages, races, periods, now }) {
     const k = r.stageId || 'none';
     (byStage[k] ||= []).push(r.start);
   }
-  Object.values(byStage).forEach(list => windows.push({ start: Math.min(...list), end: Math.max(...list) + buffer }));
+  Object.entries(byStage).forEach(([k, list]) => windows.push({ start: Math.min(...list), end: Math.max(...list) + buffer, open: MERCATO_OPEN_STAGES.includes(k) || !!stages?.[k]?.mercatoOpen }));
   windows.sort((a, b) => a.start - b.start);
-  const cur = windows.find(w => w.start <= now && now < w.end);
+  const exc = windows.find(w => w.open && w.start <= now && now < w.end);
+  if (exc) return { open: true, label: 'Ouvert exceptionnellement pendant l\'étape', until: windows.find(w => !w.open && w.start > now)?.start || null };
+  const cur = windows.find(w => !w.open && w.start <= now && now < w.end);
   if (cur) return { open: false, label: 'Fermé pendant l\'étape', until: null, nextOpen: cur.end };
-  const next = windows.find(w => w.start > now);
+  const next = windows.find(w => !w.open && w.start > now);
   return { open: true, label: 'Ouvert entre les étapes', until: next ? next.start : null };
 }

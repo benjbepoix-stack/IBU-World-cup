@@ -15,9 +15,13 @@ export const GAGE_OPTIONS = {
   apero: 'Payer l\'apéro',
   photo: 'Photo de profil choisie par le vainqueur pendant un mois',
   fondue: 'Préparer une fondue ou une raclette pour tout le monde',
-  other: 'Autre',
+  other: 'Gage libre',
 };
 export const gageText = g => !g ? '' : g.choice === 'other' ? String(g.text || '').trim() : (GAGE_OPTIONS[g.choice] || '');
+
+// Étapes pendant lesquelles le mercato reste exceptionnellement ouvert en mode automatique
+// (Kontiolahti : l'application a été lancée alors que l'étape était déjà en cours).
+export const MERCATO_OPEN_STAGES = ['2026-27-world-cup-kontiolahti'];
 
 export const FORMATS = {
   sprint:          { label: 'Sprint',              short: 'SP',  relay: false },
