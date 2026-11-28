@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, fmtSeconds, values } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 
 function listView(L) {
@@ -13,7 +13,8 @@ function listView(L) {
       const w = s?.winnerId || a?.winnerId;
       return `<a class="race-row" href="#/resultats/${esc(r.id)}">
         <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
-        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span></div>
+        <span class="race-thumb">${raceImg(r)}</span>
+        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span><span class="race-status-m">${raceStatus(r, L.now)}</span></div>
         <div class="right">${raceStatus(r, L.now)}</div></a>`;
     }).join('')}</div></div>`;
   const html = stages.map(s => card(`${esc(s.name || 'Étape')} ${s.location ? '· ' + esc(s.location) : ''}`, `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done)).join('')
