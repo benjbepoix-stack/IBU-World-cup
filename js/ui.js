@@ -193,3 +193,13 @@ export function gageFromForm(fd) {
   if (v.startsWith('t:')) return { choice: 'other', text: v.slice(2) };
   return v && GAGE_OPTIONS[v] && v !== 'other' ? { choice: v, text: '' } : null;
 }
+
+// Badge « stage winner » d'un biathlète pour un participant (étape en cours, sinon prochaine étape)
+export function swBadge(L, uid, athleteId) {
+  const { current, next } = L.stageWinner || {};
+  for (const [sw, when] of [[current, 'en cours'], [next, 'à venir']]) {
+    const p = sw?.picks?.[uid] || (uid === L.me?.uid ? sw?.pick : null);
+    if (p && (p.M === athleteId || p.F === athleteId)) return `<span class="badge sw" title="Stage winner · ${esc(stageTitle(sw.stage))} (${when})">★ Stage winner ${when === 'en cours' ? `×${esc(L.scoring.stageWinnerCoef)}` : `· ${esc(stageTitle(sw.stage))}`}</span>`;
+  }
+  return '';
+}

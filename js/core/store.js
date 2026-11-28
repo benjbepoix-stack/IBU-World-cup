@@ -14,7 +14,7 @@ import { buildDemoDataset } from './demo-data.js';
 import { values, entries, round1 } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
-const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots'];
+const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame'];
 
 export const state = {
   booted: false, bootError: null, mode: null, online: true,
@@ -352,6 +352,9 @@ export function league() {
     if (globes?.standingsMid) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standingsMid, scoringIn, 'Mi-saison · '); p.globes.mid = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
     if (globes?.standings?.final) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standings, scoringIn, 'Fin de saison · '); p.globes.final = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
     fantasy += p.globes.pts;
+    p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
+    p.minigamePts = p.minigameWins * (Number(scoringIn.minigameWin) || 0);
+    fantasy += p.minigamePts;
     p.fantasy = round1(fantasy);
     p.predMoney = round1(predMoney);
     p.predHits = predHits; p.predCount = predCount;
@@ -399,10 +402,13 @@ export function league() {
   const used = me && mercato.open && !mercato.unlimited ? me.transactions.filter(x => x.type === 'sell' && x.at >= (mercato.since || 0)).length : 0;
   const transfers = { limit, used, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
   // Stage winner : étape en cours (verrouillée) et prochaine étape (choix ouvert)
-  const swOf = st => st ? { stage: st, id: SW_PREFIX + st.id, pick: me ? state.predictions[SW_PREFIX + st.id]?.[me.uid] || null : null, locked: st.first <= t } : null;
+  const swOf = st => st ? { stage: st, id: SW_PREFIX + st.id, pick: me ? state.predictions[SW_PREFIX + st.id]?.[me.uid] || null : null, picks: state.predictions[SW_PREFIX + st.id] || {}, locked: st.first <= t } : null;
   const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
   const nextStage = stageList.find(st => st.first && st.first > t);
   const stageWinner = { current: swOf(curStage), next: swOf(nextStage) };
+  // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
+  const day = minigameDay(t);
+  const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0 };
   // Rappel : prochaine course (sous 48 h) sans pronostic
   const pendingPred = me ? upcoming.find(r => r.start - t < 48 * 3600e3 && !state.predictions[r.id]?.[me.uid]) || null : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -410,7 +416,7 @@ export function league() {
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, stageWinner, participants, me,
+    validatedRaces, upcoming, globes, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, stageWinner, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -484,6 +490,24 @@ export async function sell(athleteId) {
   if (L.transfers.left <= 0) throw new Error(`Vous avez déjà fait vos ${L.transfers.limit} transferts pour ce mercato.`);
   const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
   await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'sell', athleteId, price: Number(a.price), at: now() });
+}
+
+// Journée du tir : date de Paris décalée de 5 h (le tir du jour ouvre à 5 h du matin).
+export function minigameDay(t = now()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t - 5 * 3600e3));
+}
+// Le départ compte comme la tentative du jour (pas de seconde chance en fermant l'app).
+export async function startMinigame() {
+  const L = league();
+  if (!L.me) throw new Error('Profil introuvable.');
+  if (L.minigame.mine) throw new Error('Vous avez déjà tiré aujourd\'hui. Revenez demain à partir de 5 h.');
+  await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), { hits: 0, at: now(), done: false });
+}
+export async function finishMinigame(hits) {
+  const L = league();
+  const cur = L.minigame.mine;
+  if (!cur || cur.done) return;
+  await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), { hits: Math.max(0, Math.min(5, Math.round(hits))), at: now(), done: true });
 }
 
 export async function saveStageWinner(stageId, pick) {
