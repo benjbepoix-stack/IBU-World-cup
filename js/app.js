@@ -187,7 +187,7 @@ function shell() {
   return `
   <div class="page-band" aria-hidden="true"><div class="page-band-img" style="${heroStyle()}"></div></div>
   <header class="topbar" id="topbar">
-    <a class="brand" href="#/accueil"><span class="brand-name">Fantasy Biathlon</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
+    <a class="brand" href="#/accueil"><span class="brand-name">Mon Petit Biathlon</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
     <div class="top-actions">
       ${s.mode === 'local' ? '<span class="badge local" title="Données enregistrées uniquement dans ce navigateur">LOCAL</span>' : ''}
       <span class="offline-dot" id="offline" hidden title="Hors connexion">Hors ligne</span>
@@ -217,7 +217,7 @@ function updateShell(r) {
   document.body.dataset.route = r.id;
   const pend = !!store.league().pendingPred;
   document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
-  document.title = `${r.label} · Fantasy Biathlon`;
+  document.title = `${r.label} · Mon Petit Biathlon`;
 }
 
 // En-tête transparent sur les visuels, opaque après défilement
@@ -230,7 +230,7 @@ function authScreen() {
   return `<div class="auth">
     <div class="auth-hero">
       <div class="logo-mark lg">${icon('target', 40)}</div>
-      <h1>Fantasy Biathlon</h1>
+      <h1>Mon Petit Biathlon</h1>
       <p>Coupe du monde IBU · saison 2026-2027<br>Ligue privée entre amis</p>
     </div>
     <div class="card auth-card">
