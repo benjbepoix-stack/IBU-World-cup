@@ -1,0 +1,111 @@
+// Constantes et barèmes par défaut. Tous les barèmes sont modifiables depuis l'administration.
+
+export const SEASON = '2026-2027';
+
+export const FORMATS = {
+  sprint:          { label: 'Sprint',              short: 'SP',  relay: false },
+  pursuit:         { label: 'Poursuite',           short: 'PU',  relay: false },
+  individual:      { label: 'Individuel',          short: 'IN',  relay: false },
+  shortIndividual: { label: 'Individuel court',    short: 'IC',  relay: false },
+  mass:            { label: 'Mass-start',          short: 'MS',  relay: false },
+  relay:           { label: 'Relais',              short: 'RL',  relay: true, legs: 4 },
+  mixedRelay:      { label: 'Relais mixte',        short: 'RM',  relay: true, mixed: true, legs: 4 },
+  singleMixed:     { label: 'Relais mixte simple', short: 'RMS', relay: true, mixed: true, legs: 2 },
+};
+
+export const GENDERS = { M: 'Hommes', F: 'Femmes', X: 'Mixte' };
+
+export const STATUSES = { OK: 'Classé', DNF: 'Abandon', DNS: 'Non partant', DSQ: 'Disqualifié', LAP: 'Doublé' };
+
+// Barème IBU Coupe du monde (1er à 40e), utilisé par défaut comme base du classement final.
+export const IBU_POINTS = [90, 75, 60, 50, 45, 40, 36, 34, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21,
+  20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+
+export const DEFAULT_SETTINGS = {
+  leagueName: 'Ligue Fantasy Biathlon',
+  season: SEASON,
+  initialBudget: 100,           // millions
+  maxMen: 5,
+  maxWomen: 5,
+  mercatoMode: 'auto',          // auto | open | closed | periods
+  mercatoBufferHours: 12,       // en mode auto : fermeture prolongée après la dernière course d'une étape
+  generalPredictionWeight: 10,  // classement général = points Fantasy + gains pronostics (M) × ce coefficient
+  priceAutoEnabled: true,
+  priceAutoFactor: 0.1,         // variation relative par tranche de 100 points d'écart à la moyenne
+  priceAutoMaxPct: 15,          // variation maximale par course (%)
+  priceMin: 2,
+  priceMax: 30,
+};
+
+export const DEFAULT_SCORING = {
+  rankPoints: IBU_POINTS,
+  relayRankPoints: [60, 50, 42, 36, 30, 26, 22, 18, 15, 12, 10, 8, 6, 4, 2, 1],
+  bonusWin: 20,          // palier le plus haut atteint uniquement (non cumulatif)
+  bonusPodium: 10,
+  bonusTop10: 5,
+  bonusTop20: 2,
+  bonusClean: 8,         // 0 faute au tir
+  penaltyMiss: -2,       // par faute
+  bonusBestSki: 8,       // meilleur temps de ski
+  bonusBestShooter: 5,   // meilleur tireur
+  bonusWinClean: 10,     // performance exceptionnelle : victoire sans faute
+  bonusSkiAndShoot: 10,  // performance exceptionnelle : meilleur skieur ET meilleur tireur
+  bonusPursuitGain: 10,  // performance exceptionnelle : remontée en poursuite
+  pursuitGainThreshold: 10,
+  penaltyDNF: -5,
+  penaltyDNS: 0,
+  relayBonusClean: 6,    // relais sans tour de pénalité
+  relayPenaltyLoop: -3,  // par tour de pénalité de l'équipe
+  relayPenaltySpare: -1, // par balle de pioche de l'équipe
+  coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
+};
+
+// Gains de budget (en millions) pour les bons pronostics.
+export const DEFAULT_REWARDS = {
+  winner: 3,
+  podiumExact: 1,
+  podiumPresence: 0.4,
+  perfectPodium: 2,
+  top5Exact: 0.5,
+  top5Presence: 0.2,
+  bestSki: 1.5,
+  bestShooter: 1.5,
+  winnerMisses: 1,
+  frenchTop10: 1,
+};
+
+export const SCORING_LABELS = {
+  bonusWin: 'Bonus victoire', bonusPodium: 'Bonus podium (2e-3e)', bonusTop10: 'Bonus top 10', bonusTop20: 'Bonus top 20',
+  bonusClean: 'Bonus 0 faute', penaltyMiss: 'Pénalité par faute', bonusBestSki: 'Meilleur temps de ski',
+  bonusBestShooter: 'Meilleur tireur', bonusWinClean: 'Exceptionnel : victoire sans faute',
+  bonusSkiAndShoot: 'Exceptionnel : meilleur skieur + tireur', bonusPursuitGain: 'Exceptionnel : remontée en poursuite',
+  pursuitGainThreshold: 'Places gagnées requises (poursuite)', penaltyDNF: 'Abandon / disqualification', penaltyDNS: 'Non partant',
+  relayBonusClean: 'Relais : 0 tour de pénalité', relayPenaltyLoop: 'Relais : par tour de pénalité', relayPenaltySpare: 'Relais : par balle de pioche',
+};
+
+export const REWARD_LABELS = {
+  winner: 'Vainqueur exact', podiumExact: 'Podium : place exacte (par athlète)', podiumPresence: 'Podium : présent mais mal placé',
+  perfectPodium: 'Bonus podium parfait', top5Exact: 'Top 5 : place exacte', top5Presence: 'Top 5 : présent mais mal placé',
+  bestSki: 'Meilleur temps de ski', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
+  frenchTop10: 'Nombre de Français dans le top 10',
+};
+
+export const NATIONS = {
+  FRA: 'France', NOR: 'Norvège', GER: 'Allemagne', SWE: 'Suède', ITA: 'Italie', AUT: 'Autriche', SUI: 'Suisse',
+  FIN: 'Finlande', USA: 'États-Unis', CAN: 'Canada', CZE: 'Tchéquie', SVK: 'Slovaquie', SLO: 'Slovénie',
+  POL: 'Pologne', UKR: 'Ukraine', EST: 'Estonie', LAT: 'Lettonie', LTU: 'Lituanie', BEL: 'Belgique', BUL: 'Bulgarie',
+  KAZ: 'Kazakhstan', JPN: 'Japon', CHN: 'Chine', KOR: 'Corée du Sud', ROU: 'Roumanie', GBR: 'Grande-Bretagne',
+  MDA: 'Moldavie', CRO: 'Croatie', NED: 'Pays-Bas', AUS: 'Australie', SRB: 'Serbie', BLR: 'Biélorussie', RUS: 'Russie',
+};
+
+const ISO2 = {
+  FRA: 'FR', NOR: 'NO', GER: 'DE', SWE: 'SE', ITA: 'IT', AUT: 'AT', SUI: 'CH', FIN: 'FI', USA: 'US', CAN: 'CA', CZE: 'CZ',
+  SVK: 'SK', SLO: 'SI', POL: 'PL', UKR: 'UA', EST: 'EE', LAT: 'LV', LTU: 'LT', BEL: 'BE', BUL: 'BG', KAZ: 'KZ', JPN: 'JP',
+  CHN: 'CN', KOR: 'KR', ROU: 'RO', GBR: 'GB', MDA: 'MD', CRO: 'HR', NED: 'NL', AUS: 'AU', SRB: 'RS', BLR: 'BY', RUS: 'RU',
+};
+
+export function flagEmoji(code) {
+  const iso = ISO2[code];
+  if (!iso) return '🏳️';
+  return String.fromCodePoint(...[...iso].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}

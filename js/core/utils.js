@@ -1,0 +1,126 @@
+// Petits utilitaires partagés (formatage, échappement, temps).
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export function esc(v) {
+  if (v === null || v === undefined) return '';
+  return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+export const num = v => (v === '' || v === null || v === undefined || Number.isNaN(Number(v))) ? null : Number(v);
+export const round1 = n => Math.round((Number(n) || 0) * 10) / 10;
+export const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+export const values = o => (o ? Object.values(o).filter(Boolean) : []);
+export const entries = o => (o ? Object.entries(o).filter(([, v]) => v) : []);
+
+export function fmtM(n, signed = false) {
+  const v = round1(n);
+  const s = v.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (signed && v > 0 ? '+' : '') + s + ' M';
+}
+
+export function fmtPts(n, signed = false) {
+  const v = round1(n);
+  const s = v.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  return (signed && v > 0 ? '+' : '') + s;
+}
+
+export function fmtDate(ms, opts = { weekday: 'short', day: 'numeric', month: 'short' }) {
+  if (!ms) return '—';
+  return new Date(ms).toLocaleDateString('fr-FR', opts);
+}
+export function fmtHour(ms) {
+  if (!ms) return '—';
+  return new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+export function fmtDateTime(ms) {
+  if (!ms) return '—';
+  return `${fmtDate(ms, { day: 'numeric', month: 'short', year: 'numeric' })} · ${fmtHour(ms)}`;
+}
+
+export function countdown(target, now = Date.now()) {
+  let s = Math.max(0, Math.floor((target - now) / 1000));
+  const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  const p = n => String(n).padStart(2, '0');
+  if (d > 0) return `${d} j ${p(h)} h ${p(m)} min`;
+  return `${p(h)}:${p(m)}:${p(s)}`;
+}
+
+// "1:02:03.4", "22:31.5", "45.2" -> secondes
+export function parseTime(str) {
+  if (str === null || str === undefined || str === '') return null;
+  if (typeof str === 'number') return str;
+  const clean = String(str).trim().replace(',', '.').replace(/^\+/, '');
+  if (!/^[\d:.]+$/.test(clean)) return null;
+  const parts = clean.split(':').map(Number);
+  if (parts.some(Number.isNaN)) return null;
+  return parts.reduce((acc, p) => acc * 60 + p, 0);
+}
+
+export function fmtSeconds(sec) {
+  if (sec === null || sec === undefined) return '—';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = (sec % 60).toFixed(1).padStart(4, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+export function toLocalInput(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+export function fromLocalInput(str) {
+  if (!str) return null;
+  const t = new Date(str).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+export function genId(prefix = '') {
+  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+export function slug(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export function normName(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export function initials(name) {
+  return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+export function download(filename, text, type = 'application/json') {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+export function errorMessage(e) {
+  const code = e?.code || '';
+  const map = {
+    'auth/invalid-credential': 'Adresse e-mail ou mot de passe incorrect.',
+    'auth/wrong-password': 'Mot de passe incorrect.',
+    'auth/user-not-found': 'Aucun compte avec cette adresse.',
+    'auth/email-already-in-use': 'Un compte existe déjà avec cette adresse.',
+    'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
+    'auth/invalid-email': 'Adresse e-mail invalide.',
+    'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
+    'auth/network-request-failed': 'Connexion réseau impossible.',
+    'PERMISSION_DENIED': 'Action refusée par la base de données (droits insuffisants ou délai dépassé).',
+  };
+  if (map[code]) return map[code];
+  const msg = String(e?.message || e || 'Erreur inconnue');
+  if (/permission[_ ]denied/i.test(msg)) return map.PERMISSION_DENIED;
+  return msg;
+}

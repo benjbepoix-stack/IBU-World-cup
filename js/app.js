@@ -1,0 +1,315 @@
+// Point d'entrée : routeur, coque de l'application, modales, notifications et écrans de connexion.
+
+import * as store from './core/store.js';
+import { esc, countdown, errorMessage, $ } from './core/utils.js';
+import { icon, demoBadge } from './ui.js';
+import home from './views/home.js';
+import team from './views/team.js';
+import mercato from './views/mercato.js';
+import predictions from './views/predictions.js';
+import calendar from './views/calendar.js';
+import results from './views/results.js';
+import standings from './views/standings.js';
+import adminView from './views/admin.js';
+
+const ROUTES = [
+  { id: 'accueil', label: 'Accueil', icon: 'home', view: home },
+  { id: 'equipe', label: 'Mon équipe', short: 'Équipe', icon: 'team', view: team },
+  { id: 'mercato', label: 'Mercato', icon: 'market', view: mercato },
+  { id: 'pronostics', label: 'Pronostics', short: 'Pronos', icon: 'target', view: predictions },
+  { id: 'calendrier', label: 'Calendrier', short: 'Agenda', icon: 'calendar', view: calendar },
+  { id: 'resultats', label: 'Résultats', icon: 'results', view: results },
+  { id: 'classement', label: 'Classement', short: 'Classt', icon: 'trophy', view: standings },
+  { id: 'admin', label: 'Administration', icon: 'admin', view: adminView, admin: true },
+];
+
+const app = document.getElementById('app');
+let shellKey = null;
+let pendingRender = false;
+const modalStack = [];
+
+export function route() {
+  const [path, qs = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  const [id = 'accueil', ...params] = path.split('/').map(decodeURIComponent);
+  const r = ROUTES.find(x => x.id === id) || ROUTES[0];
+  params.query = Object.fromEntries(new URLSearchParams(qs));
+  return { r, params };
+}
+export const go = path => { location.hash = '#/' + path; };
+
+/* ------------------------------------------------------------ Toasts */
+export function toast(msg, type = 'ok') {
+  let box = $('#toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `${icon(type === 'error' ? 'info' : 'check', 18)}<span>${esc(msg)}</span>`;
+  box.appendChild(el);
+  setTimeout(() => el.classList.add('out'), type === 'error' ? 5200 : 2800);
+  setTimeout(() => el.remove(), type === 'error' ? 5600 : 3200);
+}
+
+/* ------------------------------------------------------------ Modales */
+export function openModal(html, handlers = {}, { wide = false } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><button class="icon-btn modal-close" data-action="modal-close" aria-label="Fermer">${icon('close')}</button>${html}</div>`;
+  wrap.addEventListener('mousedown', e => { if (e.target === wrap) closeModal(); });
+  document.body.appendChild(wrap);
+  document.body.classList.add('no-scroll');
+  modalStack.push({ el: wrap, handlers });
+  handlers.mount?.(wrap);
+  requestAnimationFrame(() => wrap.classList.add('in'));
+  return wrap;
+}
+export function closeModal() {
+  const m = modalStack.pop();
+  if (!m) return;
+  m.el.remove();
+  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); }
+}
+
+export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
+  return new Promise(res => {
+    let done = false;
+    openModal(`<h2>Confirmation</h2><p>${text}</p><div class="row end"><button class="btn ghost" data-action="c-no">Annuler</button><button class="btn ${danger ? 'danger' : 'primary'}" data-action="c-yes">${esc(ok)}</button></div>`, {
+      actions: { 'c-no': () => { done = true; closeModal(); res(false); }, 'c-yes': () => { done = true; closeModal(); res(true); } },
+      mount: el => el.querySelector('[data-action="modal-close"]').addEventListener('click', () => { if (!done) res(false); }),
+    });
+  });
+}
+
+// Exécute une action asynchrone avec gestion d'erreur et retour visuel.
+export async function run(fn, okMsg, btn) {
+  if (btn) { btn.disabled = true; btn.classList.add('loading'); }
+  try {
+    const out = await fn();
+    if (okMsg) toast(typeof okMsg === 'function' ? okMsg(out) : okMsg);
+    return out;
+  } catch (e) {
+    console.error(e);
+    toast(errorMessage(e), 'error');
+    return undefined;
+  } finally {
+    if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('loading'); }
+  }
+}
+
+const ctx = () => ({ store, state: store.state, L: store.league(), go, toast, openModal, closeModal, confirmBox, run, rerender: render });
+
+/* ------------------------------------------------------------ Rendu */
+function isEditing() {
+  if (modalStack.length) return true;
+  const main = $('#main');
+  if (!main) return false;
+  const a = document.activeElement;
+  if (a && main.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !a.closest('[data-live]')) return true;
+  return !!main.querySelector('form[data-dirty]');
+}
+
+function scheduleRender() {
+  if (isEditing()) { pendingRender = true; showRefreshHint(true); return; }
+  render();
+}
+
+function showRefreshHint(on) {
+  const h = $('#refresh-hint');
+  if (h) h.hidden = !on;
+}
+
+export function render() {
+  pendingRender = false;
+  const s = store.state;
+  if (!s.booted) { app.innerHTML = splash('Chargement…'); shellKey = null; return; }
+  if (s.bootError) { app.innerHTML = errorScreen(s.bootError); shellKey = null; return; }
+  if (!s.authReady) { app.innerHTML = splash('Connexion…'); shellKey = null; return; }
+  if (!s.user) { if (shellKey !== 'auth') { app.innerHTML = authScreen(); shellKey = 'auth'; } return; }
+  if (!s.memberLoaded || !s.adminsLoaded) { app.innerHTML = splash('Chargement du profil…'); shellKey = null; return; }
+  if (!s.member) {
+    const k = 'pending:' + (s.memberError ? 'e' : '');
+    if (shellKey !== k) { app.innerHTML = pendingScreen(); shellKey = k; }
+    return;
+  }
+  if (s.member.disabled) { app.innerHTML = errorScreen('Votre accès à la ligue a été désactivé par un administrateur.', true); shellKey = null; return; }
+  if (!s.dataLoaded) { app.innerHTML = splash('Chargement des données de la ligue…'); shellKey = null; return; }
+
+  const { r, params } = route();
+  if (r.admin && !s.isAdmin) { go('accueil'); return; }
+  const key = `shell:${s.isAdmin}:${s.ds}`;
+  if (shellKey !== key) { app.innerHTML = shell(); shellKey = key; }
+  updateShell(r);
+  const main = $('#main');
+  const scroll = window.scrollY;
+  const sameRoute = main.dataset.route === location.hash;
+  try {
+    main.innerHTML = r.view.render(ctx(), params);
+    r.view.mount?.(main, ctx(), params);
+  } catch (e) {
+    console.error(e);
+    main.innerHTML = `<div class="card error-card"><h2>Erreur d'affichage</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Recharger</button></div>`;
+  }
+  main.dataset.route = location.hash;
+  if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
+  showRefreshHint(false);
+}
+
+function splash(text) {
+  return `<div class="center-screen"><div class="logo-mark">${icon('target', 34)}</div><p class="muted">${esc(text)}</p></div>`;
+}
+function errorScreen(text, withLogout) {
+  return `<div class="center-screen"><div class="card narrow"><h2>Oups</h2><p>${esc(text)}</p><div class="row"><button class="btn" onclick="location.reload()">Réessayer</button>${withLogout ? '<button class="btn ghost" data-action="logout">Se déconnecter</button>' : ''}</div></div></div>`;
+}
+
+function shell() {
+  const s = store.state;
+  const L = store.league();
+  const navItems = ROUTES.filter(r => !r.admin || s.isAdmin);
+  return `
+  <header class="topbar">
+    <a class="brand" href="#/accueil"><span class="logo-mark sm">${icon('target', 18)}</span><span><b>Fantasy Biathlon</b><small>Coupe du monde ${esc(L.settings.season)}</small></span></a>
+    <div class="top-actions">
+      ${demoBadge(L)}
+      ${s.mode === 'local' ? '<span class="badge local" title="Données enregistrées uniquement dans ce navigateur">LOCAL</span>' : ''}
+      <span class="offline-dot" id="offline" hidden title="Hors connexion">Hors ligne</span>
+      ${s.isAdmin ? `<a class="icon-btn" href="#/admin" title="Administration" data-nav="admin">${icon('admin')}</a>` : ''}
+      <button class="icon-btn" data-action="logout" title="Se déconnecter">${icon('logout')}</button>
+    </div>
+  </header>
+  ${L.isDemo ? `<div class="demo-strip">${icon('info', 16)}<span>Espace <b>démonstration</b> : biathlètes, calendrier et résultats fictifs, séparés des données officielles.</span></div>` : ''}
+  <nav class="sidenav">${navItems.map(r => `<a href="#/${r.id}" data-nav="${r.id}">${icon(r.icon)}<span>${esc(r.label)}</span></a>`).join('')}</nav>
+  <main id="main" class="main"></main>
+  <button id="refresh-hint" class="refresh-hint" hidden data-action="force-render">${icon('refresh', 16)} Nouvelles données — actualiser</button>
+  <nav class="tabbar">${ROUTES.filter(r => !r.admin).map(r => `<a href="#/${r.id}" data-nav="${r.id}">${icon(r.icon, 22)}<span>${esc(r.short || r.label)}</span></a>`).join('')}</nav>`;
+}
+
+function updateShell(r) {
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id));
+  const off = $('#offline'); if (off) off.hidden = store.state.online;
+  document.title = `${r.label} · Fantasy Biathlon`;
+}
+
+/* ------------------------------------------------------------ Connexion */
+
+function authScreen() {
+  const local = store.state.mode === 'local';
+  return `<div class="auth">
+    <div class="auth-hero">
+      <div class="logo-mark lg">${icon('target', 40)}</div>
+      <h1>Fantasy Biathlon</h1>
+      <p>Coupe du monde IBU · saison 2026-2027<br>Ligue privée entre amis</p>
+    </div>
+    <div class="card auth-card">
+      <div class="seg" role="tablist">
+        <button class="active" data-action="auth-tab" data-tab="login">Connexion</button>
+        <button data-action="auth-tab" data-tab="signup">Créer un compte</button>
+      </div>
+      <form data-submit="login" class="stack" id="f-login" novalidate>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+        <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary block" type="submit">Se connecter</button>
+        ${local ? '' : '<button class="link" type="button" data-action="reset-pw">Mot de passe oublié ?</button>'}
+      </form>
+      <form data-submit="signup" class="stack" id="f-signup" hidden novalidate>
+        <label>Pseudo<input name="name" required maxlength="30" placeholder="Affiché dans les classements"></label>
+        <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+        <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label>Code d'invitation de la ligue<input name="code" ${local ? '' : 'required'} placeholder="Fourni par l'administrateur" autocapitalize="characters"></label>
+        <button class="btn primary block" type="submit">Créer mon compte</button>
+      </form>
+      ${local ? `<p class="hint">${icon('info', 15)} <b>Mode local</b> : Firebase n'est pas encore configuré. Les comptes et données restent dans ce navigateur. Le premier compte créé devient administrateur.</p>` : ''}
+    </div>
+  </div>`;
+}
+
+function pendingScreen() {
+  const s = store.state;
+  return `<div class="center-screen"><div class="card narrow stack">
+    <h2>Rejoindre la ligue</h2>
+    <p>Votre compte <b>${esc(s.user.email)}</b> est créé mais n'est pas encore membre de la ligue.</p>
+    <form data-submit="join" class="stack">
+      <label>Pseudo<input name="name" required maxlength="30" value="${esc((s.user.email || '').split('@')[0])}"></label>
+      <label>Code d'invitation<input name="code" required autocapitalize="characters"></label>
+      <button class="btn primary block">Rejoindre</button>
+    </form>
+    <details class="hint"><summary>Vous êtes l'organisateur ?</summary>
+      <p>Ajoutez-vous comme administrateur dans la console Firebase (Realtime Database) : créez le nœud <code>admins/${esc(s.user.uid)}</code> avec la valeur <code>true</code>, puis rechargez la page.</p>
+      <p>Votre identifiant (UID) : <code class="sel">${esc(s.user.uid)}</code></p>
+    </details>
+    ${s.memberError ? `<p class="error-text">${esc(errorMessage(s.memberError))}</p>` : ''}
+    <button class="btn ghost" data-action="logout">Se déconnecter</button>
+  </div></div>`;
+}
+
+const globalActions = {
+  logout: async () => { if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
+  'modal-close': () => closeModal(),
+  'force-render': () => { document.activeElement?.blur(); document.querySelectorAll('form[data-dirty]').forEach(f => delete f.dataset.dirty); render(); },
+  'auth-tab': el => {
+    document.querySelectorAll('[data-action="auth-tab"]').forEach(b => b.classList.toggle('active', b === el));
+    $('#f-login').hidden = el.dataset.tab !== 'login';
+    $('#f-signup').hidden = el.dataset.tab !== 'signup';
+  },
+  'reset-pw': async () => {
+    const email = $('#f-login [name=email]').value.trim();
+    if (!email) return toast('Saisissez d\'abord votre e-mail.', 'error');
+    await run(() => store.auth.reset(email), 'E-mail de réinitialisation envoyé.');
+  },
+};
+
+const globalSubmits = {
+  login: (f, fd, btn) => run(() => store.auth.signIn(fd.get('email').trim(), fd.get('password')), null, btn),
+  signup: (f, fd, btn) => {
+    if (fd.get('password').length < 6) return toast('Mot de passe : 6 caractères minimum.', 'error');
+    if (!fd.get('name').trim()) return toast('Choisissez un pseudo.', 'error');
+    return run(async () => {
+      try { await store.auth.signUp(fd.get('email').trim(), fd.get('password'), fd.get('name'), fd.get('code')); }
+      catch (e) { if (store.state.user) throw new Error('Compte créé, mais le code d\'invitation est refusé. Vérifiez-le ci-dessous.'); throw e; }
+    }, null, btn);
+  },
+  join: (f, fd, btn) => run(() => store.joinLeague(fd.get('name'), fd.get('code')), 'Bienvenue dans la ligue !', btn).then(() => { shellKey = null; render(); }),
+};
+
+function handlersFor(kind) {
+  const top = modalStack[modalStack.length - 1];
+  const view = route().r.view;
+  return [top?.handlers?.[kind], view?.[kind], kind === 'actions' ? globalActions : globalSubmits];
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const name = el.dataset.action;
+  for (const h of handlersFor('actions')) {
+    if (h && h[name]) { e.preventDefault(); h[name](el, ctx(), e); return; }
+  }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form[data-submit]');
+  if (!f) return;
+  e.preventDefault();
+  const name = f.dataset.submit;
+  delete f.dataset.dirty;
+  const btn = f.querySelector('button[type=submit], button:not([type])');
+  for (const h of handlersFor('submits')) {
+    if (h && h[name]) { h[name](f, new FormData(f), btn, ctx()); return; }
+  }
+});
+document.addEventListener('input', e => {
+  const f = e.target.closest('#main form');
+  if (f && !f.hasAttribute('data-live')) f.dataset.dirty = '1';
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !isEditing()) render(); }, 80));
+
+// Comptes à rebours en direct
+setInterval(() => {
+  const t = store.now();
+  document.querySelectorAll('[data-countdown]').forEach(el => {
+    const target = Number(el.dataset.countdown);
+    el.textContent = target > t ? countdown(target, t) : 'Départ !';
+  });
+}, 1000);
+
+window.addEventListener('hashchange', () => { if (!modalStack.length) render(); else { while (modalStack.length) closeModal(); render(); } });
+store.onChange(scheduleRender);
+render();
+store.boot();

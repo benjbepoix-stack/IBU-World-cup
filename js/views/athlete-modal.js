@@ -1,0 +1,55 @@
+// Fiche détaillée d'un biathlète (modale), partagée par Mercato et Mon équipe.
+import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
+import { NATIONS, FORMATS } from '../core/defaults.js';
+import { avatar, flag, stat, lineChart, priceSeries, trend, genderTag, raceTitle } from '../ui.js';
+
+export function athleteModalHtml(L, id) {
+  const a = L.athletes[id];
+  if (!a) return '<p>Biathlète introuvable.</p>';
+  const s = L.stats[id] || {};
+  const me = L.me;
+  const owned = me?.roster.some(x => x.id === id);
+  const history = priceSeries(a.history);
+  const rows = (s.last || []).map(x => {
+    const r = L.races[x.raceId];
+    return `<tr><td>${esc(fmtDate(x.start, { day: 'numeric', month: 'short' }))}</td><td>${esc(r ? raceTitle({ ...r }) : FORMATS[x.format]?.label || '')}</td><td class="num">${x.rank ? x.rank + 'e' : '—'}</td><td class="num"><b>${fmtPts(x.pts)}</b></td></tr>`;
+  }).join('');
+  return `
+    <div class="ath-head">
+      ${avatar(a, 64)}
+      <div><h2>${esc(a.name)}</h2><p class="muted">${flag(a.nation)} ${esc(NATIONS[a.nation] || a.nation)} · ${genderTag(a.gender)} ${a.active === false ? '<span class="badge muted-b">Indisponible</span>' : ''}</p></div>
+    </div>
+    <div class="stats-grid sm">
+      ${stat('Prix actuel', fmtM(a.price), trend(a.history), 'blue')}
+      ${stat('Points saison', fmtPts(s.points || 0), `${s.races || 0} course(s)`)}
+      ${stat('Victoires / podiums', `${s.wins || 0} / ${s.podiums || 0}`, `${s.top10 || 0} top 10`)}
+      ${stat('Fautes moy.', s.avgMisses ?? '—', `Recruté par ${s.owners || 0} participant(s)`)}
+    </div>
+    <h3>Évolution de la valeur</h3>
+    ${lineChart([{ name: 'Valeur', color: '#4c8dff', points: history }], { height: 150, yFormat: v => fmtM(v) })}
+    <h3>Dernières performances</h3>
+    ${rows ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Course</th><th class="num">Rang</th><th class="num">Pts</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Aucune course validée pour le moment.</p>'}
+    <div class="row end sticky-actions">
+      ${me ? (owned
+        ? `<button class="btn danger" data-action="sell" data-id="${esc(id)}" ${L.mercato.open ? '' : 'disabled'}>Vendre ${fmtM(a.price)}</button>`
+        : `<button class="btn primary" data-action="buy" data-id="${esc(id)}" ${L.mercato.open && a.active !== false ? '' : 'disabled'}>Acheter ${fmtM(a.price)}</button>`) : ''}
+    </div>
+    ${!L.mercato.open ? '<p class="muted small right">Mercato fermé : achats et ventes indisponibles.</p>' : ''}`;
+}
+
+export function tradeActions(ctx) {
+  return {
+    buy: async (el, c) => {
+      const a = c.L.athletes[el.dataset.id];
+      await c.run(() => c.store.buy(el.dataset.id), `${a?.name || 'Biathlète'} rejoint votre équipe.`, el);
+      if (el.closest('.modal')) c.closeModal();
+    },
+    sell: async (el, c) => {
+      const a = c.L.athletes[el.dataset.id];
+      if (!(await c.confirmBox(`Vendre <b>${esc(a?.name)}</b> pour <b>${fmtM(a?.price)}</b> ?`, { ok: 'Vendre', danger: true }))) return;
+      await c.run(() => c.store.sell(el.dataset.id), `${a?.name || 'Biathlète'} vendu.`);
+      if (el.closest('.modal')) c.closeModal();
+    },
+    'open-athlete': (el, c) => c.openModal(athleteModalHtml(c.L, el.dataset.id), { actions: tradeActions() }),
+  };
+}
