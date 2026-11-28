@@ -7,17 +7,26 @@ import { PHOTOS } from './config/photos.js';
 const ILLUSTRATION = { sprint: 'track', pursuit: 'forest', individual: 'range', shortIndividual: 'range', mass: 'stadium', relay: 'stadium', mixedRelay: 'range', singleMixed: 'track' };
 export const raceImageUrl = r => PHOTOS[r?.format] || `assets/illustrations/${ILLUSTRATION[r?.format] || 'stadium'}.svg`;
 // Emblème de chaque format de course (dessin original, trait fin)
+// Emblèmes originaux par format (grille 32 px, trait 2,2 px, quelques aplats).
 const FORMAT_ICONS = {
-  sprint: '<circle cx="16" cy="18" r="10"/><path d="M13 4h6M16 4v4M16 18l4.5-5"/><path d="M25 9l2-2"/>',
-  pursuit: '<path d="M5 9l7 7-7 7"/><path d="M14 9l7 7-7 7"/><circle cx="26.5" cy="16" r="1.6" fill="currentColor" stroke="none"/>',
-  individual: '<circle cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="7"/><circle cx="16" cy="16" r="2.5" fill="currentColor" stroke="none"/>',
-  shortIndividual: '<circle cx="14" cy="18" r="9.5"/><circle cx="14" cy="18" r="4.5"/><path d="M14 18L27 5M21 5h6v6"/>',
-  mass: '<path d="M8 27V8M16 27V5M24 27V8"/><path d="M4.5 11.5L8 8l3.5 3.5M12.5 8.5L16 5l3.5 3.5M20.5 11.5L24 8l3.5 3.5"/>',
-  relay: '<path d="M7 13a10 10 0 0 1 17.5-4.5"/><path d="M25 4.5v4.5h-4.5"/><path d="M25 19a10 10 0 0 1-17.5 4.5"/><path d="M7 27.5V23h4.5"/>',
-  mixedRelay: '<circle cx="11" cy="12" r="5.5"/><path d="M11 17.5V27M7.5 23h7"/><circle cx="21" cy="19" r="5.5"/><path d="M25 15l3.5-3.5M24 11.5h4.5V16"/>',
-  singleMixed: '<path d="M5 11h21M21 6l5 5-5 5"/><path d="M27 21H6M11 16l-5 5 5 5"/>',
+  // Sprint : chronomètre et éclair
+  sprint: '<circle cx="15" cy="18" r="10"/><path d="M12 4h6M15 4v4M25 8.5l1.8-1.8"/><path d="M16.5 11.5 12 19h4.5l-1.5 6 5-8h-4.5z" fill="currentColor" stroke-width="1.2"/>',
+  // Poursuite : deux skieurs en chasse (flèches) et traces
+  pursuit: '<path d="M4 22h6M3 16h5M4 10h6" opacity=".55"/><path d="M12 9l7 7-7 7"/><path d="M20 9l7 7-7 7"/>',
+  // Individuel : cible de biathlon (5 cibles) au-dessus d'une ligne de tir
+  individual: '<circle cx="4.6" cy="13" r="2.9" fill="currentColor" stroke="none"/><circle cx="10.3" cy="13" r="2.9" fill="currentColor" stroke="none"/><circle cx="16" cy="13" r="2.9" fill="currentColor" stroke="none"/><circle cx="21.7" cy="13" r="2.6"/><circle cx="27.4" cy="13" r="2.6"/><path d="M4 21.5h24M10 25.5h12" opacity=".7"/>',
+  // Individuel court : cible et chrono raccourci
+  shortIndividual: '<circle cx="13" cy="17" r="9.5"/><circle cx="13" cy="17" r="5"/><circle cx="13" cy="17" r="1.7" fill="currentColor" stroke="none"/><path d="M22 4.5a7 7 0 0 1 6 6"/><path d="M28 4.5v6h-6"/>',
+  // Mass-start : départ groupé, trois couloirs et drapeau
+  mass: '<path d="M6 28V13M13 28V9M20 28V13"/><path d="M5 13h2M12 9h2M19 13h2" stroke-width="3"/><path d="M25 28V5"/><path d="M25 5.5h5l-1.5 3 1.5 3h-5" fill="currentColor" stroke-width="1.2"/>',
+  // Relais : passage de relais, quatre segments
+  relay: '<path d="M16 4a12 12 0 0 1 12 12"/><path d="M28 16a12 12 0 0 1-12 12" opacity=".75"/><path d="M16 28A12 12 0 0 1 4 16" opacity=".55"/><path d="M4 16A12 12 0 0 1 16 4" opacity=".35"/><circle cx="16" cy="4" r="2.4" fill="currentColor" stroke="none"/><path d="M12 16h8M17 13l3 3-3 3"/>',
+  // Relais mixte : symboles femme et homme reliés
+  mixedRelay: '<circle cx="10" cy="11.5" r="5.5"/><path d="M10 17v9M6.5 22.5h7"/><circle cx="21" cy="19" r="5.5"/><path d="M25 15l4-4M24.5 11h4.5v4.5"/>',
+  // Relais mixte simple : aller-retour entre deux relayeurs
+  singleMixed: '<circle cx="7" cy="16" r="3.2" fill="currentColor" stroke="none"/><circle cx="25" cy="16" r="3.2"/><path d="M11.5 11.5h9M18 8.5l3 3-3 3"/><path d="M20.5 20.5h-9M14 17.5l-3 3 3 3"/>',
 };
-export const formatIcon = (format, size = 24) => `<svg class="fmt-ico" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMAT_ICONS[format] || FORMAT_ICONS.sprint}</svg>`;
+export const formatIcon = (format, size = 24) => `<svg class="fmt-ico" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMAT_ICONS[format] || FORMAT_ICONS.sprint}</svg>`;
 // Visuel d'une course : photo choisie dans js/config/photos.js, sinon l'emblème du format.
 export const raceImg = (r, cls = '') => PHOTOS[r?.format]
   ? `<img class="race-img ${cls}" src="${esc(PHOTOS[r.format])}" alt="" loading="lazy" decoding="async">`
@@ -163,19 +172,24 @@ export function lastResultsMini(stats) {
 
 export { fmtM, fmtPts, fmtDate, fmtHour, values };
 
-// Gage du dernier : champs du formulaire (inscription, classement)
-export function gageFields(current = null) {
-  const opts = Object.entries(GAGE_OPTIONS);
+// Gage du dernier : champs du formulaire (gages proposés + propositions des autres joueurs + texte libre)
+export function gageFields(current = null, proposals = []) {
+  const presets = Object.entries(GAGE_OPTIONS).filter(([k]) => k !== 'other');
+  const presetTexts = new Set(presets.map(([, l]) => l.toLowerCase()));
+  const others = proposals.filter(p => !presetTexts.has(p.text.toLowerCase()));
+  const curText = current?.choice === 'other' ? String(current.text || '') : '';
+  const radio = (v, label, sub, on) => `<label class="gage-opt"><input type="radio" name="gage" value="${esc(v)}" ${on ? 'checked' : ''}><span>${esc(label)}${sub ? `<small class="muted">${esc(sub)}</small>` : ''}</span></label>`;
   return `<fieldset class="gage-fields"><legend>Gage du dernier en fin de saison</legend>
-    <p class="muted small">Proposez le gage que le dernier du classement général devra relever. Le choix final se fera à la mi-saison.</p>
-    ${opts.map(([k, l]) => `<label class="gage-opt"><input type="radio" name="gage" value="${k}" ${current?.choice === k ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}
-    <input name="gageText" maxlength="140" placeholder="Si « Autre » : écrivez votre gage" value="${esc(current?.choice === 'other' ? current.text || '' : '')}" aria-label="Votre gage">
+    <p class="muted small">Choisissez le gage que le dernier du classement général devra relever, ou proposez le vôtre. Les propositions sont visibles par tous, le choix final se fera à la mi-saison.</p>
+    ${presets.map(([k, l]) => radio(k, l, '', current?.choice === k)).join('')}
+    ${others.map(p => radio('t:' + p.text, p.text, `Proposé par ${p.who.join(', ')}`, curText && curText.toLowerCase() === p.text.toLowerCase())).join('')}
+    <input name="gageText" maxlength="140" placeholder="Ou écrivez votre propre gage" value="" aria-label="Votre propre gage">
   </fieldset>`;
 }
 export function gageFromForm(fd) {
   const text = String(fd.get('gageText') || '').trim();
-  let choice = fd.get('gage');
-  if (text && (!choice || choice === 'other')) choice = 'other';
-  if (!choice || (choice === 'other' && !text)) return null;
-  return { choice, text: choice === 'other' ? text : '' };
+  if (text) return { choice: 'other', text };
+  const v = String(fd.get('gage') || '');
+  if (v.startsWith('t:')) return { choice: 'other', text: v.slice(2) };
+  return v && GAGE_OPTIONS[v] && v !== 'other' ? { choice: v, text: '' } : null;
 }

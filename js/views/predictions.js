@@ -58,25 +58,44 @@ function summary(L, race, p) {
   </div>`;
 }
 
-// Pronostic des globes de cristal : top 3 final du classement général, ouvert pendant la trêve.
+// Pronostic des globes de cristal : top 3 final du classement général, fait en rejoignant la ligue
+// et définitif pour la saison.
+export function globesForm(L, uid) {
+  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  const pick = gender => `<fieldset class="podium-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid three">
+      ${[0, 1, 2].map(i => sel(`${gender}${i}`, athletesOf(gender), null, ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}</div></fieldset>`;
+  return `<form data-submit="globes" class="pred-form">${pick('M')}${pick('F')}
+    <div class="row between wrap"><span class="muted small">${icon('lock', 14)} Définitif pour toute la saison</span><button class="btn primary" type="submit">Valider mes globes</button></div></form>`;
+}
 function globesCard(L, uid) {
   const g = L.globes;
   if (!g) return '';
   const mine = g.preds[uid] || null;
-  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
   const nameOf = id => id ? athleteName(L, id) : '<span class="muted">—</span>';
-  const pick = gender => `<fieldset class="podium-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid three">
-      ${[0, 1, 2].map(i => sel(`${gender}${i}`, athletesOf(gender), mine?.[gender]?.[i], ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}</div></fieldset>`;
-  const recap = `<div class="pred-summary">${['M', 'F'].map(gd => `<div><span class="muted small">${gd === 'M' ? 'Hommes' : 'Femmes'}</span><b>${[0, 1, 2].map(i => nameOf(mine?.[gd]?.[i])).join(' · ')}</b></div>`).join('')}</div>`;
+  const recap = p => `<div class="pred-summary">${['M', 'F'].map(gd => `<div><span class="muted small">${gd === 'M' ? 'Hommes' : 'Femmes'}</span><b>${[0, 1, 2].map(i => nameOf(p?.[gd]?.[i])).join(' · ')}</b></div>`).join('')}</div>`;
   const final = g.standings?.final;
-  const me = L.me;
   let body;
-  if (g.open) body = `<p class="muted small">Pronostiquez le top 3 final du classement général de la Coupe du monde. Verrouillage au premier départ de ${new Date(g.lock).getFullYear()} : ${esc(fmtDateTime(g.lock))} (${countdownEl(g.lock, L.now)}).</p>
-      <form data-submit="globes" class="pred-form">${pick('M')}${pick('F')}
-      <div class="row between wrap"><span class="muted small">${icon('lock', 14)} Modifiable jusqu'au verrouillage</span><button class="btn primary" type="submit">${mine ? 'Mettre à jour' : 'Valider mes globes'}</button></div></form>`;
-  else if (!g.locked) body = `<p class="muted">Ouverture à la trêve, après la dernière course de l'année : ${esc(fmtDateTime(g.opens))} (${countdownEl(g.opens, L.now)}).</p>`;
-  else body = `${recap}${final ? `<p class="${me?.globes?.money ? 'pos' : 'muted'}"><b>Gain : ${fmtM(me?.globes?.money || 0, true)}</b></p>` : '<p class="muted small">Résultat à la fin de la saison, d\'après le classement général final.</p>'}`;
-  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Globes de cristal</h2>${mine ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : g.open ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
+  if (mine) body = `${recap(mine)}${final ? `<p class="${L.me?.globes?.money ? 'pos' : 'muted'}"><b>Gain : ${fmtM(L.me?.globes?.money || 0, true)}</b></p>` : '<p class="muted small">Pronostic définitif. Résultat à la fin de la saison, d\'après le classement général final.</p>'}`;
+  else if (!g.locked) body = `<p class="muted small">Pronostiquez le top 3 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
+  else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
+  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Globes de cristal</h2>${mine ? `<span class="badge ok">${icon('lock', 13)} Définitif</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
+}
+
+// Écran affiché à l'arrivée dans la ligue tant que le pronostic des globes n'est pas fait.
+export function globesOnboarding(L, uid) {
+  return `<section class="page-head"><div><p class="eyebrow">Bienvenue dans la ligue</p><h1>Vos globes de cristal</h1></div></section>
+    <div class="card globes-card"><p>Avant de commencer, pronostiquez le <b>top 3 final du classement général</b> de la Coupe du monde, chez les hommes et chez les femmes.</p>
+    <p class="muted small">Place exacte ${fmtM(L.rewards.globeExact, true)}, présent mais mal placé ${fmtM(L.rewards.globePresence, true)}, top 3 parfait ${fmtM(L.rewards.globePerfect, true)} de plus. Ce choix est <b>définitif pour toute la saison</b>.</p>
+    ${globesForm(L, uid)}</div>`;
+}
+
+export function submitGlobes(f, fd, btn, c) {
+  const pick = g => [0, 1, 2].map(i => fd.get(`${g}${i}`) || '');
+  const pred = { M: pick('M'), F: pick('F') };
+  const dup = arr => { const v = arr.filter(Boolean); return new Set(v).size !== v.length; };
+  if (dup(pred.M) || dup(pred.F)) { c.toast('Un même biathlète apparaît deux fois.', 'error'); f.dataset.dirty = '1'; return; }
+  if (pred.M.some(x => !x) || pred.F.some(x => !x)) { c.toast('Choisissez les 3 hommes et les 3 femmes.', 'error'); f.dataset.dirty = '1'; return; }
+  return Promise.resolve(c.run(() => c.store.savePrediction('globes', pred), 'Pronostic des globes enregistré.', btn)).then(() => window.scrollTo(0, 0));
 }
 
 export default {
@@ -133,7 +152,7 @@ export default {
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
         ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table>
-      <h3>Globes de cristal (pronostic de la trêve)</h3><table class="table"><tbody>
+      <h3>Globes de cristal (pronostic fait en rejoignant la ligue, définitif)</h3><table class="table"><tbody>
         ${[['Place exacte au général final', R.globeExact], ['Dans le top 3 mais mal placé', R.globePresence], ['Top 3 parfait (par classement)', R.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table>
       <p class="muted small">Championnats du monde : gains multipliés par ${esc(c.L.settings.championshipPredCoef)}.</p>
@@ -157,14 +176,7 @@ export default {
     },
   },
   submits: {
-    globes: (f, fd, btn, c) => {
-      const pick = g => [0, 1, 2].map(i => fd.get(`${g}${i}`) || '');
-      const pred = { M: pick('M'), F: pick('F') };
-      const dup = arr => { const v = arr.filter(Boolean); return new Set(v).size !== v.length; };
-      if (dup(pred.M) || dup(pred.F)) { c.toast('Un même biathlète apparaît deux fois.', 'error'); f.dataset.dirty = '1'; return; }
-      if (![...pred.M, ...pred.F].some(Boolean)) { c.toast('Choisissez au moins un biathlète.', 'error'); f.dataset.dirty = '1'; return; }
-      c.run(() => c.store.savePrediction('globes', pred), 'Pronostic des globes enregistré.', btn);
-    },
+    globes: submitGlobes,
     pred: (f, fd, btn, c) => {
       const raceId = fd.get('raceId');
       const g = k => fd.get(k) || '';

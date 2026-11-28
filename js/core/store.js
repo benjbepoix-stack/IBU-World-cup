@@ -229,21 +229,15 @@ async function mirrorRaces() {
   try { await backend.db.update(updates); } catch (e) { reportError('mirror', e); } finally { mirroring = false; }
 }
 
-/* ------------------------------------------------- Pronostic des globes (trêve de Noël) */
+/* ------------------------------------------------- Pronostic des globes de cristal */
+// Fait en rejoignant la ligue, définitif pour la saison. Possible jusqu'au départ de la dernière course.
 
 export const GLOBES_ID = 'globes';
 const raceBoost = (stage, settings) => isChampionship(stage) ? { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 } : null;
-// Ouverture : après la dernière course de l'année civile ; verrouillage : départ de la première course
-// de l'année suivante (fin de la trêve).
 export function globesWindow(raceArr) {
   const starts = raceArr.map(r => r?.start).filter(Boolean).sort((a, b) => a - b);
   if (!starts.length) return null;
-  const year = new Date(starts[0]).getFullYear();
-  const newYear = Date.UTC(year + 1, 0, 1);
-  const last = starts.filter(s => s < newYear).pop();
-  const lock = starts.find(s => s >= newYear);
-  if (!last || !lock) return null;
-  return { opens: last + 3 * 3600e3, lock };
+  return { opens: 0, lock: starts[starts.length - 1] };
 }
 
 /* ------------------------------------------------- Sélection préparée hors mercato */
@@ -476,8 +470,8 @@ export async function savePrediction(raceId, pred) {
   if (raceId === GLOBES_ID) {
     const g = league().globes;
     if (!g) throw new Error('Le calendrier ne permet pas encore ce pronostic.');
-    if (now() < g.opens) throw new Error('Ce pronostic ouvre à la trêve, après la dernière course de l\'année.');
     if (now() >= g.lock) throw new Error('Les pronostics des globes sont verrouillés.');
+    if (g.preds[state.user.uid]) throw new Error('Votre pronostic des globes est définitif pour la saison.');
     await db().set(dsPath(`predictions/${raceId}/${state.user.uid}`), { ...pred, updatedAt: now() });
     return;
   }
