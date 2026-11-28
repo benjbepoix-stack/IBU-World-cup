@@ -12,7 +12,8 @@ function filtered(L) {
     (!F.gender || a.gender === F.gender) &&
     (!F.nation || a.nation === F.nation) &&
     (!F.maxPrice || Number(a.price) <= Number(F.maxPrice)) &&
-    (!F.onlyAvailable || a.active !== false));
+    (!F.onlyAvailable || a.active !== false) &&
+    (a.active !== false || L.me?.roster.some(x => x.id === a.id)));
   const s = L.stats;
   const sorters = {
     'price-desc': (a, b) => b.price - a.price,
@@ -74,7 +75,8 @@ export default {
     <section class="page-head"><div><p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1></div></section>
     <div class="mercato-bar card">
       <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Mercato ouvert' : 'Mercato fermé'}</b>
-        <span class="muted small">${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, L.now)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}</span></div>
+        <span class="muted small">${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, L.now)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}</span>
+        ${L.mercato.open && L.transfers.limit ? `<span class="transfers-left ${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.unlimited ? 'Transferts illimités pendant cette ouverture' : `${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} restant${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}`}</span>` : ''}</div>
       ${me ? `<div class="mini-stats"><span>Budget <b>${fmtM(me.budget)}</b></span><span>Hommes <b>${me.men}/${L.settings.maxMen}</b></span><span>Femmes <b>${me.women}/${L.settings.maxWomen}</b></span></div>` : ''}
     </div>
     ${selectionCard(L)}

@@ -1,6 +1,26 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge } from '../ui.js';
+import { stageTitle, countdownEl, icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
+
+// Stage winner : un homme et une femme de son équipe dont les points sont multipliés sur l'étape
+export function stageWinnerCard(L) {
+  const { current, next } = L.stageWinner || {};
+  const k = L.scoring.stageWinnerCoef;
+  const name = id => id ? esc(L.athletes[id]?.name || id) : '—';
+  const cur = current ? `<div class="sw-cur"><span class="muted small">${esc(stageTitle(current.stage))} (en cours)</span><b>${current.pick ? `${name(current.pick.M)} · ${name(current.pick.F)}` : 'Pas de stage winner choisi'}</b></div>` : '';
+  let form = '';
+  if (next) {
+    const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${next.pick?.[g] === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
+    form = `<form data-submit="stage-winner" class="stack"><input type="hidden" name="stageId" value="${esc(next.stage.id)}">
+      <p class="muted small">Prochaine étape : <b>${esc(stageTitle(next.stage))}</b>, verrouillage au premier départ (${countdownEl(next.stage.first, L.now)}).</p>
+      <div class="form-grid"><label>Stage winner homme<select name="M"><option value="">—</option>${opts('M')}</select></label>
+      <label>Stage winner femme<select name="F"><option value="">—</option>${opts('F')}</select></label></div>
+      <button class="btn primary" type="submit">${next.pick ? 'Modifier' : 'Valider mes stage winners'}</button></form>`;
+  }
+  if (!cur && !form) return '';
+  return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2><span class="badge">Points ×${esc(k)}</span></div>
+    <p class="muted small">Avant chaque étape, choisissez un homme et une femme de votre équipe : leurs points Fantasy sont multipliés par ${esc(k)} sur toutes les courses de l'étape.</p>${cur}${form}</div>`;
+}
 
 export default {
   render({ L }) {
@@ -33,6 +53,7 @@ export default {
       ${stat('Budget disponible', fmtM(me.budget), `Initial ${fmtM(L.settings.initialBudget)}`, 'blue')}
       ${stat('Meilleur atout', best && L.athletes[best[0]] ? esc(L.athletes[best[0]].name) : '—', best ? `${fmtPts(best[1])} pts rapportés` : 'Aucun point pour l\'instant')}
     </div>
+    ${stageWinnerCard(L)}
     ${!L.mercato.open ? `<p class="hint">${icon('lock', 15)} Mercato fermé : votre effectif est figé jusqu'à la prochaine ouverture.</p>` : ''}
     <div class="grid-2">
       <div class="card"><div class="card-head"><h2>Hommes <span class="muted">${me.men}/${L.settings.maxMen}</span></h2></div><div class="roster">${slot('M', L.settings.maxMen)}</div></div>
@@ -49,4 +70,7 @@ export default {
     </div>`;
   },
   actions: tradeActions(),
+  submits: {
+    'stage-winner': (f, fd, btn, c) => c.run(() => c.store.saveStageWinner(fd.get('stageId'), { M: fd.get('M') || '', F: fd.get('F') || '' }), 'Stage winners enregistrés.', btn),
+  },
 };

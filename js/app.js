@@ -215,6 +215,8 @@ function updateShell(r) {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
+  const pend = !!store.league().pendingPred;
+  document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
   document.title = `${r.label} · Fantasy Biathlon`;
 }
 

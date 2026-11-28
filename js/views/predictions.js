@@ -1,4 +1,4 @@
-import { esc, fmtM, fmtDateTime, fmtDate } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
@@ -61,7 +61,7 @@ function summary(L, race, p) {
 // Pronostic des globes de cristal : top 3 final du classement général, fait en rejoignant la ligue
 // et définitif pour la saison.
 export function globesForm(L, uid) {
-  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
   const pick = gender => `<fieldset class="podium-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid three">
       ${[0, 1, 2].map(i => sel(`${gender}${i}`, athletesOf(gender), null, ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}</div></fieldset>`;
   return `<form data-submit="globes" class="pred-form">${pick('M')}${pick('F')}
@@ -73,9 +73,10 @@ function globesCard(L, uid) {
   const mine = g.preds[uid] || null;
   const nameOf = id => id ? athleteName(L, id) : '<span class="muted">—</span>';
   const recap = p => `<div class="pred-summary">${['M', 'F'].map(gd => `<div><span class="muted small">${gd === 'M' ? 'Hommes' : 'Femmes'}</span><b>${[0, 1, 2].map(i => nameOf(p?.[gd]?.[i])).join(' · ')}</b></div>`).join('')}</div>`;
-  const final = g.standings?.final;
+  const G = L.me?.globes || {};
+  const step = (lbl, ev) => ev ? `<p class="${ev.pts ? 'pos' : 'muted'}"><b>${lbl} : ${fmtPts(ev.pts)} pts</b></p>` : `<p class="muted small">${lbl} : en attente du classement.</p>`;
   let body;
-  if (mine) body = `${recap(mine)}${final ? `<p class="${L.me?.globes?.money ? 'pos' : 'muted'}"><b>Gain : ${fmtM(L.me?.globes?.money || 0, true)}</b></p>` : '<p class="muted small">Pronostic définitif. Résultat à la fin de la saison, d\'après le classement général final.</p>'}`;
+  if (mine) body = `${recap(mine)}${step('Mi-saison (après le Grand-Bornand)', G.mid)}${step('Fin de saison', G.final)}`;
   else if (!g.locked) body = `<p class="muted small">Pronostiquez le top 3 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
   else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
   return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Globes de cristal</h2>${mine ? `<span class="badge ok">${icon('lock', 13)} Définitif</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
@@ -85,7 +86,7 @@ function globesCard(L, uid) {
 export function globesOnboarding(L, uid) {
   return `<section class="page-head"><div><p class="eyebrow">Bienvenue dans la ligue</p><h1>Vos globes de cristal</h1></div></section>
     <div class="card globes-card"><p>Avant de commencer, pronostiquez le <b>top 3 final du classement général</b> de la Coupe du monde, chez les hommes et chez les femmes.</p>
-    <p class="muted small">Place exacte ${fmtM(L.rewards.globeExact, true)}, présent mais mal placé ${fmtM(L.rewards.globePresence, true)}, top 3 parfait ${fmtM(L.rewards.globePerfect, true)} de plus. Ce choix est <b>définitif pour toute la saison</b>.</p>
+    <p class="muted small">Votre pronostic est comparé deux fois au classement général : à la mi-saison (après le Grand-Bornand) et en fin de saison. À chaque fois : place exacte ${fmtPts(L.scoring.globeExact)} pts, présent mais mal placé ${fmtPts(L.scoring.globePresence)} pts, top 3 parfait ${fmtPts(L.scoring.globePerfect)} pts de plus. Ce choix est <b>définitif pour toute la saison</b>.</p>
     ${globesForm(L, uid)}</div>`;
 }
 
@@ -152,9 +153,10 @@ export default {
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
         ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table>
-      <h3>Globes de cristal (pronostic fait en rejoignant la ligue, définitif)</h3><table class="table"><tbody>
-        ${[['Place exacte au général final', R.globeExact], ['Dans le top 3 mais mal placé', R.globePresence], ['Top 3 parfait (par classement)', R.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
+      <h3>Globes de cristal (points Fantasy, à la mi-saison puis en fin de saison)</h3><table class="table"><tbody>
+        ${[['Place exacte au général', c.L.scoring.globeExact], ['Dans le top 3 mais mal placé', c.L.scoring.globePresence], ['Top 3 parfait (par classement)', c.L.scoring.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtPts(v)} pts</b></td></tr>`).join('')}
       </tbody></table>
+      <h3>Stage winners</h3><p class="muted small">Avant chaque étape, un homme et une femme de votre équipe : leurs points Fantasy sont multipliés par ${esc(c.L.scoring.stageWinnerCoef)} sur toute l'étape (onglet Équipe).</p>
       <p class="muted small">Championnats du monde : gains multipliés par ${esc(c.L.settings.championshipPredCoef)}.</p>
       <p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations.</p>`);
     },

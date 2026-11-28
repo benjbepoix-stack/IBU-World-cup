@@ -796,3 +796,20 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .home-hero .tl-dot { background: rgba(255, 255, 255, .85); box-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
 .home-hero .hh-count { background: rgba(10, 20, 32, .38); }
 .home-hero .glass-pill { background: rgba(10, 20, 32, .34); }
+.link-row { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.link-row .see-team { font-size: 12px; color: var(--accent, #0a6cdb); }
+.link-row:active { opacity: .6; }
+.transfers-left{display:inline-block;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--accent,#0a6cdb)}.transfers-left.none{color:#c4352b}
+/* Rappel de pronostic */
+.tabbar [data-nav].has-dot { position: relative; }
+.tabbar [data-nav].has-dot::after { content: ''; position: absolute; top: 6px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); }
+.feature-banner.warn { background: linear-gradient(135deg, #fff4e5, #ffe9cc); border-color: rgba(231, 138, 0, .35); }
+.feature-banner.warn .fb-ico { color: #e78a00; background: rgba(231, 138, 0, .14); }
+.sw-cur { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-3, #f2f2f5); margin: 8px 0 12px; }
+.tm-row { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.tm-row .grow { min-width: 0; overflow-wrap: anywhere; }
+.tm-row > b { white-space: nowrap; }
+/* Onglets du classement : défilement horizontal plutôt que débordement de la page */
+.seg.tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.seg.tabs::-webkit-scrollbar { display: none; }
+.seg.tabs button { flex: 0 0 auto; }

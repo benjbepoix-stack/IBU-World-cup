@@ -10,7 +10,7 @@ export const BEST_SKI_PREDICTION = false;
 export const PODIUM_ONLY = true;
 
 // Gage du dernier au classement général en fin de saison : chaque joueur propose un gage en
-// rejoignant la ligue, l'administrateur arrête le choix final à la mi-saison.
+// rejoignant la ligue, l'administrateur arrête le choix final après l'étape du Grand-Bornand.
 export const GAGE_OPTIONS = {
   apero: 'Payer l\'apéro',
   photo: 'Photo de profil choisie par le vainqueur pendant un mois',
@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS = {
   maxWomen: 5,
   mercatoMode: 'auto',          // auto | open | closed | periods
   mercatoBufferHours: 12,       // en mode auto : fermeture prolongée après la dernière course d'une étape
+  maxTransfers: 3,              // transferts (ventes) par période de mercato, 0 = illimité ; libres pendant une ouverture exceptionnelle
   generalPredictionWeight: 10,  // classement général = points Fantasy + gains pronostics (M) × ce coefficient
   priceAutoEnabled: true,
   priceAutoFactor: 0.1,         // variation relative par tranche de 100 points d'écart à la moyenne
@@ -58,7 +59,7 @@ export const DEFAULT_SETTINGS = {
   priceMax: 30,
   championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
   championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés
-  gageFinal: '',                // gage du dernier, arrêté par l'administrateur à la mi-saison
+  gageFinal: '',                // gage du dernier, arrêté par l'administrateur après le Grand-Bornand
 };
 
 export const DEFAULT_SCORING = {
@@ -81,6 +82,10 @@ export const DEFAULT_SCORING = {
   relayBonusClean: 6,    // relais sans tour de pénalité
   relayPenaltyLoop: -3,  // par tour de pénalité de l'équipe
   relayPenaltySpare: -1, // par balle de pioche de l'équipe
+  globeExact: 150,       // Globes de cristal (mi-saison et fin de saison) : place exacte au général
+  globePresence: 50,     // dans le top 3 mais mal placé
+  globePerfect: 150,     // top 3 parfait (par classement)
+  stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
 };
 
@@ -96,9 +101,6 @@ export const DEFAULT_REWARDS = {
   bestShooter: 1.5,
   winnerMisses: 1,
   frenchTop10: 1,
-  globeExact: 3,        // Pronostic des globes (classement général final) : place exacte
-  globePresence: 1,     // dans le top 3 final mais mal placé
-  globePerfect: 5,      // top 3 parfait (par classement)
 };
 
 export const SCORING_LABELS = {
@@ -108,6 +110,8 @@ export const SCORING_LABELS = {
   bonusSkiAndShoot: 'Exceptionnel : meilleur skieur + tireur', bonusPursuitGain: 'Exceptionnel : remontée en poursuite',
   pursuitGainThreshold: 'Places gagnées requises (poursuite)', penaltyDNF: 'Abandon / disqualification', penaltyDNS: 'Non partant',
   relayBonusClean: 'Relais : 0 tour de pénalité', relayPenaltyLoop: 'Relais : par tour de pénalité', relayPenaltySpare: 'Relais : par balle de pioche',
+  globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 3 mais mal placé (pts)', globePerfect: 'Globes : top 3 parfait (pts)',
+  stageWinnerCoef: 'Stage winner : coefficient des points',
 };
 
 export const REWARD_LABELS = {
@@ -115,7 +119,6 @@ export const REWARD_LABELS = {
   perfectPodium: 'Bonus podium parfait', top5Exact: 'Top 5 : place exacte', top5Presence: 'Top 5 : présent mais mal placé',
   bestSki: 'Meilleur temps de ski', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
   frenchTop10: 'Nombre de Français dans le top 10',
-  globeExact: 'Globes : place exacte au général final', globePresence: 'Globes : dans le top 3 mais mal placé', globePerfect: 'Globes : top 3 parfait',
 };
 
 export const NATIONS = {
