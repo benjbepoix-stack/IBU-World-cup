@@ -139,7 +139,7 @@ function tabResultats(L) {
       <td><select data-i="${i}" data-f="status">${statusOpts(r.status)}</select></td>
       <td><button type="button" class="icon-btn" data-action="row-del" data-i="${i}">${icon('trash', 16)}</button></td></tr>`).join('');
   const a = analyze(race, { rows: draft.rows, bestSkiId: draft.bestSkiId, bestShooterId: draft.bestShooterId }, L.athletes);
-  const score = L.scores[race.id];
+  const score = L.scores[race.id] && !L.scores[race.id].auto ? L.scores[race.id] : null;
   return `<div class="card">
     <div class="card-head"><h2>Saisie des résultats</h2></div>
     <label>Course<select id="res-race">${races.map(r => `<option value="${esc(r.id)}" ${r.id === race.id ? 'selected' : ''}>${esc(fmtDate(r.start, { day: '2-digit', month: '2-digit' }))} · ${esc(raceTitle(r))} · ${esc(r.stage?.location || r.stage?.name || '')} ${r.validated ? '✓' : r.hasResult ? '•' : ''}</option>`).join('')}</select></label>
@@ -167,11 +167,11 @@ function tabResultats(L) {
     </form>
   </div>
   <div class="card"><div class="card-head"><h2>Validation et distribution</h2></div>
-    <p>La validation calcule automatiquement les points Fantasy de chaque biathlète, les points de chaque participant (selon son effectif au départ de la course) et les gains de pronostics, puis les ajoute aux classements et budgets.</p>
-    <label class="check"><input type="checkbox" id="adjust-prices" ${L.settings.priceAutoEnabled && !score?.priceAdjusted ? 'checked' : ''} ${score?.priceAdjusted ? 'disabled' : ''}> Ajuster automatiquement les valeurs marchandes ${score?.priceAdjusted ? '(déjà fait pour cette course)' : ''}</label>
+    <p>Les points Fantasy et les gains de pronostics sont <b>calculés automatiquement</b> dès qu'un résultat est disponible (import IBU ou saisie), sans action de votre part. La validation est facultative : elle <b>fige</b> le calcul de cette course avec les barèmes actuels.</p>
+    <label class="check"><input type="checkbox" id="adjust-prices" ${L.settings.priceAutoEnabled && !score?.priceAdjusted && !L.feed ? 'checked' : ''} ${score?.priceAdjusted ? 'disabled' : ''}> Ajuster automatiquement les valeurs marchandes ${score?.priceAdjusted ? '(déjà fait pour cette course)' : ''}</label>
     <div class="row wrap gap-s mt">
-      <button class="btn primary" data-action="validate" ${L.results[race.id] ? '' : 'disabled'}>${icon('check', 16)} ${score ? 'Recalculer et redistribuer' : 'Valider et distribuer les points'}</button>
-      ${score ? '<button class="btn ghost" data-action="unvalidate">Annuler la distribution</button>' : ''}
+      <button class="btn primary" data-action="validate" ${L.results[race.id] ? '' : 'disabled'}>${icon('check', 16)} ${score ? 'Recalculer et figer à nouveau' : 'Figer les points de cette course'}</button>
+      ${score ? '<button class="btn ghost" data-action="unvalidate">Revenir au calcul automatique</button>' : ''}
       <button class="btn ghost" data-action="recompute-all">Recalculer toutes les courses validées</button>
     </div>
     ${score ? `<details class="mt"><summary>Aperçu de la distribution</summary><div class="table-wrap"><table class="table"><thead><tr><th>Participant</th><th class="num">Pts Fantasy</th><th class="num">Gain pronostic</th></tr></thead><tbody>
@@ -252,7 +252,14 @@ function tabActus(L) {
 }
 
 function tabDonnees(L, state) {
-  return `<div class="card"><div class="card-head"><h2>Sauvegarde</h2></div>
+  const f = state.ibu;
+  const feed = `<div class="card"><div class="card-head"><h2>${icon('refresh')} Synchronisation automatique IBU</h2></div>
+    ${f ? `<p><span class="badge ok">${icon('check', 12)} Active</span> Dernière mise à jour des données : <b>${esc(fmtDateTime(Date.parse(f.meta.generatedAt)))}</b></p>
+      <p class="muted small">${Object.keys(f.athletes || {}).length} biathlètes engagés · ${Object.keys(f.races || {}).length} courses · ${Object.keys(f.results || {}).length} résultats. Source : ${esc(f.meta.source)}.</p>`
+      : `<p><span class="badge warn">Aucune donnée reçue</span> ${esc(state.ibuError || '')}</p><p class="muted small">Le robot de synchronisation (GitHub Actions) n'a pas encore produit le fichier <code>data/ibu/season.json</code>. Voir le README, section « Synchronisation IBU ».</p>`}
+    <p class="muted small">Le robot interroge le site de l'IBU toutes les 15 minutes. Biathlètes, calendrier et résultats s'ajoutent seuls ; vos saisies manuelles (onglets Biathlètes, Calendrier, Résultats) restent prioritaires pour corriger une donnée. Ces données ne concernent que l'espace officiel.</p>
+  </div>`;
+  return feed + `<div class="card"><div class="card-head"><h2>Sauvegarde</h2></div>
     <p>Exportez l'intégralité de l'espace <b>${esc(DATASETS[state.ds])}</b> (biathlètes, calendrier, résultats, équipes, pronostics, barèmes) au format JSON.</p>
     <button class="btn" data-action="export">${icon('download', 16)} Exporter en JSON</button></div>
   <div class="card"><div class="card-head"><h2>Restauration / import</h2></div>

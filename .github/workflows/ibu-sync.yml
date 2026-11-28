@@ -3,8 +3,10 @@ name: Synchronisation IBU
 # Récupère automatiquement les biathlètes, le calendrier et les résultats de la Coupe du monde
 # sur biathlonresults.com, puis met à jour data/ibu/season.json (lu par l'application).
 on:
-  schedule:
-    - cron: '*/15 * * * *'   # toutes les 15 minutes (GitHub peut décaler de quelques minutes)
+  # Planification désactivée tant que l'accès aux données IBU n'est pas autorisé (l'API répond 401).
+  # Pour l'activer : décommenter les deux lignes ci-dessous.
+  # schedule:
+  #   - cron: '*/15 * * * *'
   workflow_dispatch: {}       # lancement manuel : onglet Actions › Synchronisation IBU › Run workflow
   push:
     branches-ignore: [main]   # test sans écriture sur les autres branches

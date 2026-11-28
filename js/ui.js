@@ -63,6 +63,7 @@ export function countdownEl(target, now) {
 
 export function raceStatus(r, now) {
   if (r.status === 'cancelled') return '<span class="badge muted-b">Annulée</span>';
+  if (r.validated && r.provisional) return '<span class="badge warn">Provisoire · points calculés</span>';
   if (r.validated) return '<span class="badge ok">Points distribués</span>';
   if (r.hasResult) return '<span class="badge warn">Résultats provisoires</span>';
   if (r.start && r.start <= now) return '<span class="badge live">En cours / à saisir</span>';

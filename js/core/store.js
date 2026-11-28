@@ -22,7 +22,7 @@ export const state = {
   adminsLoaded: false, admins: {}, isAdmin: false,
   memberLoaded: false, member: null, memberError: null,
   config: {}, members: {}, ds: null, data: {}, predictions: {}, inviteCode: null,
-  dataLoaded: false, errors: [],
+  dataLoaded: false, errors: [], ibu: null, ibuError: null,
 };
 
 export let backend = null;
@@ -69,6 +69,8 @@ export async function boot() {
     if (user) startUser();
     emit();
   });
+  loadFeed();
+  setInterval(loadFeed, 5 * 60e3);
   // Re-vérifie régulièrement le verrouillage des pronostics.
   setInterval(() => { if (state.dataLoaded) { syncPredictionSubs(); emit(); } }, 30000);
 }
@@ -115,7 +117,7 @@ function subscribeDataset(ds) {
   if (state.isAdmin) {
     sub('ds:all', `datasets/${ds}`, v => {
       const d = v || {};
-      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; emit();
+      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; emit(); mirrorRaces();
     });
     return;
   }
@@ -152,11 +154,83 @@ function syncPredictionSubs() {
   }
 }
 
+/* ------------------------------------------------- Flux automatique IBU */
+
+// Fichier produit par le robot GitHub Actions (scripts/ibu-sync.mjs). On essaie d'abord la copie
+// la plus fraîche sur raw.githubusercontent.com, puis la copie publiée avec le site.
+function feedUrls() {
+  const urls = [];
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  const repo = location.pathname.split('/').filter(Boolean)[0];
+  if (m && repo) urls.push(`https://raw.githubusercontent.com/${m[1]}/${repo}/main/data/ibu/season.json`);
+  urls.push(new URL('data/ibu/season.json', document.baseURI).href);
+  return urls;
+}
+
+async function loadFeed() {
+  let best = null, lastErr = null;
+  for (const url of feedUrls()) {
+    try {
+      const res = await fetch(`${url}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const doc = await res.json();
+      if (doc?.meta?.kind !== 'official') throw new Error('fichier inattendu');
+      if (!best || String(doc.meta.generatedAt) > String(best.meta.generatedAt)) best = doc;
+    } catch (e) { lastErr = e; }
+  }
+  if (best) {
+    const changed = best.meta.generatedAt !== state.ibu?.meta?.generatedAt;
+    state.ibu = best; state.ibuError = null;
+    if (changed) { emit(); mirrorRaces(); }
+  } else if (!state.ibu) { state.ibuError = lastErr?.message || 'indisponible'; emit(); }
+}
+
+// Fusion : les données IBU servent de base, les saisies manuelles de l'administrateur (Firebase) priment.
+function mergeFeed(d) {
+  const f = state.ds === 'official' ? state.ibu : null;
+  if (!f) return d;
+  const merge = (base = {}, over = {}, preferBase = () => false) => {
+    const out = { ...base };
+    for (const [id, v] of Object.entries(over || {})) {
+      if (!v) continue;
+      out[id] = preferBase(v) && base[id] ? { ...v, ...base[id] } : { ...(base[id] || {}), ...v };
+      if (base[id]?.history || v.history) out[id].history = { ...(base[id]?.history || {}), ...(v.history || {}) };
+    }
+    return out;
+  };
+  return {
+    ...d,
+    athletes: merge(f.athletes, d.athletes),
+    stages: merge(f.stages, d.stages, v => v.source === 'ibu'),
+    races: merge(f.races, d.races, v => v.source === 'ibu'),
+    results: { ...(f.results || {}), ...(d.results || {}) },
+  };
+}
+
+// Recopie l'heure de départ des courses IBU dans Firebase (nécessaire au verrouillage des pronostics
+// par le serveur). Fait automatiquement par le navigateur d'un administrateur.
+let mirroring = false;
+async function mirrorRaces() {
+  if (!state.isAdmin || state.ds !== 'official' || !state.ibu || !state.dataLoaded || mirroring) return;
+  const db = state.data.races || {};
+  const updates = {};
+  for (const [id, r] of Object.entries(state.ibu.races || {})) {
+    const cur = db[id];
+    if (cur && cur.source !== 'ibu') continue; // modifiée à la main : on n'y touche pas
+    if (!cur || cur.start !== r.start || cur.stageId !== r.stageId || cur.format !== r.format || cur.gender !== r.gender || cur.status !== r.status) {
+      updates[`datasets/official/races/${id}`] = { stageId: r.stageId, format: r.format, gender: r.gender, start: r.start, status: r.status, source: 'ibu' };
+    }
+  }
+  if (!Object.keys(updates).length) return;
+  mirroring = true;
+  try { await backend.db.update(updates); } catch (e) { reportError('mirror', e); } finally { mirroring = false; }
+}
+
 /* ----------------------------------------------------------- Vue dérivée */
 
 export function league() {
   if (cache && cacheVersion === version) return cache;
-  const d = state.data || {};
+  const d = mergeFeed(state.data || {});
   const t = now();
   const settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
   const scoring = mergeScoring(d.scoring);
@@ -167,10 +241,21 @@ export function league() {
   const stageList = entries(stages).map(([id, s]) => ({ id, ...s }));
   const races = d.races || {};
   const results = d.results || {};
-  const scores = d.scores || {};
+  const teams = d.teams || {};
+  const participantIds = [...entries(state.members).filter(([, m]) => !m.disabled).map(([uid]) => uid), ...Object.keys(d.bots || {})];
+  // Points calculés automatiquement dès qu'un résultat est disponible (une validation manuelle les fige).
+  const scores = { ...(d.scores || {}) };
+  const scoringIn = mergeScoring(d.scoring), rewardsIn = mergeRewards(d.rewards);
+  for (const [id, r] of entries(races)) {
+    if (scores[id] || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
+    try {
+      scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t }), auto: true };
+    } catch (e) { console.warn('Calcul impossible pour', id, e); }
+  }
   const raceList = entries(races).map(([id, r]) => ({
     id, ...r, stage: stages[r.stageId] || null,
-    hasResult: !!values(results[id]?.rows).length, validated: !!scores[id],
+    hasResult: !!values(results[id]?.rows).length, validated: !!scores[id], autoScored: !!scores[id]?.auto,
+    provisional: results[id]?.source === 'ibu' && results[id]?.official === false, resultSource: results[id]?.source || null,
     locked: !!(r.start && r.start <= t),
   })).sort((a, b) => (a.start || 0) - (b.start || 0));
   // dates des étapes
@@ -184,7 +269,6 @@ export function league() {
   const participants = [];
   entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', isBot: false, isAdmin: !!state.admins[uid] }); });
   entries(d.bots).forEach(([uid, b]) => participants.push({ uid, name: b.name, isBot: true }));
-  const teams = d.teams || {};
 
   for (const p of participants) {
     const team = teams[p.uid];
@@ -253,7 +337,7 @@ export function league() {
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, nextRace: upcoming[0] || null, mercato, participants, me,
+    validatedRaces, upcoming, feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -340,9 +424,13 @@ export const admin = {
     const prev = id ? L.athletes[id] : null;
     const key = id || db().newKey(dsPath('athletes'));
     const updates = {};
-    const fields = { name: a.name, gender: a.gender, nation: a.nation, price: Number(a.price), photoUrl: a.photoUrl || '', active: a.active !== false };
+    const fields = { name: a.name, gender: a.gender, nation: a.nation, photoUrl: a.photoUrl || '', active: a.active !== false };
     Object.entries(fields).forEach(([k, v]) => { updates[dsPath(`athletes/${key}/${k}`)] = v; });
-    if (!prev || Number(prev.price) !== Number(a.price)) updates[dsPath(`athletes/${key}/history/${now()}`)] = Number(a.price);
+    // Le prix n'est écrit que s'il change : sinon la valeur calculée automatiquement (IBU) continue d'évoluer.
+    if (!prev || Number(prev.price) !== Number(a.price)) {
+      updates[dsPath(`athletes/${key}/price`)] = Number(a.price);
+      updates[dsPath(`athletes/${key}/history/${now()}`)] = Number(a.price);
+    }
     await db().update(updates);
     return key;
   },
@@ -381,7 +469,7 @@ export const admin = {
     if (!values(result?.rows).length) throw new Error('Aucun résultat saisi pour cette course.');
     const preds = state.predictions[raceId] || {};
     const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now() });
-    const prevAdjusted = L.scores[raceId]?.priceAdjusted;
+    const prevAdjusted = (state.data.scores || {})[raceId]?.priceAdjusted;
     const updates = {};
     if (adjustPrices && !prevAdjusted) {
       const pts = Object.entries(sc.athletes);
@@ -403,7 +491,8 @@ export const admin = {
   async recomputeAll() {
     const L = league();
     let n = 0;
-    for (const r of L.raceList) if (values(L.results[r.id]?.rows).length && L.scores[r.id]) { await admin.validateRace(r.id); n++; }
+    const stored = state.data.scores || {};
+    for (const r of L.raceList) if (values(L.results[r.id]?.rows).length && stored[r.id]) { await admin.validateRace(r.id); n++; }
     return n;
   },
   savePeriod: (id, p) => db().set(dsPath(`mercatoPeriods/${id || db().newKey(dsPath('mercatoPeriods'))}`), p),
