@@ -7,6 +7,15 @@ const TABS = [
   ['general', 'Général'], ['fantasy', 'Fantasy'], ['pred', 'Pronostics'], ['budget', 'Budgets'],
 ];
 
+const KEY = { general: 'general', fantasy: 'fantasy', pred: 'predMoney', budget: 'budget' };
+const LISTS = { general: 'byGeneral', fantasy: 'byFantasy', pred: 'byPred', budget: 'byBudget' };
+const list3 = (L, t) => L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' || t === 'budget' ? fmtM(p[KEY[t]], t === 'pred') : fmtPts(p[KEY[t]]) + ' pts' }));
+function podium(top) {
+  if (top.length < 2) return '';
+  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
+  return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
+}
+
 export default {
   render({ L }) {
     const meId = L.me?.uid;
@@ -38,6 +47,7 @@ export default {
     return `
     <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
     <div class="seg tabs">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
+    ${podium(list3(L, tab))}
     <div class="card">${body}</div>
     <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
     <div class="grid-2">

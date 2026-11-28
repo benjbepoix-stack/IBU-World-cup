@@ -139,7 +139,7 @@ function tabResultats(L) {
       <td><select data-i="${i}" data-f="status">${statusOpts(r.status)}</select></td>
       <td><button type="button" class="icon-btn" data-action="row-del" data-i="${i}">${icon('trash', 16)}</button></td></tr>`).join('');
   const a = analyze(race, { rows: draft.rows, bestSkiId: draft.bestSkiId, bestShooterId: draft.bestShooterId }, L.athletes);
-  const score = L.scores[race.id];
+  const score = L.scores[race.id] && !L.scores[race.id].auto ? L.scores[race.id] : null;
   return `<div class="card">
     <div class="card-head"><h2>Saisie des résultats</h2></div>
     <label>Course<select id="res-race">${races.map(r => `<option value="${esc(r.id)}" ${r.id === race.id ? 'selected' : ''}>${esc(fmtDate(r.start, { day: '2-digit', month: '2-digit' }))} · ${esc(raceTitle(r))} · ${esc(r.stage?.location || r.stage?.name || '')} ${r.validated ? '✓' : r.hasResult ? '•' : ''}</option>`).join('')}</select></label>
@@ -167,11 +167,11 @@ function tabResultats(L) {
     </form>
   </div>
   <div class="card"><div class="card-head"><h2>Validation et distribution</h2></div>
-    <p>La validation calcule automatiquement les points Fantasy de chaque biathlète, les points de chaque participant (selon son effectif au départ de la course) et les gains de pronostics, puis les ajoute aux classements et budgets.</p>
-    <label class="check"><input type="checkbox" id="adjust-prices" ${L.settings.priceAutoEnabled && !score?.priceAdjusted ? 'checked' : ''} ${score?.priceAdjusted ? 'disabled' : ''}> Ajuster automatiquement les valeurs marchandes ${score?.priceAdjusted ? '(déjà fait pour cette course)' : ''}</label>
+    <p>Les points Fantasy et les gains de pronostics sont <b>calculés automatiquement</b> dès qu'un résultat est disponible (import IBU ou saisie), sans action de votre part. La validation est facultative : elle <b>fige</b> le calcul de cette course avec les barèmes actuels.</p>
+    <label class="check"><input type="checkbox" id="adjust-prices" ${L.settings.priceAutoEnabled && !score?.priceAdjusted && !L.feed ? 'checked' : ''} ${score?.priceAdjusted ? 'disabled' : ''}> Ajuster automatiquement les valeurs marchandes ${score?.priceAdjusted ? '(déjà fait pour cette course)' : ''}</label>
     <div class="row wrap gap-s mt">
-      <button class="btn primary" data-action="validate" ${L.results[race.id] ? '' : 'disabled'}>${icon('check', 16)} ${score ? 'Recalculer et redistribuer' : 'Valider et distribuer les points'}</button>
-      ${score ? '<button class="btn ghost" data-action="unvalidate">Annuler la distribution</button>' : ''}
+      <button class="btn primary" data-action="validate" ${L.results[race.id] ? '' : 'disabled'}>${icon('check', 16)} ${score ? 'Recalculer et figer à nouveau' : 'Figer les points de cette course'}</button>
+      ${score ? '<button class="btn ghost" data-action="unvalidate">Revenir au calcul automatique</button>' : ''}
       <button class="btn ghost" data-action="recompute-all">Recalculer toutes les courses validées</button>
     </div>
     ${score ? `<details class="mt"><summary>Aperçu de la distribution</summary><div class="table-wrap"><table class="table"><thead><tr><th>Participant</th><th class="num">Pts Fantasy</th><th class="num">Gain pronostic</th></tr></thead><tbody>
@@ -252,7 +252,14 @@ function tabActus(L) {
 }
 
 function tabDonnees(L, state) {
-  return `<div class="card"><div class="card-head"><h2>Sauvegarde</h2></div>
+  const f = state.ibu;
+  const feed = `<div class="card"><div class="card-head"><h2>${icon('refresh')} Synchronisation automatique IBU</h2></div>
+    ${f ? `<p><span class="badge ok">${icon('check', 12)} Active</span> Dernière mise à jour des données : <b>${esc(fmtDateTime(Date.parse(f.meta.generatedAt)))}</b></p>
+      <p class="muted small">${Object.keys(f.athletes || {}).length} biathlètes engagés · ${Object.keys(f.races || {}).length} courses · ${Object.keys(f.results || {}).length} résultats. Source : ${esc(f.meta.source)}.</p>`
+      : `<p><span class="badge warn">Aucune donnée reçue</span> ${esc(state.ibuError || '')}</p><p class="muted small">Le robot de synchronisation (GitHub Actions) n'a pas encore produit le fichier <code>data/ibu/season.json</code>. Voir le README, section « Synchronisation IBU ».</p>`}
+    <p class="muted small">Le robot interroge le site de l'IBU toutes les 15 minutes. Biathlètes, calendrier et résultats s'ajoutent seuls ; vos saisies manuelles (onglets Biathlètes, Calendrier, Résultats) restent prioritaires pour corriger une donnée. Ces données ne concernent que l'espace officiel.</p>
+  </div>`;
+  return feed + `<div class="card"><div class="card-head"><h2>Sauvegarde</h2></div>
     <p>Exportez l'intégralité de l'espace <b>${esc(DATASETS[state.ds])}</b> (biathlètes, calendrier, résultats, équipes, pronostics, barèmes) au format JSON.</p>
     <button class="btn" data-action="export">${icon('download', 16)} Exporter en JSON</button></div>
   <div class="card"><div class="card-head"><h2>Restauration / import</h2></div>
@@ -287,6 +294,28 @@ function parseFormat(s) {
   const found = Object.entries(FORMATS).find(([id, f]) => id.toLowerCase() === k || normName(f.label).replace(/[\s-]/g, '') === k.replace(/-/g, '') || f.short.toLowerCase() === k);
   return found?.[0] || null;
 }
+// Devine les colonnes d'une ligne copiée depuis une page de résultats :
+// rang, nom, code nation (3 lettres), tirs ("0 1 0 0" ou "0+1+0+0"), temps total ou retard ("+12.3"), statut.
+function smartRow(line) {
+  const cells = line.split(/\t+/).map(c => c.trim()).filter(Boolean);
+  const parts = cells.length > 2 ? cells : line.split(/\s{2,}/).map(c => c.trim()).filter(Boolean);
+  let rank = null, name = '', nation = '', time = '', misses = null, status = 'OK';
+  const words = [];
+  for (const c of parts) {
+    if (rank === null && /^=?\d{1,3}\.?$/.test(c) && !words.length) { rank = parseInt(c.replace(/\D/g, ''), 10); continue; }
+    if (/^(DNF|DNS|DSQ|LAP|LPD|DQ)$/i.test(c)) { status = { LPD: 'LAP', DQ: 'DSQ' }[c.toUpperCase()] || c.toUpperCase(); continue; }
+    if (!nation && /^[A-Z]{3}$/.test(c)) { nation = c; continue; }
+    if (/^\d(\s*[+ ]\s*\d){1,4}$/.test(c)) { misses = c.split(/[+\s]+/).reduce((a, b) => a + Number(b), 0); continue; }
+    if (/^\+?\d{1,2}:\d{2}(:\d{2})?([.,]\d)?$/.test(c) || /^\+\d{1,3}([.,]\d)?$/.test(c)) { if (!time) time = c; else if (c.startsWith('+') && rank !== 1) time = c; continue; }
+    if (/\p{L}{2,}/u.test(c) && !name) { name = c.replace(/\s+([A-Z]{3})$/, (m, code) => { if (!NATIONS[code]) return m; nation = nation || code; return ''; }).trim(); continue; }
+    if (/^\d+$/.test(c) && misses === null && Number(c) <= 20 && name) { misses = Number(c); continue; }
+  }
+  if (!name) return null;
+  if (rank === null && status === 'OK') status = 'DNF';
+  if (status !== 'OK') rank = null;
+  return { rank, name, nation, time, misses, status };
+}
+
 const parseGender = s => { const k = normName(s); return /^(h|m|hommes?|men)$/.test(k) ? 'M' : /^(f|w|femmes?|women|dames)$/.test(k) ? 'F' : /^(x|mixte|mixed)$/.test(k) ? 'X' : null; };
 
 /* ------------------------------------------------------------------ Vue */
@@ -528,12 +557,12 @@ export default {
       const relay = isRelay(race);
       c.openModal(`<h2>Coller un classement</h2>
         <p class="muted small">${relay ? 'Une ligne par équipe : <code>rang ; nation (code IOC) ; relayeurs séparés par des virgules ; temps ; tours de pénalité ; balles de pioche ; statut</code>'
-          : 'Une ligne par biathlète : <code>rang ; nom ; temps ; temps de ski ; fautes ; statut (OK/DNF/DNS/DSQ/LAP) ; position de départ</code>'}. Séparateur « ; » ou tabulation. Les noms sont reconnus même inversés (NOM Prénom).</p>
+          : '<b>Le plus simple :</b> sélectionnez le tableau de résultats sur biathlonresults.com, copiez-le et collez-le ici tel quel (rang, nom, nation, tirs et temps sont reconnus ; les biathlètes inconnus sont ajoutés automatiquement).<br>Format manuel possible : <code>rang ; nom ; temps ; temps de ski ; fautes ; statut (OK/DNF/DNS/DSQ/LAP) ; position de départ</code>'}. Séparateur « ; » ou tabulation. Les noms sont reconnus même inversés (NOM Prénom).</p>
         <form data-submit="paste" class="stack"><textarea name="txt" rows="12"></textarea>
         <label class="check"><input type="checkbox" name="replace" checked> Remplacer les lignes existantes</label>
         <button class="btn primary">Analyser et ajouter</button></form>`, {
         submits: {
-          paste: (f, fd, btn, cc) => {
+          paste: async (f, fd, btn, cc) => {
             const L = cc.L, out = [], errs = [];
             lines(fd.get('txt')).forEach((l, i) => {
               const p = splitLine(l);
@@ -543,6 +572,12 @@ export default {
                 if (!nat) return errs.push(`Ligne ${i + 1}`);
                 while (ids.length < legsOf(race)) ids.push('');
                 out.push({ rank: rank || '', nation: nat.toUpperCase(), athleteIds: ids.slice(0, legsOf(race)), time: time || '', penalties: pen || '', misses: sp || '', status: (st || (rank ? 'OK' : 'DNF')).toUpperCase() });
+              } else if (!l.includes(';')) {
+                // Copie directe d'une page de résultats (biathlonresults.com…) : colonnes devinées
+                const r = smartRow(l);
+                if (!r) return;
+                const id = findAthlete(L, r.name, race.gender);
+                out.push({ rank: r.rank ?? '', athleteId: id || '', _name: r.name, _nation: r.nation, nation: id ? L.athletes[id].nation : r.nation, time: r.time, skiTime: '', misses: r.misses ?? '', status: r.status, startPos: '' });
               } else {
                 const [rank, name, time, ski, misses, st, sp] = p;
                 const id = findAthlete(L, name, race.gender);
@@ -551,7 +586,19 @@ export default {
               }
             });
             if (!out.length) return cc.toast(errs[0] || 'Aucune ligne reconnue.', 'error');
-            draft.rows = fd.get('replace') ? out : [...draft.rows.filter(r => r.athleteId || r.nation), ...out];
+            // Biathlètes inconnus : créés automatiquement (valeur de départ 4 M, modifiable)
+            const unknown = out.filter(r => !relay && !r.athleteId && r._name);
+            if (unknown.length) {
+              btn.disabled = true;
+              for (const r of unknown) {
+                const id = await cc.run(() => cc.store.admin.saveAthlete(null, { name: r._name, gender: race.gender, nation: r._nation || '', price: 4, active: true, photoUrl: '' }));
+                if (id) r.athleteId = id; else errs.push(`« ${r._name} » non créé`);
+              }
+            }
+            out.forEach(r => { delete r._name; delete r._nation; });
+            if (unknown.length) cc.toast(`${unknown.length} nouveau(x) biathlète(s) ajouté(s) à la liste.`);
+            const kept = out.filter(r => r.athleteId || r.nation);
+            draft.rows = fd.get('replace') ? kept : [...draft.rows.filter(r => r.athleteId || r.nation), ...kept];
             cc.closeModal(); cc.rerender();
             cc.toast(`${out.length} ligne(s) ajoutée(s).${errs.length ? ` ${errs.length} non reconnue(s) : ${errs.slice(0, 2).join(', ')}` : ''}`, errs.length ? 'error' : 'ok');
           },

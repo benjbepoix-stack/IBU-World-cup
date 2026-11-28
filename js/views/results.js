@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, fmtSeconds, values } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 
 function listView(L) {
@@ -13,7 +13,8 @@ function listView(L) {
       const w = s?.winnerId || a?.winnerId;
       return `<a class="race-row" href="#/resultats/${esc(r.id)}">
         <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
-        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span></div>
+        <span class="race-thumb">${raceImg(r)}</span>
+        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span><span class="race-status-m">${raceStatus(r, L.now)}</span></div>
         <div class="right">${raceStatus(r, L.now)}</div></a>`;
     }).join('')}</div></div>`;
   const html = stages.map(s => card(`${esc(s.name || 'Étape')} ${s.location ? '· ' + esc(s.location) : ''}`, `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done)).join('')
@@ -40,7 +41,9 @@ function detailView(L, race) {
 
   const header = `<a class="back" href="#/resultats">${icon('back', 18)} Résultats</a>
     <section class="page-head"><div><p class="eyebrow">${formatTag(race)} ${genderTag(race.gender)} ${demoBadge(L)}</p><h1>${esc(raceTitle(race))}</h1><p class="muted">${raceWhere(race)} · ${esc(fmtDateTime(race.start))}</p></div></section>
-    ${score ? '' : `<p class="hint warn">${icon('info', 15)} Résultats provisoires : points Fantasy et gains non encore distribués${a.hasData ? ' (les points affichés sont une estimation).' : '.'}</p>`}
+    ${race.provisional ? `<p class="hint warn">${icon('info', 15)} Résultats non encore officialisés par l'IBU : les points se mettront à jour automatiquement en cas de changement.</p>` : ''}
+    ${result?.source === 'ibu' ? `<p class="hint">${icon('check', 15)} Résultats importés automatiquement depuis le site de l'IBU. Points Fantasy et gains calculés automatiquement.</p>` : ''}
+    ${result && result.source !== 'ibu' && result.source !== 'demo' && L.feed ? `<p class="hint">${icon('edit', 15)} Résultat saisi ou corrigé manuellement par l'administrateur.</p>` : ''}
     ${result?.source === 'demo' ? `<p class="hint">${icon('info', 15)} Résultat <b>fictif</b> (données de démonstration).</p>` : ''}`;
   if (!a.hasData) return header + empty('Pas encore de résultat', 'Les résultats de cette course n\'ont pas encore été saisis.');
 

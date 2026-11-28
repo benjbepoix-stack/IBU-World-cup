@@ -1,0 +1,41 @@
+name: Synchronisation IBU
+
+# Récupère automatiquement les biathlètes, le calendrier et les résultats de la Coupe du monde
+# sur biathlonresults.com, puis met à jour data/ibu/season.json (lu par l'application).
+on:
+  # Planification désactivée tant que l'accès aux données IBU n'est pas autorisé (l'API répond 401).
+  # Pour l'activer : décommenter les deux lignes ci-dessous.
+  # schedule:
+  #   - cron: '*/15 * * * *'
+  workflow_dispatch: {}       # lancement manuel : onglet Actions › Synchronisation IBU › Run workflow
+  push:
+    branches-ignore: [main]   # test sans écriture sur les autres branches
+    paths: ['scripts/ibu-sync.mjs', '.github/workflows/ibu-sync.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ibu-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Récupérer les données IBU
+        run: node scripts/ibu-sync.mjs ${{ github.ref != 'refs/heads/main' && '--dry-run' || '' }}
+      - name: Enregistrer les changements
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if git diff --quiet -- data/ibu; then echo "Aucun changement"; exit 0; fi
+          git config user.name "ibu-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ibu
+          git commit -m "Données IBU mises à jour"
+          git push

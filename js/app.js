@@ -3,6 +3,7 @@
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, demoBadge } from './ui.js';
+import { PHOTOS } from './config/photos.js';
 import home from './views/home.js';
 import team from './views/team.js';
 import mercato from './views/mercato.js';
@@ -50,10 +51,10 @@ export function toast(msg, type = 'ok') {
 }
 
 /* ------------------------------------------------------------ Modales */
-export function openModal(html, handlers = {}, { wide = false } = {}) {
+export function openModal(html, handlers = {}, { wide = false, sheet = false } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
-  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><button class="icon-btn modal-close" data-action="modal-close" aria-label="Fermer">${icon('close')}</button>${html}</div>`;
+  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''} ${sheet ? 'sheet' : ''}" role="dialog" aria-modal="true"><button class="icon-btn modal-close" data-action="modal-close" aria-label="Fermer">${icon('close')}</button>${html}</div>`;
   wrap.addEventListener('mousedown', e => { if (e.target === wrap) closeModal(); });
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
@@ -163,30 +164,44 @@ function errorScreen(text, withLogout) {
 function shell() {
   const s = store.state;
   const L = store.league();
-  const navItems = ROUTES.filter(r => !r.admin || s.isAdmin);
+  const tabs = [
+    ['accueil', 'Accueil', 'home'], ['equipe', 'Équipe', 'team'], ['mercato', 'Mercato', 'market'],
+    ['pronostics', 'Pronos', 'target'], ['classement', 'Classement', 'trophy'],
+  ];
   return `
-  <header class="topbar">
-    <a class="brand" href="#/accueil"><span class="logo-mark sm">${icon('target', 18)}</span><span><b>Fantasy Biathlon</b><small>Coupe du monde ${esc(L.settings.season)}</small></span></a>
+  <div class="page-band" aria-hidden="true"><div class="page-band-img" style="${heroStyle()}"></div></div>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/accueil"><span class="brand-name">Fantasy Biathlon</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
     <div class="top-actions">
-      ${demoBadge(L)}
       ${s.mode === 'local' ? '<span class="badge local" title="Données enregistrées uniquement dans ce navigateur">LOCAL</span>' : ''}
       <span class="offline-dot" id="offline" hidden title="Hors connexion">Hors ligne</span>
-      ${s.isAdmin ? `<a class="icon-btn" href="#/admin" title="Administration" data-nav="admin">${icon('admin')}</a>` : ''}
-      <button class="icon-btn" data-action="logout" title="Se déconnecter">${icon('logout')}</button>
+      ${s.isAdmin ? `<a class="icon-btn glass" href="#/admin" title="Administration" data-nav="admin">${icon('admin')}</a>` : ''}
     </div>
   </header>
-  ${L.isDemo ? `<div class="demo-strip">${icon('info', 16)}<span>Espace <b>démonstration</b> : biathlètes, calendrier et résultats fictifs, séparés des données officielles.</span></div>` : ''}
-  <nav class="sidenav">${navItems.map(r => `<a href="#/${r.id}" data-nav="${r.id}">${icon(r.icon)}<span>${esc(r.label)}</span></a>`).join('')}</nav>
+  ${L.isDemo ? `<div class="demo-strip">${icon('info', 15)}<span>Espace <b>démonstration</b> : données fictives, séparées des données officielles.</span></div>` : ''}
   <main id="main" class="main"></main>
   <button id="refresh-hint" class="refresh-hint" hidden data-action="force-render">${icon('refresh', 16)} Nouvelles données — actualiser</button>
-  <nav class="tabbar">${ROUTES.filter(r => !r.admin).map(r => `<a href="#/${r.id}" data-nav="${r.id}">${icon(r.icon, 22)}<span>${esc(r.short || r.label)}</span></a>`).join('')}</nav>`;
+  <nav class="tabbar" aria-label="Navigation principale">
+    ${tabs.map(([id, label, ic]) => `<a href="#/${id}" data-nav="${id}">${icon(ic, 22)}<span>${label}</span></a>`).join('')}
+    <button type="button" data-action="more" data-nav="plus">${icon('more', 22)}<span>Plus</span></button>
+  </nav>`;
+}
+
+function heroStyle() {
+  const bg = PHOTOS.hero ? `url('${PHOTOS.hero}'), ` : '';
+  return `background-image:${bg}url('assets/illustrations/hero.svg')`;
 }
 
 function updateShell(r) {
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id));
+  const more = ['calendrier', 'resultats', 'admin'].includes(r.id);
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
+  document.body.dataset.route = r.id;
   document.title = `${r.label} · Fantasy Biathlon`;
 }
+
+// En-tête transparent sur les visuels, opaque après défilement
+window.addEventListener('scroll', () => { document.getElementById('topbar')?.classList.toggle('scrolled', window.scrollY > 24); }, { passive: true });
 
 /* ------------------------------------------------------------ Connexion */
 
@@ -241,8 +256,19 @@ function pendingScreen() {
 }
 
 const globalActions = {
-  logout: async () => { if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
+  logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
+  more: () => {
+    const s = store.state;
+    const item = (href, ic, label, sub) => `<a class="more-item" href="${href}" data-action="more-go">${icon(ic, 22)}<span><b>${label}</b><small>${sub}</small></span>${icon('chevron', 18)}</a>`;
+    openModal(`<h2>Plus</h2><div class="more-list">
+      ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
+      ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
+      ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, biathlètes, résultats, barèmes') : ''}
+      <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>
+    </div>`, {}, { sheet: true });
+  },
+  'more-go': el => { closeModal(); location.hash = el.getAttribute('href'); },
   'force-render': () => { document.activeElement?.blur(); document.querySelectorAll('form[data-dirty]').forEach(f => delete f.dataset.dirty); render(); },
   'auth-tab': el => {
     document.querySelectorAll('[data-action="auth-tab"]').forEach(b => b.classList.toggle('active', b === el));

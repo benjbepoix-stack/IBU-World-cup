@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtHour } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceStatus, flag, empty, demoBadge } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceStatus, flag, empty, demoBadge, raceImg } from '../ui.js';
 
 const F = { gender: '', show: 'upcoming' };
 
@@ -15,8 +15,9 @@ export default {
       <div class="race-list">${list.map(r => `
         <a class="race-row ${r.status === 'cancelled' ? 'cancelled' : ''}" href="${r.hasResult ? `#/resultats/${r.id}` : `#/pronostics/${r.id}`}">
           <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
+          <span class="race-thumb">${raceImg(r)}</span>
           <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b>
-            <span class="muted small">${esc(fmtDate(r.start, { weekday: 'long' }))} · ${esc(fmtHour(r.start))}</span></div>
+            <span class="muted small">${esc(fmtDate(r.start, { weekday: 'long' }))} · ${esc(fmtHour(r.start))}</span><span class="race-status-m">${raceStatus(r, t)}</span></div>
           <div class="right">${raceStatus(r, t)}</div>
         </a>`).join('')}</div>
     </div>`;
