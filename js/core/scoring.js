@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -141,7 +141,7 @@ export function evaluatePrediction(race, a, pred, rewardsIn) {
     else add(`Top 5 : ${i + 1}e place`, a.top5.includes(id), R.top5Presence);
   });
   if (!a.relay) {
-    if (pred.bestSki) add('Meilleur temps de ski', pred.bestSki === a.bestSkiId, R.bestSki);
+    if (pred.bestSki && BEST_SKI_PREDICTION) add('Meilleur temps de ski', pred.bestSki === a.bestSkiId, R.bestSki);
     if (pred.bestShooter) add('Meilleur tireur', pred.bestShooter === a.bestShooterId, R.bestShooter);
     if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
       add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);

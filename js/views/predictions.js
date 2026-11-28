@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtDateTime, fmtDate } from '../core/utils.js';
-import { NATIONS } from '../core/defaults.js';
+import { NATIONS, BEST_SKI_PREDICTION } from '../core/defaults.js';
 import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
@@ -34,7 +34,7 @@ function formHtml(L, race, pred) {
       ${[0, 1, 2, 3, 4].map(i => sel(`top5_${i}`, o, p.top5?.[i], `${i + 1}<sup>e</sup>`)).join('')}
     </div></fieldset>
     ${relay ? '' : `<div class="form-grid">
-      ${sel('bestSki', o, p.bestSki, 'Meilleur temps de ski')}
+      ${BEST_SKI_PREDICTION ? sel('bestSki', o, p.bestSki, 'Meilleur temps de ski') : ''}
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
       <label>Français dans le top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
     </div>`}
@@ -53,7 +53,7 @@ function summary(L, race, p) {
     ${item(relay ? 'Nation victorieuse' : 'Vainqueur', pickName(L, race, p.winner))}
     ${item('Podium', [0, 1, 2].map(i => pickName(L, race, p.podium?.[i])).join(' · ') || '—')}
     ${item('Top 5', [0, 1, 2, 3, 4].map(i => pickName(L, race, p.top5?.[i])).join(' · ') || '—')}
-    ${relay ? '' : item('Meilleur skieur', pickName(L, race, p.bestSki)) + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
+    ${relay ? '' : (BEST_SKI_PREDICTION ? item('Meilleur skieur', pickName(L, race, p.bestSki)) : '') + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
     ${item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
   </div>`;
 }
@@ -109,7 +109,7 @@ export default {
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
-        ${[['Vainqueur exact', R.winner], ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence], ['Meilleur temps de ski', R.bestSki], ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
+        ${[['Vainqueur exact', R.winner], ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence], ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table><p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations.</p>`);
     },
     others: (el, c) => {
@@ -139,7 +139,7 @@ export default {
       if (dup(podium) || dup(top5)) { c.toast('Un même choix apparaît deux fois dans le podium ou le top 5.', 'error'); f.dataset.dirty = '1'; return; }
       const nOrNull = k => (fd.get(k) === '' || fd.get(k) === null ? null : Number(fd.get(k)));
       const pred = { winner: g('winner'), podium, top5, winnerMisses: nOrNull('winnerMisses') };
-      if (fd.has('bestSki')) Object.assign(pred, { bestSki: g('bestSki'), bestShooter: g('bestShooter'), frenchTop10: nOrNull('frenchTop10') });
+      if (fd.has('bestShooter')) Object.assign(pred, { ...(fd.has('bestSki') ? { bestSki: g('bestSki') } : {}), bestShooter: g('bestShooter'), frenchTop10: nOrNull('frenchTop10') });
       if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins le vainqueur, le podium ou le top 5.', 'error'); f.dataset.dirty = '1'; return; }
       c.run(() => c.store.savePrediction(raceId, pred), 'Pronostic enregistré.', btn);
     },

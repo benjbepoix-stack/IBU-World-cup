@@ -2,6 +2,10 @@
 
 export const SEASON = '2026-2027';
 
+// Pronostic « meilleur temps de ski » désactivé pour l'instant : la source automatique des
+// résultats (biathlon.live) ne publie pas les temps de ski. Passer à true pour le réactiver.
+export const BEST_SKI_PREDICTION = false;
+
 export const FORMATS = {
   sprint:          { label: 'Sprint',              short: 'SP',  relay: false },
   pursuit:         { label: 'Poursuite',           short: 'PU',  relay: false },

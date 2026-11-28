@@ -23,6 +23,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data/ibu/season.json');
 const SITE = 'https://biathlon.live';
 const SEASON = process.env.BL_SEASON || '2026-27';
+const PREV_SEASON = SEASON.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${+a - 1}-${String(+b - 1).padStart(2, '0')}`);
 const DRY = process.argv.includes('--dry-run');
 const FULL = process.argv.includes('--full'); // relit tout, sans cache
 const UA = 'fantasy-biathlon-sync/1.0 (ligue privée, usage non commercial; 1 requête/s)';
@@ -173,6 +174,20 @@ function parseRelay(html) {
   return teams;
 }
 
+// Classement général (Total Score) : # | Biathlète | Nation | Points
+function parseRanking(html) {
+  const out = [];
+  const tbody = (html.match(/<tbody[\s\S]*?<\/tbody>/) || [''])[0];
+  for (const tr of tbody.match(/<tr[\s\S]*?<\/tr>/g) || []) {
+    const td = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1]);
+    const rank = int(text(td[0]));
+    const name = cleanName((td[1]?.match(/<a[^>]*href="\/en\/athletes\/[^"]+"[^>]*>([^<]+)<\/a>/) || [])[1] || '');
+    if (!rank || !name) continue;
+    out.push({ rank, name, nation: text(td[2]) || (td[1].match(/alt="([A-Z]{3})"/) || [])[1] || '', points: int(text(td[3])) });
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ Synchronisation */
 
 async function main() {
@@ -262,14 +277,37 @@ async function main() {
   }
   log(`${Object.keys(results).length} course(s) avec résultats`);
 
-  for (const [id, a] of Object.entries(athletes)) if (!a.gender) delete athletes[id];
   log(`${Object.keys(athletes).length} biathlète(s)`);
 
-  // 3. Valeurs marchandes : même base pour tous en début de saison, puis évolution après chaque
-  //    course terminée (même formule que l'application).
+  // 3. Classement général de la saison précédente (lu une fois, puis conservé dans le fichier)
+  let prevRanking = cache?.prevRanking?.season === PREV_SEASON ? cache.prevRanking : null;
+  if (!prevRanking) {
+    prevRanking = { season: PREV_SEASON, ranks: {} };
+    for (const [g, path] of [['M', 'total-men'], ['F', 'total-women']]) {
+      const html = await page(`/en/rankings/${PREV_SEASON}/world-cup/${path}`);
+      const rows = html ? parseRanking(html) : [];
+      log(`classement général ${PREV_SEASON} ${g} : ${rows.length} biathlète(s)`);
+      for (const r of rows) prevRanking.ranks[athleteId(r.name)] = { rank: r.rank, gender: g, name: r.name, nation: r.nation };
+    }
+    if (!Object.keys(prevRanking.ranks).length) prevRanking = null; // réessayé au prochain passage
+  }
+  // Les 60 premiers de chaque classement de l'an dernier sont sur le marché même sans course cette saison
+  for (const [id, r] of Object.entries(prevRanking?.ranks || {})) {
+    if (r.rank <= 60 && !athletes[id]) athletes[id] = { name: r.name, nation: r.nation, gender: r.gender, active: true };
+    if (athletes[id] && !athletes[id].gender) athletes[id].gender = r.gender;
+  }
+  for (const [id, a] of Object.entries(athletes)) if (!a.gender) delete athletes[id];
+
+  // 4. Valeurs marchandes : base selon le classement général de l'an dernier (22 M pour le 1er,
+  //    -0,3 M par place, 4 M minimum ou pour les non classés), puis évolution après chaque course
+  //    terminée de la saison en cours (même formule que l'application).
   const settings = { ...DEFAULT_SETTINGS };
-  const base = Number(process.env.BL_BASE_PRICE) || 8;
-  for (const a of Object.values(athletes)) { a.price = base; a.basePrice = base; a.history = { [Date.UTC(2026, 10, 1)]: base }; }
+  for (const [id, a] of Object.entries(athletes)) {
+    const r = prevRanking?.ranks?.[id]?.rank;
+    a.price = Math.round((r ? Math.max(4, 22 - (r - 1) * 0.3) : 4) * 10) / 10;
+    a.basePrice = a.price;
+    a.history = { [Date.UTC(2026, 10, 1)]: a.price };
+  }
   const finished = Object.entries(races).filter(([id]) => results[id]).sort((a, b) => a[1].start - b[1].start);
   for (const [id, race] of finished) {
     const pts = Object.entries(athletePoints(race, analyze(race, results[id], athletes), DEFAULT_SCORING));
@@ -283,10 +321,10 @@ async function main() {
     }
   }
 
-  // 4. Écriture si changement
-  const payload = { athletes, stages, races, results };
+  // 5. Écriture si changement
+  const payload = { athletes, stages, races, results, prevRanking };
   const body = JSON.stringify(payload);
-  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results }) : null;
+  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking }) : null;
   log(`${requests} page(s) lue(s)`);
   if (prevBody === body) { log('aucun changement'); return; }
   const doc = { meta: { kind: 'official', provider: 'biathlon.live', source: 'Résultats officiels IBU, via biathlon.live', season: SEASON, generatedAt: new Date().toISOString() }, ...payload };
