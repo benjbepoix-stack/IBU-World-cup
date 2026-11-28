@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -123,7 +123,7 @@ export function evaluatePrediction(race, a, pred, rewardsIn) {
   const lines = [];
   const add = (label, ok, m) => lines.push({ l: label, ok, m: ok ? Number(m) || 0 : 0 });
   if (!pred) return { money: 0, lines, hits: 0 };
-  if (pred.winner) add('Vainqueur', pred.winner === a.winnerId, R.winner);
+  if (pred.winner && !PODIUM_ONLY) add('Vainqueur', pred.winner === a.winnerId, R.winner);
   const toArr = (v, n) => Array.from({ length: n }, (_, i) => v?.[i] || null);
   const podArr = toArr(pred.podium, 3), top5Arr = toArr(pred.top5, 5);
   if (podArr.some(Boolean)) {
@@ -135,7 +135,7 @@ export function evaluatePrediction(race, a, pred, rewardsIn) {
     });
     if (exact === 3) add('Podium parfait', true, R.perfectPodium);
   }
-  top5Arr.forEach((id, i) => {
+  if (!PODIUM_ONLY) top5Arr.forEach((id, i) => {
     if (!id) return;
     if (a.top5[i] === id) add(`Top 5 : ${i + 1}e place`, true, R.top5Exact);
     else add(`Top 5 : ${i + 1}e place`, a.top5.includes(id), R.top5Presence);
@@ -167,7 +167,31 @@ export function ownershipAt(team, t = Infinity) {
 }
 
 // Calcul complet d'une course : points de chaque biathlète, points Fantasy et gains de chaque participant.
-export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now }) {
+// Championnats du monde : étape repérée par son nom (ou cochée par l'administrateur).
+export const isChampionship = stage => !!(stage && (stage.championship || /world championships|championnats? du monde|mondiaux/i.test(stage.name || '')));
+
+// Pronostic des globes de cristal : top 3 final du classement général, par sexe.
+export function evaluateGlobes(pred, standings, rewardsIn) {
+  const R = mergeRewards(rewardsIn);
+  const lines = [];
+  if (!pred || !standings?.final) return { money: 0, lines, hits: 0 };
+  for (const g of ['M', 'F']) {
+    const real = (standings[g] || []).slice(0, 3);
+    const mine = Array.from({ length: 3 }, (_, i) => pred[g]?.[i] || null);
+    let exact = 0;
+    mine.forEach((id, i) => {
+      if (!id) return;
+      const ok = real[i] === id; if (ok) exact++;
+      const label = `${g === 'M' ? 'Hommes' : 'Femmes'} : ${i + 1}${i ? 'e' : 'er'} au général`;
+      lines.push(ok ? { l: label, ok: true, m: Number(R.globeExact) || 0 } : { l: label, ok: real.includes(id), m: real.includes(id) ? Number(R.globePresence) || 0 : 0 });
+    });
+    if (exact === 3) lines.push({ l: `${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 parfait`, ok: true, m: Number(R.globePerfect) || 0 });
+  }
+  return { money: round1(lines.reduce((s, x) => s + x.m, 0)), lines, hits: lines.filter(x => x.ok).length };
+}
+
+export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now, boost }) {
+  const kF = Number(boost?.fantasy) || 1, kP = Number(boost?.pred) || 1;
   const a = analyze(race, result, athletes);
   const ap = athletePoints(race, a, scoring);
   const uids = new Set([...(participantIds || []), ...Object.keys(teams || {}), ...Object.keys(predictions || {})]);
@@ -176,13 +200,13 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     const owned = ownershipAt(teams?.[uid], race.start);
     const ownedPts = {};
     let fantasy = 0;
-    for (const id of owned.keys()) { const p = ap[id]?.total || 0; ownedPts[id] = p; fantasy += p; }
+    for (const id of owned.keys()) { const p = ap[id]?.total || 0; ownedPts[id] = round1(p * kF); fantasy += p; }
     const pred = predictions?.[uid];
     const ev = pred ? evaluatePrediction(race, a, pred, rewards) : null;
     users[uid] = {
-      fantasy: round1(fantasy),
+      fantasy: round1(fantasy * kF),
       owned: Object.keys(ownedPts).length ? ownedPts : null,
-      predMoney: ev ? ev.money : 0,
+      predMoney: ev ? round1(ev.money * kP) : 0,
       predHits: ev ? ev.hits : 0,
       predLines: ev ? ev.lines : null,
       predicted: !!pred,
@@ -192,6 +216,7 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     computedAt: now || Date.now(),
     athletes: ap,
     users,
+    boost: kF !== 1 || kP !== 1 ? { fantasy: kF, pred: kP } : null,
     summary: { winnerId: a.winnerId, podium: a.podium, bestSkiId: a.bestSkiId, bestShooterId: a.bestShooterId, winnerMisses: a.winnerMisses, frenchTop10: a.frenchTop10 },
   };
 }

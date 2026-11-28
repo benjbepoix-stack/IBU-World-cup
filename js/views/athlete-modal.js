@@ -3,6 +3,22 @@ import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
 import { NATIONS, FORMATS } from '../core/defaults.js';
 import { avatar, flag, stat, lineChart, priceSeries, trend, genderTag, raceTitle } from '../ui.js';
 
+// Bouton d'achat / de vente. Mercato fermé : on prépare une sélection, validée à l'ouverture.
+export function tradeButton(L, a, sm = false) {
+  const me = L.me; if (!me || !a) return '';
+  const owned = me.roster.some(x => x.id === a.id);
+  const cls = sm ? 'btn sm' : 'btn';
+  if (!L.mercato.open) {
+    const inBuy = L.draft.buy.includes(a.id), inSell = L.draft.sell.includes(a.id);
+    if (owned) return `<button class="${cls} ${inSell ? 'danger' : 'ghost'}" data-action="draft-sell" data-id="${esc(a.id)}" aria-pressed="${inSell}">${inSell ? 'Vente prévue' : 'Prévoir la vente'}</button>`;
+    return `<button class="${cls} ${inBuy ? 'primary' : 'ghost'}" data-action="draft-buy" data-id="${esc(a.id)}" aria-pressed="${inBuy}" ${a.active === false ? 'disabled' : ''}>${inBuy ? 'Sélectionné' : 'Sélectionner'}</button>`;
+  }
+  if (owned) return `<button class="${cls} danger" data-action="sell" data-id="${esc(a.id)}">Vendre${sm ? '' : ' ' + fmtM(a.price)}</button>`;
+  const full = a.gender === 'M' ? me.men >= L.settings.maxMen : me.women >= L.settings.maxWomen;
+  const tooExpensive = Number(a.price) > me.budget + 1e-9;
+  return `<button class="${cls} primary" data-action="buy" data-id="${esc(a.id)}" ${full || tooExpensive || a.active === false ? 'disabled' : ''} title="${full ? 'Effectif complet' : tooExpensive ? 'Budget insuffisant' : ''}">Acheter${sm ? '' : ' ' + fmtM(a.price)}</button>`;
+}
+
 export function athleteModalHtml(L, id) {
   const a = L.athletes[id];
   if (!a) return '<p>Biathlète introuvable.</p>';
@@ -30,11 +46,9 @@ export function athleteModalHtml(L, id) {
     <h3>Dernières performances</h3>
     ${rows ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Course</th><th class="num">Rang</th><th class="num">Pts</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Aucune course validée pour le moment.</p>'}
     <div class="row end sticky-actions">
-      ${me ? (owned
-        ? `<button class="btn danger" data-action="sell" data-id="${esc(id)}" ${L.mercato.open ? '' : 'disabled'}>Vendre ${fmtM(a.price)}</button>`
-        : `<button class="btn primary" data-action="buy" data-id="${esc(id)}" ${L.mercato.open && a.active !== false ? '' : 'disabled'}>Acheter ${fmtM(a.price)}</button>`) : ''}
+      ${tradeButton(L, { id, ...a })}
     </div>
-    ${!L.mercato.open ? '<p class="muted small right">Mercato fermé : achats et ventes indisponibles.</p>' : ''}`;
+    ${!L.mercato.open && me ? '<p class="muted small right">Mercato fermé : préparez votre sélection, vous la validerez à l\'ouverture.</p>' : ''}`;
 }
 
 export function tradeActions(ctx) {
@@ -50,6 +64,8 @@ export function tradeActions(ctx) {
       await c.run(() => c.store.sell(el.dataset.id), `${a?.name || 'Biathlète'} vendu.`);
       if (el.closest('.modal')) c.closeModal();
     },
+    'draft-buy': (el, c) => { c.store.toggleDraft('buy', el.dataset.id); if (el.closest('.modal')) c.closeModal(); },
+    'draft-sell': (el, c) => { c.store.toggleDraft('sell', el.dataset.id); if (el.closest('.modal')) c.closeModal(); },
     'open-athlete': (el, c) => c.openModal(athleteModalHtml(c.L, el.dataset.id), { actions: tradeActions() }),
   };
 }

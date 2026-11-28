@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
-import { icon, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
+import { icon, gageFields, gageFromForm, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
 
 let tab = 'general';
 
@@ -9,11 +9,36 @@ const TABS = [
 
 const KEY = { general: 'general', fantasy: 'fantasy', pred: 'predMoney', budget: 'budget' };
 const LISTS = { general: 'byGeneral', fantasy: 'byFantasy', pred: 'byPred', budget: 'byBudget' };
-const list3 = (L, t) => L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' || t === 'budget' ? fmtM(p[KEY[t]], t === 'pred') : fmtPts(p[KEY[t]]) + ' pts' }));
-function podium(top) {
+// Mini-compétition des Championnats du monde : points Fantasy + gains des courses des Mondiaux
+function worlds(L) {
+  const ids = new Set(L.championshipRaces.map(r => r.id));
+  const list = L.participants.map(p => {
+    let f = 0, m = 0;
+    for (const x of p.raceScores) if (ids.has(x.raceId)) { f += x.fantasy; m += x.predMoney; }
+    return { ...p, wch: Math.round((f + m * Number(L.settings.generalPredictionWeight || 0)) * 10) / 10, wchF: Math.round(f * 10) / 10, wchM: Math.round(m * 10) / 10 };
+  }).sort((a, b) => b.wch - a.wch);
+  list.forEach((p, i) => { p.rank_wch = i > 0 && list[i - 1].wch === p.wch ? list[i - 1].rank_wch : i + 1; });
+  return list;
+}
+const list3 = (L, t) => t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' || t === 'budget' ? fmtM(p[KEY[t]], t === 'pred') : fmtPts(p[KEY[t]]) + ' pts' }));
+function podium(top, medals = false) {
   if (top.length < 2) return '';
-  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
+  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${medals ? ['', '🥇 ', '🥈 ', '🥉 '][n] : ''}${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
   return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
+}
+
+// Gage du dernier : propositions des joueurs puis choix final à la mi-saison
+function gageCard(L) {
+  const g = L.gage;
+  const last = L.byGeneral.length > 1 ? L.byGeneral[L.byGeneral.length - 1] : null;
+  const mine = L.me?.gage;
+  if (g.final) return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="badge">Choix final</span></div>
+    <p class="gage-final">${esc(g.final)}</p>
+    ${last ? `<p class="muted small">Lanterne rouge actuelle : <b>${esc(last.name)}</b>. Le dernier du classement général en fin de saison relèvera ce gage.</p>` : ''}</div>`;
+  return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="muted small">choix final à la mi-saison</span></div>
+    ${g.proposals.length ? `<ol class="leader">${g.proposals.map(x => `<li><span class="grow">${esc(x.text)}<br><span class="muted small">${x.who.map(esc).join(', ')}</span></span><b>${x.votes} vote${x.votes > 1 ? 's' : ''}</b></li>`).join('')}</ol>` : '<p class="muted small">Aucune proposition pour l\'instant.</p>'}
+    ${L.me ? `<details class="gage-edit" ${mine ? '' : 'open'}><summary>${mine ? 'Modifier ma proposition' : 'Proposer un gage'}</summary>
+      <form data-submit="gage" class="stack">${gageFields(mine)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
 }
 
 export default {
@@ -24,7 +49,14 @@ export default {
       ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]])}</td><td><b>${esc(p.name)}</b>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>` : empty('Aucun participant');
 
+    const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
+    if (!tabs.some(([k]) => k === tab)) tab = 'general';
     let body = '';
+    if (tab === 'worlds') {
+      const stage = L.stageList.find(st => st.championship);
+      body = `<div class="worlds-head"><span class="medal-row">🥇🥈🥉</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
+        + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['Fantasy', p => fmtPts(p.wchF)], ['Pronos', p => fmtM(p.wchM, true)]]);
+    }
     if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['Fantasy', p => fmtPts(p.fantasy)], ['Pronos', p => fmtM(p.predMoney, true)]])
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
     if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['Valeur équipe', p => fmtM(p.teamValue)]]);
@@ -46,9 +78,10 @@ export default {
 
     return `
     <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
-    <div class="seg tabs">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
-    ${podium(list3(L, tab))}
+    <div class="seg tabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
+    ${podium(list3(L, tab), tab === 'worlds')}
     <div class="card">${body}</div>
+    ${gageCard(L)}
     <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
     <div class="grid-2">
       <div class="card"><div class="card-head"><h2>Meilleures équipes</h2><span class="muted small">par valeur marchande</span></div>
@@ -65,5 +98,8 @@ export default {
   },
   actions: {
     tab: (el, c) => { tab = el.dataset.v; c.rerender(); },
+  },
+  submits: {
+    gage: (f, fd, btn, c) => c.run(() => c.store.saveGage(gageFromForm(fd)), 'Proposition de gage enregistrée.', btn),
   },
 };

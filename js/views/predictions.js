@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtDateTime, fmtDate } from '../core/utils.js';
-import { NATIONS, BEST_SKI_PREDICTION } from '../core/defaults.js';
+import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
@@ -23,16 +23,16 @@ function formHtml(L, race, pred) {
   const p = pred || {};
   return `<form data-submit="pred" class="pred-form">
     <input type="hidden" name="raceId" value="${esc(race.id)}">
+    ${PODIUM_ONLY ? '' : `<div class="form-grid">${sel('winner', o, p.winner, relay ? 'Nation victorieuse' : 'Vainqueur')}</div>`}
+    <fieldset class="podium-pick"><legend>Podium</legend><div class="form-grid three">
+      ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}
+    </div></fieldset>
+    ${PODIUM_ONLY ? '' : `<fieldset><legend>Top 5</legend><div class="form-grid five">
+      ${[0, 1, 2, 3, 4].map(i => sel(`top5_${i}`, o, p.top5?.[i], `${i + 1}<sup>e</sup>`)).join('')}
+    </div></fieldset>`}
     <div class="form-grid">
-      ${sel('winner', o, p.winner, relay ? 'Nation victorieuse' : 'Vainqueur')}
       <label>Fautes du vainqueur<input type="number" name="winnerMisses" min="0" max="40" inputmode="numeric" value="${esc(p.winnerMisses ?? '')}" placeholder="—"></label>
     </div>
-    <fieldset><legend>Podium</legend><div class="form-grid three">
-      ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], `${i + 1}<sup>e</sup>`)).join('')}
-    </div></fieldset>
-    <fieldset><legend>Top 5</legend><div class="form-grid five">
-      ${[0, 1, 2, 3, 4].map(i => sel(`top5_${i}`, o, p.top5?.[i], `${i + 1}<sup>e</sup>`)).join('')}
-    </div></fieldset>
     ${relay ? '' : `<div class="form-grid">
       ${BEST_SKI_PREDICTION ? sel('bestSki', o, p.bestSki, 'Meilleur temps de ski') : ''}
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
@@ -50,12 +50,33 @@ function summary(L, race, p) {
   const relay = isRelay(race);
   const item = (l, v) => `<div><span class="muted small">${l}</span><b>${v}</b></div>`;
   return `<div class="pred-summary">
-    ${item(relay ? 'Nation victorieuse' : 'Vainqueur', pickName(L, race, p.winner))}
+    ${PODIUM_ONLY ? '' : item(relay ? 'Nation victorieuse' : 'Vainqueur', pickName(L, race, p.winner))}
     ${item('Podium', [0, 1, 2].map(i => pickName(L, race, p.podium?.[i])).join(' · ') || '—')}
-    ${item('Top 5', [0, 1, 2, 3, 4].map(i => pickName(L, race, p.top5?.[i])).join(' · ') || '—')}
+    ${PODIUM_ONLY ? '' : item('Top 5', [0, 1, 2, 3, 4].map(i => pickName(L, race, p.top5?.[i])).join(' · ') || '—')}
     ${relay ? '' : (BEST_SKI_PREDICTION ? item('Meilleur skieur', pickName(L, race, p.bestSki)) : '') + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
     ${item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
   </div>`;
+}
+
+// Pronostic des globes de cristal : top 3 final du classement général, ouvert pendant la trêve.
+function globesCard(L, uid) {
+  const g = L.globes;
+  if (!g) return '';
+  const mine = g.preds[uid] || null;
+  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  const nameOf = id => id ? athleteName(L, id) : '<span class="muted">—</span>';
+  const pick = gender => `<fieldset class="podium-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid three">
+      ${[0, 1, 2].map(i => sel(`${gender}${i}`, athletesOf(gender), mine?.[gender]?.[i], ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}</div></fieldset>`;
+  const recap = `<div class="pred-summary">${['M', 'F'].map(gd => `<div><span class="muted small">${gd === 'M' ? 'Hommes' : 'Femmes'}</span><b>${[0, 1, 2].map(i => nameOf(mine?.[gd]?.[i])).join(' · ')}</b></div>`).join('')}</div>`;
+  const final = g.standings?.final;
+  const me = L.me;
+  let body;
+  if (g.open) body = `<p class="muted small">Pronostiquez le top 3 final du classement général de la Coupe du monde. Verrouillage au premier départ de ${new Date(g.lock).getFullYear()} : ${esc(fmtDateTime(g.lock))} (${countdownEl(g.lock, L.now)}).</p>
+      <form data-submit="globes" class="pred-form">${pick('M')}${pick('F')}
+      <div class="row between wrap"><span class="muted small">${icon('lock', 14)} Modifiable jusqu'au verrouillage</span><button class="btn primary" type="submit">${mine ? 'Mettre à jour' : 'Valider mes globes'}</button></div></form>`;
+  else if (!g.locked) body = `<p class="muted">Ouverture à la trêve, après la dernière course de l'année : ${esc(fmtDateTime(g.opens))} (${countdownEl(g.opens, L.now)}).</p>`;
+  else body = `${recap}${final ? `<p class="${me?.globes?.money ? 'pos' : 'muted'}"><b>Gain : ${fmtM(me?.globes?.money || 0, true)}</b></p>` : '<p class="muted small">Résultat à la fin de la saison, d\'après le classement général final.</p>'}`;
+  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Globes de cristal</h2>${mine ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : g.open ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
 }
 
 export default {
@@ -100,6 +121,7 @@ export default {
     return `
     <section class="page-head"><div><p class="eyebrow">Pronostics ${demoBadge(L)}</p><h1>Mes pronostics</h1></div>
       <div class="pill-stat"><span class="muted small">Gains cumulés</span><b class="pos">${fmtM(me?.predMoney || 0, true)}</b></div></section>
+    ${globesCard(L, uid)}
     <div class="card"><div class="card-head"><h2>${icon('target')} Courses à venir</h2><button class="link" data-action="rules">Barème des gains</button></div><div class="acc-list">${upHtml}</div></div>
     ${lockedHtml ? `<h2 class="section-title">Pronostics verrouillés</h2>${lockedHtml}` : ''}
     <div class="card"><div class="card-head"><h2>${icon('results')} Historique</h2></div>${histHtml}</div>`;
@@ -109,8 +131,13 @@ export default {
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
-        ${[['Vainqueur exact', R.winner], ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence], ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
-      </tbody></table><p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations.</p>`);
+        ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
+      </tbody></table>
+      <h3>Globes de cristal (pronostic de la trêve)</h3><table class="table"><tbody>
+        ${[['Place exacte au général final', R.globeExact], ['Dans le top 3 mais mal placé', R.globePresence], ['Top 3 parfait (par classement)', R.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
+      </tbody></table>
+      <p class="muted small">Championnats du monde : gains multipliés par ${esc(c.L.settings.championshipPredCoef)}.</p>
+      <p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations.</p>`);
     },
     others: (el, c) => {
       const L = c.L, r = L.races[el.dataset.id] && L.raceList.find(x => x.id === el.dataset.id);
@@ -130,17 +157,25 @@ export default {
     },
   },
   submits: {
+    globes: (f, fd, btn, c) => {
+      const pick = g => [0, 1, 2].map(i => fd.get(`${g}${i}`) || '');
+      const pred = { M: pick('M'), F: pick('F') };
+      const dup = arr => { const v = arr.filter(Boolean); return new Set(v).size !== v.length; };
+      if (dup(pred.M) || dup(pred.F)) { c.toast('Un même biathlète apparaît deux fois.', 'error'); f.dataset.dirty = '1'; return; }
+      if (![...pred.M, ...pred.F].some(Boolean)) { c.toast('Choisissez au moins un biathlète.', 'error'); f.dataset.dirty = '1'; return; }
+      c.run(() => c.store.savePrediction('globes', pred), 'Pronostic des globes enregistré.', btn);
+    },
     pred: (f, fd, btn, c) => {
       const raceId = fd.get('raceId');
       const g = k => fd.get(k) || '';
       const podium = [0, 1, 2].map(i => g(`podium${i}`));
       const top5 = [0, 1, 2, 3, 4].map(i => g(`top5_${i}`));
       const dup = arr => { const v = arr.filter(Boolean); return new Set(v).size !== v.length; };
-      if (dup(podium) || dup(top5)) { c.toast('Un même choix apparaît deux fois dans le podium ou le top 5.', 'error'); f.dataset.dirty = '1'; return; }
+      if (dup(podium) || dup(top5)) { c.toast('Un même choix apparaît deux fois dans le podium.', 'error'); f.dataset.dirty = '1'; return; }
       const nOrNull = k => (fd.get(k) === '' || fd.get(k) === null ? null : Number(fd.get(k)));
       const pred = { winner: g('winner'), podium, top5, winnerMisses: nOrNull('winnerMisses') };
       if (fd.has('bestShooter')) Object.assign(pred, { ...(fd.has('bestSki') ? { bestSki: g('bestSki') } : {}), bestShooter: g('bestShooter'), frenchTop10: nOrNull('frenchTop10') });
-      if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins le vainqueur, le podium ou le top 5.', 'error'); f.dataset.dirty = '1'; return; }
+      if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins une place du podium.', 'error'); f.dataset.dirty = '1'; return; }
       c.run(() => c.store.savePrediction(raceId, pred), 'Pronostic enregistré.', btn);
     },
   },

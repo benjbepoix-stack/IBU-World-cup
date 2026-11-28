@@ -7,7 +7,8 @@
  * Format conseillé : JPEG ou WebP, environ 1600 px de large pour "hero", 800 px pour les autres.
  */
 export const PHOTOS = {
-  hero: '',            // grand visuel d'accueil (stade enneigé). Ex. : 'assets/photos/stade.jpg'
+  hero: 'assets/photos/grand-bornand-1920.webp',  // stade du Grand-Bornand (photo fournie par l'organisateur de la ligue)
+  heroMobile: 'assets/photos/grand-bornand-1200.webp',
   sprint: '',
   pursuit: '',
   individual: '',

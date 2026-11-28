@@ -1,12 +1,12 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, fmtSeconds, values } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg, stageTitle, stageKind } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 
 function listView(L) {
   const stages = L.stageList.map(s => ({ ...s, done: s.races.filter(r => r.hasResult) })).filter(s => s.done.length).reverse();
   const orphan = L.raceList.filter(r => !r.stage && r.hasResult).reverse();
-  const card = (title, sub, list) => `<div class="card stage"><div class="stage-head"><div><h2>${title}</h2><p class="muted small">${sub}</p></div></div>
+  const card = (title, sub, list, st = null) => `<div class="card stage ${st?.championship ? 'champ' : ''}"><div class="stage-head"><div>${st ? `<p class="stage-kind">${stageKind(st)}</p>` : ''}<h2>${title}</h2><p class="muted small">${sub}</p></div></div>
     <div class="race-list">${list.slice().reverse().map(r => {
       const s = L.scores[r.id]?.summary;
       const a = s ? null : analyze(r, L.results[r.id], L.athletes);
@@ -17,13 +17,13 @@ function listView(L) {
         <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span><span class="race-status-m">${raceStatus(r, L.now)}</span></div>
         <div class="right">${raceStatus(r, L.now)}</div></a>`;
     }).join('')}</div></div>`;
-  const html = stages.map(s => card(`${esc(s.name || 'Étape')} ${s.location ? '· ' + esc(s.location) : ''}`, `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done)).join('')
+  const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done, s)).join('')
     + (orphan.length ? card('Courses hors étape', '', orphan) : '');
 
   // Historique de toutes les étapes
   const hist = L.stageList.map(s => {
     const done = s.races.filter(r => r.validated).length;
-    return `<tr><td><b>${esc(s.name || '—')}</b><br><span class="muted small">${esc(s.location || '')} ${s.country ? flag(s.country) : ''}</span></td><td>${esc(fmtDate(s.first, { day: 'numeric', month: 'short' }))}</td><td class="num">${done}/${s.races.length}</td><td>${done === s.races.length && s.races.length ? '<span class="badge ok">Terminée</span>' : done ? '<span class="badge warn">En cours</span>' : '<span class="badge">À venir</span>'}</td></tr>`;
+    return `<tr><td><b>${esc(stageTitle(s))}</b> ${s.country ? flag(s.country) : ''}<br><span class="muted small">${stageKind(s)}</span></td><td>${esc(fmtDate(s.first, { day: 'numeric', month: 'short' }))}</td><td class="num">${done}/${s.races.length}</td><td>${done === s.races.length && s.races.length ? '<span class="badge ok">Terminée</span>' : done ? '<span class="badge warn">En cours</span>' : '<span class="badge">À venir</span>'}</td></tr>`;
   }).join('');
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
