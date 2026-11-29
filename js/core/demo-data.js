@@ -184,7 +184,7 @@ export function buildDemoDataset(nowMs = Date.now()) {
     const t = race.start + 4 * 3600e3;
     pts.forEach(([id, v]) => {
       const a = athletes[id]; if (!a) return;
-      a.price = adjustedPrice(a.price, v.total, avg, settings);
+      a.price = adjustedPrice(a.price, v.total, avg, settings, race);
       a.history[t] = a.price;
     });
     sc.priceAdjusted = true;

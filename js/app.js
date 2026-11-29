@@ -53,10 +53,10 @@ export function toast(msg, type = 'ok') {
 }
 
 /* ------------------------------------------------------------ Modales */
-export function openModal(html, handlers = {}, { wide = false, sheet = false } = {}) {
+export function openModal(html, handlers = {}, { wide = false, sheet = false, full = false } = {}) {
   const wrap = document.createElement('div');
-  wrap.className = 'modal-wrap';
-  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''} ${sheet ? 'sheet' : ''}" role="dialog" aria-modal="true"><button class="icon-btn modal-close" data-action="modal-close" aria-label="Fermer">${icon('close')}</button>${html}</div>`;
+  wrap.className = `modal-wrap${full ? ' full' : ''}`;
+  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''} ${sheet ? 'sheet' : ''} ${full ? 'full' : ''}" role="dialog" aria-modal="true"><button class="icon-btn modal-close" data-action="modal-close" aria-label="Fermer">${icon('close')}</button>${html}</div>`;
   wrap.addEventListener('mousedown', e => { if (e.target === wrap) closeModal(); });
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
@@ -169,7 +169,7 @@ function maybeShowDaily(r) {
   const L = store.league();
   if (needsOnboarding(L, store.state) || !shouldShowDaily(L)) return;
   dailyShownAt = Date.now();
-  setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league()), dailyHandlers(ctx()), { sheet: true }); }, 400);
+  setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league()), dailyHandlers(ctx()), { full: true }); }, 400);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) { dailyShownAt = 0; render(); }
@@ -218,7 +218,9 @@ function shell() {
   </nav>`;
 }
 
-function heroStyle() {
+function heroStyle(route) {
+  const tab = PHOTOS.tabs?.[route];
+  if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${tab.pos || 'center'}`;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 900 && PHOTOS.heroMobile;
   const photo = narrow ? PHOTOS.heroMobile : PHOTOS.hero;
   const bg = photo ? `url('${photo}'), ` : '';
@@ -230,8 +232,12 @@ function updateShell(r) {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
+  const band = document.querySelector('.page-band-img');
+  if (band && band.dataset.route !== r.id) { band.dataset.route = r.id; band.setAttribute('style', heroStyle(r.id)); }
   const pend = !!store.league().pendingPred;
   document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
+  const swPend = !!store.league().stageWinner?.pending;
+  document.querySelectorAll('[data-nav="equipe"]').forEach(a => a.classList.toggle('has-dot', swPend));
   document.title = `${r.label} · Mon Petit Biathlon`;
 }
 

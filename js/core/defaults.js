@@ -86,7 +86,7 @@ export const DEFAULT_SCORING = {
   globePresence: 50,     // dans le top 3 mais mal placé
   globePerfect: 150,     // top 3 parfait (par classement)
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
-  minigameWin: 10,       // Tir du jour : points pour 5 cibles blanchies
+  minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
 };
 
