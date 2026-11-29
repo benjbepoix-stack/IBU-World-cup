@@ -1002,6 +1002,7 @@ body.worlds .pk.yellow { --acc: #ffd60a; } body.worlds .pk.gold { --acc: #e9c25a
 .tag.fmt .fmt-ico { opacity: 1; }
 body.worlds .race-thumb .race-emblem, body.worlds .up-img .race-emblem, body.worlds .race-card > .race-emblem .fmt-ico { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
 
-/* Écrans de chargement : fond neutre uni (plus d'illustration) */
-.center-screen { background: linear-gradient(180deg, #14304a 0%, #0c1620 100%); }
-body.worlds .center-screen { background: linear-gradient(180deg, #2a2112 0%, #17120a 100%); }
+/* Écrans de chargement : fond blanc arctique uni (plus d'illustration) */
+.center-screen { background: radial-gradient(120% 80% at 50% 0%, #ffffff 0%, #f3f8fb 55%, #e6eff5 100%); color: #0c1620; }
+.center-screen .muted { color: #4a6074; }
+.center-screen .logo-mark { background: #fff; border: 1px solid rgba(12, 22, 32, .08); color: #14304a; box-shadow: 0 6px 20px rgba(20, 48, 74, .12); }
