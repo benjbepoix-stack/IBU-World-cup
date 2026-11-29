@@ -598,6 +598,17 @@ export const admin = {
   setAdmin: (uid, on) => db().set(`admins/${uid}`, on ? true : null),
   updateMember: (uid, patch) => db().update(Object.fromEntries(Object.entries(patch).map(([k, v]) => [`members/${uid}/${k}`, v]))),
   removeMember: uid => db().remove(`members/${uid}`),
+  // Remise à zéro d'un joueur : équipe et transferts, pronostics des courses déjà parties, choix
+  // du biathlète de l'étape, tirs du jour et points enregistrés. Gage, globes et profil sont conservés.
+  async resetPlayer(uid) {
+    const t = now(), d = state.data, u = {};
+    u[dsPath(`teams/${uid}`)] = null;
+    u[dsPath(`minigame/${uid}`)] = null;
+    entries(d.races || {}).forEach(([id, r]) => { if (id !== GLOBES_ID && r.start && r.start <= t) u[dsPath(`predictions/${id}/${uid}`)] = null; });
+    entries(d.stages || {}).forEach(([id]) => { u[dsPath(`predictions/${SW_PREFIX + id}/${uid}`)] = null; });
+    entries(d.scores || {}).forEach(([id, sc]) => { if (sc?.users?.[uid]) u[dsPath(`scores/${id}/users/${uid}`)] = null; });
+    await db().update(u);
+  },
   saveLoginPhoto: p => db().set('public/loginPhoto', p),
   saveSettings: s => db().update(Object.fromEntries(Object.entries(s).map(([k, v]) => [dsPath(`settings/${k}`), v]))),
   saveScoring: s => db().set(dsPath('scoring'), s),

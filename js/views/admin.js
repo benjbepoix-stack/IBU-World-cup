@@ -510,6 +510,7 @@ export default {
         <label>Pseudo<input name="name" value="${esc(m.name || '')}" required maxlength="30"></label>
         <label class="check"><input type="checkbox" name="admin" ${c.state.admins[uid] ? 'checked' : ''} ${uid === c.state.user.uid ? 'disabled' : ''}> Administrateur</label>
         <label class="check"><input type="checkbox" name="disabled" ${m.disabled ? 'checked' : ''} ${uid === c.state.user.uid ? 'disabled' : ''}> Désactivé (exclu de la ligue et des classements)</label>
+        <button type="button" class="btn ghost danger-text" data-action="reset-player">Remettre à zéro (équipe, pronos, points)</button>
         <div class="row between"><button type="button" class="btn ghost danger-text" data-action="remove-member" data-id="${esc(uid)}" ${uid === c.state.user.uid ? 'disabled' : ''}>Retirer de la ligue</button><button class="btn primary">Enregistrer</button></div>
       </form>`, {
         submits: {
@@ -522,6 +523,11 @@ export default {
           },
         },
         actions: {
+          'reset-player': async (b, cc) => {
+            if (!(await cc.confirmBox(`Remettre <b>${esc(m.name || 'ce joueur')}</b> à zéro ? Son équipe, ses transferts, ses pronostics des courses passées, ses tirs du jour et ses points sont effacés. Il repart avec le budget de départ. Le gage et les globes sont conservés.`, { danger: true, ok: 'Remettre à zéro' }))) return;
+            await cc.run(() => cc.store.admin.resetPlayer(uid), 'Joueur remis à zéro.');
+            cc.closeModal();
+          },
           'remove-member': async (b, cc) => {
             if (!(await cc.confirmBox('Retirer ce participant ? Son profil est supprimé (son équipe reste archivée dans les données).', { danger: true, ok: 'Retirer' }))) return;
             await cc.run(() => cc.store.admin.removeMember(uid), 'Participant retiré.');
