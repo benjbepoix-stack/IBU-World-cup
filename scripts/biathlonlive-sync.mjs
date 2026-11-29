@@ -16,7 +16,7 @@
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyze, athletePoints, adjustedPrice } from '../js/core/scoring.js';
+import { analyze, athletePoints, adjustedPrice, isRelay } from '../js/core/scoring.js';
 import { DEFAULT_SCORING, DEFAULT_SETTINGS } from '../js/core/defaults.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -311,6 +311,7 @@ async function main() {
   }
   const finished = Object.entries(races).filter(([id]) => results[id]).sort((a, b) => a[1].start - b[1].start);
   for (const [id, race] of finished) {
+    if (isRelay(race)) continue;   // les relais ne changent pas la valeur marchande
     const pts = Object.entries(athletePoints(race, analyze(race, results[id], athletes), DEFAULT_SCORING));
     if (!pts.length) continue;
     const avg = pts.reduce((s, [, v]) => s + v.total, 0) / pts.length;

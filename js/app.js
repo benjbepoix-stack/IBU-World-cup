@@ -4,7 +4,7 @@ import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
 import { globesOnboarding, submitGlobes } from './views/predictions.js';
-import { dailySheetHtml, dailyHandlers, shouldShowDaily } from './views/minigame.js';
+import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml } from './views/minigame.js';
 import { PHOTOS } from './config/photos.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -169,7 +169,7 @@ function maybeShowDaily(r) {
   const L = store.league();
   if (needsOnboarding(L, store.state) || !shouldShowDaily(L)) return;
   dailyShownAt = Date.now();
-  setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league()), dailyHandlers(ctx()), { full: true }); }, 400);
+  setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league(), store.state.isAdmin), dailyHandlers(ctx()), { full: true }); }, 400);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) { dailyShownAt = 0; render(); }
@@ -220,20 +220,25 @@ function shell() {
 
 function heroStyle(route) {
   const tab = PHOTOS.tabs?.[route];
-  if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${tab.pos || 'center'}`;
+  let custom = null; try { custom = store.league().settings?.photoPos?.[route] || null; } catch {}
+  if (route === 'accueil') return heroStyleHome(custom);
+  if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${custom || tab.pos || 'center'}`;
+  return heroStyleHome();
+}
+function heroStyleHome(pos) {
   const narrow = typeof window !== 'undefined' && window.innerWidth < 900 && PHOTOS.heroMobile;
   const photo = narrow ? PHOTOS.heroMobile : PHOTOS.hero;
   const bg = photo ? `url('${photo}'), ` : '';
-  return `background-image:${bg}url('assets/illustrations/hero.svg')`;
+  return `background-image:${bg}url('assets/illustrations/hero.svg')${pos ? `;background-position:${pos}` : ''}`;
 }
-
 function updateShell(r) {
   const more = ['calendrier', 'resultats', 'admin'].includes(r.id);
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
   const band = document.querySelector('.page-band-img');
-  if (band && band.dataset.route !== r.id) { band.dataset.route = r.id; band.setAttribute('style', heroStyle(r.id)); }
+  const bs = heroStyle(r.id);
+  if (band && band.getAttribute('style') !== bs) band.setAttribute('style', bs);
   const pend = !!store.league().pendingPred;
   document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
   const swPend = !!store.league().stageWinner?.pending;
@@ -297,7 +302,8 @@ function pendingScreen() {
 }
 
 const globalActions = {
-  'open-daily': (el, c) => openModal(dailySheetHtml(c.L), dailyHandlers(c), { sheet: true }),
+  'open-daily': (el, c) => openModal(dailySheetHtml(c.L, c.state.isAdmin), dailyHandlers(c), { sheet: true }),
+  'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
   more: () => {
