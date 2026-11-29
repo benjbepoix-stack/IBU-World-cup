@@ -331,7 +331,7 @@ function authScreen() {
         <label>Pseudo<input name="name" required maxlength="30" placeholder="Affiché dans les classements"></label>
         <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
-        <label>Code d'invitation de la ligue<input name="code" ${local ? '' : 'required'} placeholder="Fourni par l'administrateur" autocapitalize="characters"></label>
+        <label>Code d'invitation de la ligue<input name="code" ${local ? '' : 'required'} placeholder="Fourni par l'administrateur" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"></label>
         <button class="btn primary block" type="submit">Créer mon compte</button>
       </form>
       ${local ? `<p class="hint">${icon('info', 15)} <b>Mode local</b> : Firebase n'est pas encore configuré. Les comptes et données restent dans ce navigateur. Le premier compte créé devient administrateur.</p>` : ''}
@@ -346,7 +346,7 @@ function pendingScreen() {
     <p>Votre compte <b>${esc(s.user.email)}</b> est créé mais n'est pas encore membre de la ligue.</p>
     <form data-submit="join" class="stack">
       <label>Pseudo<input name="name" required maxlength="30" value="${esc((s.user.email || '').split('@')[0])}"></label>
-      <label>Code d'invitation<input name="code" required autocapitalize="characters"></label>
+      <label>Code d'invitation<input name="code" required autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Fourni par l'organisateur"></label>
       <button class="btn primary block">Rejoindre</button>
     </form>
     <details class="hint"><summary>Vous êtes l'organisateur ?</summary>

@@ -513,9 +513,19 @@ const cleanGage = g => g && GAGE_OPTIONS[g.choice] ? { choice: g.choice, text: g
 
 export async function joinLeague(name, code, gage) {
   const uid = state.user.uid;
-  const m = { name: String(name || '').trim() || state.user.email.split('@')[0], email: state.user.email || '', code: String(code || '').trim(), joinedAt: now() };
+  const raw = String(code || '').trim();
+  const m = { name: String(name || '').trim() || state.user.email.split('@')[0], email: state.user.email || '', code: raw, joinedAt: now() };
   const g = cleanGage(gage); if (g) m.gage = g;
-  await db().set(`members/${uid}`, m);
+  if (state.mode === 'local' || state.isAdmin) { await db().set(`members/${uid}`, m); return; }
+  if (!raw) throw new Error('Saisissez le code d\'invitation donné par l\'organisateur de la ligue.');
+  // Le code est comparé à l'identique par la base : on essaie aussi en majuscules / minuscules / sans espaces
+  // (l'iPhone met souvent une majuscule ou corrige le mot tout seul).
+  const tries = [...new Set([raw, raw.toUpperCase(), raw.toLowerCase(), raw.replace(/\s+/g, ''), raw.replace(/\s+/g, '').toUpperCase(), raw.replace(/\s+/g, '').toLowerCase()])];
+  for (const c of tries) {
+    try { await db().set(`members/${uid}`, { ...m, code: c }); return; }
+    catch (e) { if (!/permission/i.test(String(e?.code || e?.message || e))) throw e; }
+  }
+  throw new Error('Code d\'invitation incorrect. Vérifiez-le auprès de l\'organisateur de la ligue.');
 }
 
 // Proposition de gage du joueur (modifiable tant que l'administrateur n'a pas arrêté le choix final)
