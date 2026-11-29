@@ -127,6 +127,30 @@ export function practiceSheetHtml() {
 
 export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.pendingPred || !!L.stageWinner?.pending || !L.minigame.mine); }
 
+// Fin du tir : photo + message (québécois si 5/5), tiré au hasard
+const MSG_WIN = [
+  'Tabarnouche, t\'es en feu ! Cinq sur cinq, c\'est écœurant !',
+  'Ayoye ! T\'as pogné les cinq cibles, mon chum !',
+  'C\'est malade ! Cinq sur cinq, ça vaut ben une poutine !',
+  'Bin voyons donc ! T\'es tiguidou, mon champion !',
+  'Sacrément bon tir ! T\'as toute blanchi, lâche pas !',
+];
+const MSG_LOSE = [
+  'C\'est pas terminé !',
+  'Lâche pas la patate, demain ça rentre !',
+  'Un tir raté, pas la saison. On y retourne demain !',
+  'Respire un bon coup : rien n\'est perdu.',
+];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+export function tirEndHtml(win, hits, title, sub, extra = '') {
+  return `<div class="tir-end ${win ? 'win' : ''}">
+    <img class="tir-photo" src="assets/photos/${win ? 'tir-gagne' : 'tir-rate'}.webp" alt="">
+    <p class="tir-quote">« ${esc(pick(win ? MSG_WIN : MSG_LOSE))} »</p>
+    <div class="tir-big">${hits}/5</div>
+    <b>${title}</b>
+    <p class="muted small">${sub}</p>${extra}</div>`;
+}
+
 export function dailyHandlers(c) {
   let stop = null;
   return {
@@ -139,10 +163,8 @@ export function dailyHandlers(c) {
         card.innerHTML = gameHtml(w);
         stop = runGame(card, (hits, shots) => {
           const win = hits === 5;
-          card.innerHTML = `<div class="tir-end ${win ? 'win' : ''}"><div class="tir-big">${hits}/5</div>
-            <b>${win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`}</b>
-            <p class="muted small">Essai sans points · vent ${esc(w.text)}.</p>
-            <button class="btn primary block mt" data-action="tir-practice-go">Recommencer</button></div>`;
+          card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Essai sans points · vent ${esc(w.text)}.`,
+            '<button class="btn primary block mt" data-action="tir-practice-go">Recommencer</button>');
         }, w);
       },
       'daily-go': el => { stop?.(); c.closeModal(); location.hash = el.dataset.href; },
@@ -154,9 +176,8 @@ export function dailyHandlers(c) {
         stop = runGame(card, async (hits, shots) => {
           try { await c.store.finishMinigame(hits); } catch (e) { c.toast(e.message, 'error'); }
           const win = hits === 5;
-          card.innerHTML = `<div class="tir-end ${win ? 'win' : ''}"><div class="tir-big">${win ? '5/5' : `${hits}/5`}</div>
-            <b>${win ? `Cibles blanchies ! +${fmtPts(c.L.minigame.pts)} points` : `Raté sur la cible ${shots}.`}</b>
-            <p class="muted small">${win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.'}</p></div>`;
+          card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! +${fmtPts(c.L.minigame.pts)} points` : `Raté sur la cible ${shots}.`,
+            win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.');
         }, w);
       },
     },
