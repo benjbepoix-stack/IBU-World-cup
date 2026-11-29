@@ -9,14 +9,16 @@
 export const PHOTOS = {
   hero: 'assets/photos/grand-bornand-1920.webp',  // stade du Grand-Bornand (photo fournie par l'organisateur de la ligue)
   heroMobile: 'assets/photos/grand-bornand-portrait.webp',
-  // Une photo par onglet (fournies par l'organisateur de la ligue) et le cadrage sur téléphone.
+  // Une photo par onglet (fournies par l'organisateur de la ligue) et le cadrage par défaut (horizontal % vertical %).
+  // L'administrateur peut recadrer chaque photo dans Administration > Ligue > Photos des onglets.
   tabs: {
-    equipe:     { src: 'assets/photos/tab-equipe.webp',     pos: 'center 30%' },
-    mercato:    { src: 'assets/photos/tab-mercato.webp',    pos: 'center 38%' },
-    pronostics: { src: 'assets/photos/tab-pronostics.webp', pos: 'center 42%' },
-    calendrier: { src: 'assets/photos/tab-calendrier.webp', pos: 'center 22%' },
-    resultats:  { src: 'assets/photos/tab-resultats.webp',  pos: 'center 22%' },
-    classement: { src: 'assets/photos/tab-classement.webp', pos: 'center 55%' },
+    accueil:    { src: 'assets/photos/grand-bornand-portrait.webp', pos: '42% 50%', label: 'Accueil' },
+    equipe:     { src: 'assets/photos/tab-equipe.webp',     pos: '50% 30%', label: 'Équipe' },
+    mercato:    { src: 'assets/photos/tab-mercato.webp',    pos: '50% 38%', label: 'Mercato' },
+    pronostics: { src: 'assets/photos/tab-pronostics.webp', pos: '50% 42%', label: 'Pronos' },
+    calendrier: { src: 'assets/photos/tab-calendrier.webp', pos: '50% 22%', label: 'Calendrier' },
+    resultats:  { src: 'assets/photos/tab-resultats.webp',  pos: '50% 50%', label: 'Résultats' },
+    classement: { src: 'assets/photos/tab-classement.webp', pos: '50% 55%', label: 'Classement' },
   },
   sprint: '',
   pursuit: '',

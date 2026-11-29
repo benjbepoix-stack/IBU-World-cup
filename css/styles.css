@@ -853,3 +853,13 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 @media (prefers-reduced-motion: reduce) { .modal.full { transform: none; transition: opacity .2s; } }
 .modal.full::before { display: none; }
 .modal.full .card { color: var(--text); }
+
+/* Administration : cadrage des photos d'onglet */
+.pp-list { display: grid; gap: 16px; }
+.pp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.pp-prev { grid-column: 1 / -1; position: relative; aspect-ratio: 390 / 270; border-radius: 16px; background-size: cover; background-repeat: no-repeat; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+.pp-prev::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 20, .5) 0%, rgba(6, 12, 20, .25) 60%, rgba(6, 12, 20, .55) 100%); }
+.pp-prev span { position: absolute; left: 12px; top: 10px; z-index: 1; color: #fff; font-weight: 700; font-size: 15px; }
+.pp-sl { font-size: 13px; color: var(--muted, #6b7280); display: grid; gap: 4px; }
+.pp-sl input[type=range] { width: 100%; padding: 0; height: 28px; background: none; box-shadow: none; border: 0; }
+form.pp-list .pp-sl input[type=range] { background: transparent !important; box-shadow: none !important; border: 0 !important; min-height: 0; height: 30px; padding: 0; accent-color: #0a84ff; }

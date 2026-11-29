@@ -225,11 +225,12 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
 }
 
 // Nouvelle valeur marchande proposée après une course.
-// En relais, le résultat dépend aussi des coéquipiers : la valeur peut monter mais ne baisse pas.
+// Les relais ne comptent pas : le résultat dépend aussi des coéquipiers, la valeur ne bouge pas.
 export function adjustedPrice(price, pts, avg, settings, race) {
+  if (isRelay(race)) return Number(price);
   const f = Number(settings.priceAutoFactor) || 0;
   const maxPct = (Number(settings.priceAutoMaxPct) || 0) / 100;
-  const pct = clamp(f * (pts - avg) / 100, isRelay(race) ? 0 : -maxPct, maxPct);
+  const pct = clamp(f * (pts - avg) / 100, -maxPct, maxPct);
   return round1(clamp(price * (1 + pct), Number(settings.priceMin) || 0.5, Number(settings.priceMax) || 999));
 }
 

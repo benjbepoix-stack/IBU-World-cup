@@ -4,6 +4,27 @@ import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEF
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge, athleteName } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers, sortedTransactions } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
+import { PHOTOS } from '../config/photos.js';
+
+// Cadrage des photos d'onglet : "x% y%"
+const parsePos = s => { const m = /^\s*(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : [50, 50]; };
+function photoPosCard(L) {
+  const cur = L.settings.photoPos || {};
+  const rows = Object.entries(PHOTOS.tabs || {}).map(([k, t]) => {
+    const [x, y] = parsePos(cur[k] || t.pos);
+    return `<div class="pp-row" data-k="${k}">
+      <div class="pp-prev" data-k="${k}" style="background-image:url('${esc(t.src)}');background-position:${x}% ${y}%"><span>${esc(t.label || k)}</span></div>
+      <label class="pp-sl">Horizontal<input type="range" min="0" max="100" step="1" name="${k}-x" value="${x}"></label>
+      <label class="pp-sl">Vertical<input type="range" min="0" max="100" step="1" name="${k}-y" value="${y}"></label>
+    </div>`;
+  }).join('');
+  return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
+    <p class="muted small">Faites glisser la photo dans l'aperçu (ou utilisez les curseurs) pour choisir la partie visible en haut de chaque onglet sur téléphone.</p>
+    <form data-submit="photo-pos" id="photo-pos" class="pp-list">${rows}
+      <div class="row end gap-s"><button type="button" class="btn ghost" data-action="photo-pos-reset">Cadrage d'origine</button><button class="btn primary">Enregistrer</button></div>
+    </form></div>`;
+}
+
 
 let tab = 'ligue';
 let draft = null; // brouillon de saisie des résultats
@@ -53,7 +74,12 @@ function tabLigue(L, state) {
       <datalist id="gage-props">${L.gage.proposals.map(x => `<option value="${esc(x.text)}">${x.votes} vote(s)</option>`).join('')}</datalist>
       <div class="full row end"><button class="btn primary">Enregistrer</button></div>
     </form>
-  </div>`;
+  </div>
+  <div class="card"><div class="card-head"><h2>Tir du jour</h2></div>
+    <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
+    <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
+  </div>
+  ${photoPosCard(L)}`;
 }
 
 function tabParticipants(L, state) {
@@ -333,6 +359,24 @@ export default {
       ${body}`;
   },
   mount(root, ctx) {
+    const pp = root.querySelector('#photo-pos');
+    if (pp) {
+      const apply = k => { const x = pp.elements[`${k}-x`].value, y = pp.elements[`${k}-y`].value; pp.querySelector(`.pp-prev[data-k="${k}"]`).style.backgroundPosition = `${x}% ${y}%`; };
+      pp.addEventListener('input', e => { const k = e.target.closest('.pp-row')?.dataset.k; if (k) apply(k); });
+      // Glisser l'aperçu : déplacer le doigt vers la droite montre la partie gauche, comme on pousse une photo
+      pp.querySelectorAll('.pp-prev').forEach(el => {
+        let start = null;
+        el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); const k = el.dataset.k; start = { x: e.clientX, y: e.clientY, px: Number(pp.elements[`${k}-x`].value), py: Number(pp.elements[`${k}-y`].value) }; e.preventDefault(); });
+        el.addEventListener('pointermove', e => {
+          if (!start) return; const k = el.dataset.k, r = el.getBoundingClientRect();
+          pp.elements[`${k}-x`].value = Math.round(Math.max(0, Math.min(100, start.px - (e.clientX - start.x) / r.width * 100)));
+          pp.elements[`${k}-y`].value = Math.round(Math.max(0, Math.min(100, start.py - (e.clientY - start.y) / r.height * 100)));
+          apply(k);
+        });
+        const end = () => { start = null; };
+        el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      });
+    }
     const q = root.querySelector('#adm-ath-q');
     if (q) q.addEventListener('input', () => { athQ = q.value; const pos = q.selectionStart; ctx.rerender(); const n = document.querySelector('#adm-ath-q'); n?.focus(); n?.setSelectionRange(pos, pos); });
     const rr = root.querySelector('#res-race');
@@ -352,6 +396,10 @@ export default {
   },
   actions: {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
+    'photo-pos-reset': (el, c) => {
+      const pp = el.closest('form');
+      for (const [k, t] of Object.entries(PHOTOS.tabs || {})) { const [x, y] = parsePos(t.pos); pp.elements[`${k}-x`].value = x; pp.elements[`${k}-y`].value = y; pp.querySelector(`.pp-prev[data-k="${k}"]`).style.backgroundPosition = `${x}% ${y}%`; }
+    },
 
     /* Ligue */
     'set-ds': async (el, c) => {
@@ -682,6 +730,10 @@ export default {
       const start = fromLocalInput(fd.get('start')), end = fromLocalInput(fd.get('end'));
       if (!start || !end || end <= start) return c.toast('Dates de période invalides.', 'error');
       c.run(() => c.store.admin.savePeriod(null, { label: fd.get('label').trim() || 'Mercato', start, end }), 'Période ajoutée.', btn);
+    },
+    'photo-pos': (f, fd, btn, c) => {
+      const photoPos = Object.fromEntries(Object.keys(PHOTOS.tabs || {}).map(k => [k, `${Math.round(Number(fd.get(k + '-x')) || 0)}% ${Math.round(Number(fd.get(k + '-y')) || 0)}%`]));
+      c.run(() => c.store.admin.saveSettings({ photoPos }), 'Cadrage des photos enregistré.', btn);
     },
     'price-auto': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
       priceAutoEnabled: !!fd.get('priceAutoEnabled'), priceAutoFactor: Number(fd.get('priceAutoFactor')) || 0, priceAutoMaxPct: Number(fd.get('priceAutoMaxPct')) || 0,

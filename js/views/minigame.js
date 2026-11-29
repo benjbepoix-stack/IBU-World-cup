@@ -4,9 +4,9 @@
 import { esc, fmtPts } from '../core/utils.js';
 import { icon, raceTitle, stageTitle, countdownEl } from '../ui.js';
 
-const W = 320, H = 150, R = 21, HIT = 11;            // cible : rayon visuel 21 px, zone de touche 11 px
+const W = 320, H = 150, R = 21, HIT = 9;             // cible : rayon visuel 21 px, zone de touche 9 px
 const CX = i => 40 + i * 60, CY = 75;
-const BREATH = 1.6;                                        // durée d'apnée avant tremblement (s)
+const BREATH = 1.3;                                        // durée d'apnée avant tremblement (s)
 
 function gameHtml() {
   const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R}"/>`).join('');
@@ -32,18 +32,18 @@ function runGame(root, onEnd) {
   let shot = 0, hits = 0, holding = false, holdStart = 0, t0 = performance.now(), raf = 0, over = false;
   let x = CX(0), y = CY, dx = (Math.random() - .5) * 10, dy = (Math.random() - .5) * 10;
   const ph = Array.from({ length: 4 }, () => Math.random() * Math.PI * 2);
-  const gust = () => (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 5);   // vent : décalage latéral, change à chaque balle
+  const gust = () => (Math.random() < .5 ? -1 : 1) * (4 + Math.random() * 6);   // vent : décalage latéral, change à chaque balle
   let wind = gust();
   const windEl = root.querySelector('#tir-wind');
-  const showWind = () => { if (windEl) windEl.textContent = `Vent ${wind < 0 ? '←' : '→'} ${Math.abs(wind) > 6 ? 'fort' : 'modéré'}`; };
+  const showWind = () => { if (windEl) windEl.textContent = `Vent ${wind < 0 ? '←' : '→'} ${Math.abs(wind) > 7 ? 'fort' : 'modéré'}`; };
   showWind();
   const amp = () => {
-    const fatigue = 1 + shot * 0.18;
-    if (!holding) return 28 * fatigue;
+    const fatigue = 1 + shot * 0.22;
+    if (!holding) return 30 * fatigue;
     const held = (performance.now() - holdStart) / 1000;
-    if (held < 0.45) return (28 - held * 40) * fatigue;          // la respiration se bloque
-    if (held < BREATH) return 10 * fatigue;                       // visée stable
-    return Math.min(44, 10 + (held - BREATH) * 40) * fatigue;    // manque d'air : tremblement
+    if (held < 0.5) return (30 - held * 36) * fatigue;           // la respiration se bloque
+    if (held < BREATH) return 12 * fatigue;                       // visée stable
+    return Math.min(48, 12 + (held - BREATH) * 45) * fatigue;    // manque d'air : tremblement
   };
   function frame(now) {
     const t = (now - t0) / 1000, a = amp();
@@ -83,7 +83,7 @@ function runGame(root, onEnd) {
 }
 
 // Fenêtre « Aujourd'hui » affichée à l'ouverture de l'app : rappel de pronostic et tir du jour.
-export function dailySheetHtml(L) {
+export function dailySheetHtml(L, isAdmin = false) {
   const p = L.pendingPred, g = L.minigame;
   const pred = p ? `<a class="feature-banner warn" href="#/pronostics/${esc(p.id)}" data-action="daily-go" data-href="#/pronostics/${esc(p.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(p))}</b><small>Départ dans ${countdownEl(p.start, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
   const game = !g.mine ? `<div class="card tir-card"><div class="row between"><b>🎯 Tir du jour</b><span class="badge">+${fmtPts(g.pts)} pts</span></div>
@@ -92,7 +92,15 @@ export function dailySheetHtml(L) {
     : `<p class="muted small">Tir du jour : ${g.mine.done ? `${g.mine.hits}/5${g.mine.hits === 5 ? ` · +${fmtPts(g.pts)} pts` : ''}` : 'tentative non terminée'}. Prochain tir demain à partir de 5 h.</p>`;
   const sw = L.stageWinner?.pending ? L.stageWinner.next : null;
   const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" data-action="daily-go" data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
-  return `<h2>Aujourd'hui</h2>${pred}${swHtml}${game}`;
+  const test = isAdmin ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-practice">🧪 Tester le tir (admin, sans points)</button>` : '';
+  return `<h2>Aujourd'hui</h2>${pred}${swHtml}${game}${test}`;
+}
+
+// Entraînement réservé à l'administrateur : même tir, rien n'est enregistré.
+export function practiceSheetHtml() {
+  return `<h2>Tir d'essai</h2><div class="card tir-card practice"><div class="row between"><b>🧪 Mode test</b><span class="badge">0 pt</span></div>
+    <p class="muted small">Réservé à l'administrateur, autant d'essais que vous voulez. Rien n'est enregistré et aucun point n'est gagné.</p>
+    <button class="btn primary block" data-action="tir-practice-go">Prendre le pas de tir</button></div>`;
 }
 
 export function shouldShowDaily(L) { return !!L.me && (!!L.pendingPred || !!L.stageWinner?.pending || !L.minigame.mine); }
@@ -101,6 +109,19 @@ export function dailyHandlers(c) {
   let stop = null;
   return {
     actions: {
+      'tir-practice': () => { stop?.(); c.closeModal(); c.openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
+      'tir-practice-go': el => {
+        if (!c.state.isAdmin) return;
+        const card = el.closest('.tir-card') || el.parentElement;
+        card.innerHTML = gameHtml();
+        stop = runGame(card, (hits, shots) => {
+          const win = hits === 5;
+          card.innerHTML = `<div class="tir-end ${win ? 'win' : ''}"><div class="tir-big">${hits}/5</div>
+            <b>${win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`}</b>
+            <p class="muted small">Essai sans points.</p>
+            <button class="btn primary block mt" data-action="tir-practice-go">Recommencer</button></div>`;
+        });
+      },
       'daily-go': el => { stop?.(); c.closeModal(); location.hash = el.dataset.href; },
       'tir-start': async el => {
         const card = el.closest('.tir-card') || el.parentElement;
