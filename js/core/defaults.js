@@ -53,10 +53,10 @@ export const DEFAULT_SETTINGS = {
   maxTransfers: 3,              // transferts (ventes) par période de mercato, 0 = illimité ; libres pendant une ouverture exceptionnelle
   generalPredictionWeight: 10,  // classement général = points Fantasy + gains pronostics (M) × ce coefficient
   priceAutoEnabled: true,
-  priceAutoFactor: 0.1,         // variation relative par tranche de 100 points d'écart à la moyenne
-  priceAutoMaxPct: 15,          // variation maximale par course (%)
+  priceAutoFactor: 0.08,        // variation relative par tranche de 100 points d'écart à la moyenne (équilibrage du 29/11 : 0,1 → 0,08)
+  priceAutoMaxPct: 10,          // variation maximale par course (%) (15 → 10)
   priceMin: 2,
-  priceMax: 30,
+  priceMax: 26,                 // (30 → 26) : la meilleure équipe devient abordable vers les Mondiaux, pas avant
   championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
   championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés
   gageFinal: '',                // gage du dernier, arrêté par l'administrateur après le Grand-Bornand
@@ -82,9 +82,9 @@ export const DEFAULT_SCORING = {
   relayBonusClean: 6,    // relais sans tour de pénalité
   relayPenaltyLoop: -3,  // par tour de pénalité de l'équipe
   relayPenaltySpare: -1, // par balle de pioche de l'équipe
-  globeExact: 50,        // Gros globe (top 10, fin de saison) : place exacte au général
-  globePresence: 20,     // dans le top 10 mais mal placé
-  globePerfect: 100,     // top 3 exact (par classement)
+  globeExact: 150,       // Gros globe (top 10, fin de saison) : place exacte au général (50 → 150)
+  globePresence: 40,     // dans le top 10 mais mal placé (20 → 40)
+  globePerfect: 300,     // top 3 exact (par classement) (100 → 300)
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
