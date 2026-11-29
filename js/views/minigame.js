@@ -142,7 +142,7 @@ function dailyHero(L) {
   const nr = !L.pendingPred && L.nextRace ? `<p class="dh-next">${icon('clock', 14)} ${esc(raceTitle(L.nextRace))} · dans ${countdownEl(L.nextRace.start, L.now)}</p>` : '';
   return `<div class="daily-hero">
     <div class="dh-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>
-    <div class="dh-text"><p class="dh-date">${esc(date)}</p><h2>Bonjour ${esc(me?.name || '')}</h2>${nr}</div>
+    <div class="dh-text"><p class="dh-date">${esc(date)}</p><h2>Aujourd\'hui</h2>${nr}</div>
   </div>${stats}`;
 }
 
