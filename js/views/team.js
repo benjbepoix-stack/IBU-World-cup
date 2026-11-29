@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge, picto } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winner : un homme et une femme de son équipe dont les points sont multipliés sur l'étape
@@ -7,7 +7,7 @@ export function stageWinnerCard(L) {
   const { current, next } = L.stageWinner || {};
   const k = L.scoring.stageWinnerCoef;
   const name = id => id ? esc(L.athletes[id]?.name || id) : '—';
-  const cur = current ? `<div class="sw-cur"><span class="muted small">${esc(stageTitle(current.stage))} (en cours)</span><b>${current.pick ? `★ ${name(current.pick.M)} · ★ ${name(current.pick.F)}` : 'Pas de stage winner choisi'}</b></div>` : '';
+  const cur = current ? `<div class="sw-cur"><span class="muted small">${esc(stageTitle(current.stage))} (en cours)</span><b>${current.pick ? `${picto('star', { size: 14 })} ${name(current.pick.M)} · ${picto('star', { size: 14 })} ${name(current.pick.F)}` : 'Pas de stage winner choisi'}</b></div>` : '';
   let form = '';
   if (next) {
     const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${next.pick?.[g] === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');

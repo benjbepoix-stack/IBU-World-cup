@@ -320,17 +320,8 @@ details summary { cursor: pointer; font-weight: 600; }
 .rank.r1 { background: linear-gradient(145deg, #f7d774, #d9a82e); color: #2b1d00; }
 .rank.r2 { background: linear-gradient(145deg, #e4e9ee, #aab5bf); color: #17222c; }
 .rank.r3 { background: linear-gradient(145deg, #e8b48a, #b87444); color: #24120a; }
-/* Dossards (classements de la saison) et fleurs (4e à 6e) */
-.bib { position: relative; display: inline-grid; place-items: center; width: var(--s, 30px); height: calc(var(--s, 30px) * 1.07); flex: none; vertical-align: middle; }
-.bib svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .28)); }
-.bib path { stroke: rgba(0, 0, 0, .22); stroke-width: .8; }
-.bib b { position: relative; top: 13%; font: 800 calc(var(--s, 30px) * .4) / 1 var(--font); }
-.bib.b1 path { fill: #ffd60a; } .bib.b1 b { color: #2b2100; }
-.bib.b2 path { fill: #d5dbe1; } .bib.b2 b { color: #1b2631; }
-.bib.b3 path { fill: #cf8a55; } .bib.b3 b { color: #2a1508; }
+/* Fleurs (4e à 6e) : picto posé sur le rang */
 .rank.flowers { position: relative; overflow: visible; }
-.rank.flowers i { position: absolute; right: -7px; bottom: -5px; font-style: normal; font-size: 14px; line-height: 1; }
-.rank.medal { background: none; font-size: 22px; padding: 0; }
 .mini-res { display: inline-block; padding: 0 6px; margin-right: 2px; border-radius: 6px; background: var(--surface-3); font-size: 11px; font-weight: 700; color: var(--text-2); }
 .mini-res.pod { background: var(--green-soft); color: var(--green); }
 .hl-blue { color: var(--accent); font-weight: 700; }
@@ -970,3 +961,26 @@ details.help > p { margin: 8px 0 0; }
 .auth-photo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .auth-photo .page-band-img { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
 .auth-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 20, .55) 0%, rgba(6, 12, 20, .2) 35%, rgba(6, 12, 20, .35) 60%, rgba(6, 12, 20, .8) 100%); }
+
+/* Pictos « trait fin » (js/core/pictos.js) : encre = texte, accent par picto, pastille discrète */
+.pk { --acc: #2f6fd6; display: inline-grid; place-items: center; flex: none; vertical-align: middle; line-height: 0; }
+.pk svg { width: var(--pk); height: var(--pk); overflow: visible; }
+.pk .a { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.pk .i { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.pk .t { fill: var(--acc); fill-opacity: .16; }
+.pk .af, .pk text { fill: var(--acc); stroke: none; }
+.pk .if { fill: currentColor; }
+.pk text { font: 800 12px/1 var(--font); }
+.pk.yellow { --acc: #d9a900; } .pk.gold { --acc: #c49a2c; } .pk.silver { --acc: #7f8c99; } .pk.bronze { --acc: #b8723f; }
+.pk.pink { --acc: #e0527a; } .pk.blue { --acc: #2f7fe0; } .pk.ice { --acc: #3d9bd6; }
+.pk-chip { width: calc(var(--pk) * 1.45); height: calc(var(--pk) * 1.45); border-radius: 30%; background: var(--surface, #fff); box-shadow: 0 0 0 1px rgba(12, 22, 32, .08), 0 1px 3px rgba(12, 22, 32, .08); color: var(--navy, #0c1620); }
+.pk.rank-pk { width: 34px; height: 34px; }
+.pk-title { display: inline-flex; align-items: center; gap: 6px; }
+.rank.flowers .pk { position: absolute; right: -8px; bottom: -6px; color: var(--navy, #0c1620); }
+.fb-ico .pk, .feature-banner .fb-ico { font-size: 0; }
+.race-best .pk, .badge.sw .pk, .sw-cur .pk { margin-right: 2px; transform: translateY(-1px); }
+.badge.sw .pk { color: #6b4a00; } .badge.sw .pk.gold { --acc: #8a5d00; }
+.race-king .crown { font-size: 0; }
+/* Fond sombre : accents plus lumineux, pastille en verre */
+body.worlds .pk-chip, .tabbar .pk-chip { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #fff; }
+body.worlds .pk.yellow { --acc: #ffd60a; } body.worlds .pk.gold { --acc: #e9c25a; } body.worlds .pk.silver { --acc: #c9d2db; } body.worlds .pk.bronze { --acc: #d08a52; }

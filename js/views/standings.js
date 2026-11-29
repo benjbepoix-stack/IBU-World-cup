@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, bib, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
 
 let tab = 'general';
 
@@ -23,7 +23,7 @@ function worlds(L) {
 const list3 = (L, t) => t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' ? fmtM(p[KEY[t]], true) : fmtPts(p[KEY[t]]) + ' pts' }));
 function podium(top, medals = false) {
   if (top.length < 2) return '';
-  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${medals ? ['', '🥇 ', '🥈 ', '🥉 '][n] : bib(n, 22) + ' '}${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
+  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${picto((medals ? 'medal' : 'bib') + n, { size: 22 })} ${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
   return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
 }
 
@@ -54,7 +54,7 @@ export default {
     let body = '';
     if (tab === 'worlds') {
       const stage = L.stageList.find(st => st.championship);
-      body = `<div class="worlds-head"><span class="medal-row">🥇🥈🥉</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
+      body = `<div class="worlds-head"><span class="medal-row">${picto('trophy', { size: 30, chip: true })}</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
         + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['Fantasy', p => fmtPts(p.wchF)], ['Pronos', p => fmtM(p.wchM, true)]]);
     }
     if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['Fantasy', p => fmtPts(p.fantasy)], ['Pronos', p => fmtM(p.predMoney, true)]])

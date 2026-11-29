@@ -3,6 +3,8 @@
 import { esc, initials, fmtM, fmtPts, fmtDate, fmtHour, countdown, values } from './core/utils.js';
 import { FORMATS, GENDERS, NATIONS, flagEmoji, GAGE_OPTIONS } from './core/defaults.js';
 import { PHOTOS } from './config/photos.js';
+import { picto } from './core/pictos.js';
+export { picto };
 
 const ILLUSTRATION = { sprint: 'track', pursuit: 'forest', individual: 'range', shortIndividual: 'range', mass: 'stadium', relay: 'stadium', mixedRelay: 'range', singleMixed: 'track' };
 export const raceImageUrl = r => PHOTOS[r?.format] || `assets/illustrations/${ILLUSTRATION[r?.format] || 'stadium'}.svg`;
@@ -155,21 +157,18 @@ export const SERIES_COLORS = ['#ff4d5e', '#4c8dff', '#f2f2f2', '#2ec4a6', '#f5b9
 export function rankBadge(n, kind) {
   // Classements de la saison : dossard jaune / argent / bronze, puis les fleurs (cérémonie des fleurs) du 4e au 6e
   if (kind === 'season') {
-    if (n >= 1 && n <= 3) return bib(n);
-    if (n >= 4 && n <= 6) return `<span class="rank flowers" title="Cérémonie des fleurs">${n}<i aria-hidden="true">💐</i></span>`;
+    if (n >= 1 && n <= 3) return picto('bib' + n, { size: 26, chip: true, cls: 'rank-pk' });
+    if (n >= 4 && n <= 6) return `<span class="rank flowers" title="Cérémonie des fleurs">${n}${picto('fleurs', { size: 16 })}</span>`;
     return `<span class="rank">${n ?? '—'}</span>`;
   }
   // Championnats du monde : médailles
-  if (kind === 'worlds' && n >= 1 && n <= 3) return `<span class="rank medal" title="${['Or', 'Argent', 'Bronze'][n - 1]}">${['🥇', '🥈', '🥉'][n - 1]}</span>`;
+  if (kind === 'worlds' && n >= 1 && n <= 3) return picto('medal' + n, { size: 26, chip: true, cls: 'rank-pk' });
   const cls = n === 1 ? 'r1' : n === 2 ? 'r2' : n === 3 ? 'r3' : '';
   return `<span class="rank ${cls}">${n ?? '—'}</span>`;
 }
 
-// Dossard de leader (1 = jaune, 2 = argent, 3 = bronze), avec le rang écrit dessus
-const BIB_LABEL = ['', 'Dossard jaune', 'Dossard argent', 'Dossard bronze'];
-export function bib(n, size = 30) {
-  return `<span class="bib b${n}" title="${BIB_LABEL[n]}" style="--s:${size}px"><svg viewBox="0 0 28 30" aria-hidden="true"><path d="M7.5 1h4q2.5 3.6 5 0h4l6 5.2-3.2 4.6-1.3-.9V28a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9.9l-1.3.9L.5 6.2z"/></svg><b>${n}</b></span>`;
-}
+// Dossard de leader (1 = jaune, 2 = argent, 3 = bronze)
+export const bib = (n, size = 22) => picto('bib' + n, { size });
 
 export function athleteName(L, id) {
   const a = L.athletes[id];
@@ -213,7 +212,7 @@ export function swBadge(L, uid, athleteId) {
   const { current, next } = L.stageWinner || {};
   for (const [sw, when] of [[current, 'en cours'], [next, 'à venir']]) {
     const p = sw?.picks?.[uid] || (uid === L.me?.uid ? sw?.pick : null);
-    if (p && (p.M === athleteId || p.F === athleteId)) return `<span class="badge sw" title="Stage winner · ${esc(stageTitle(sw.stage))} (${when})">★ Stage winner ${when === 'en cours' ? `×${esc(L.scoring.stageWinnerCoef)}` : `· ${esc(stageTitle(sw.stage))}`}</span>`;
+    if (p && (p.M === athleteId || p.F === athleteId)) return `<span class="badge sw" title="Stage winner · ${esc(stageTitle(sw.stage))} (${when})">${picto('star', { size: 13 })} Stage winner ${when === 'en cours' ? `×${esc(L.scoring.stageWinnerCoef)}` : `· ${esc(stageTitle(sw.stage))}`}</span>`;
   }
   return '';
 }
