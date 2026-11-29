@@ -12,11 +12,11 @@
  * (fichier database.rules.json).
  */
 export const firebaseConfig = {
-  apiKey: "VOTRE_API_KEY",
-  authDomain: "votre-projet.firebaseapp.com",
-  databaseURL: "https://votre-projet-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "votre-projet",
-  storageBucket: "votre-projet.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000",
+  apiKey: "AIzaSyCud4oP15zFjrHlo1HSaBv6ZxtlpXsJWxY",
+  authDomain: "mon-petit-biathlon-3639a.firebaseapp.com",
+  databaseURL: "https://mon-petit-biathlon-3639a-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "mon-petit-biathlon-3639a",
+  storageBucket: "mon-petit-biathlon-3639a.firebasestorage.app",
+  messagingSenderId: "463382341421",
+  appId: "1:463382341421:web:894bcef1e98c563d9795a4",
 };
