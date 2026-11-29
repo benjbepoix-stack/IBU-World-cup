@@ -6,6 +6,7 @@ import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml } from './views/minigame.js';
 import { photoFrame, layerStyles } from './core/photo-frame.js';
+import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import home from './views/home.js';
 import team from './views/team.js';
 import mercato from './views/mercato.js';
@@ -135,6 +136,7 @@ function showRefreshHint(on) {
 export function render() {
   pendingRender = false;
   const s = store.state;
+  if (!s.user || !s.member) document.getElementById('tuto-layer')?.remove();
   if (!s.booted) { app.innerHTML = splash('Chargement…'); shellKey = null; return; }
   if (s.bootError) { app.innerHTML = errorScreen(s.bootError); shellKey = null; return; }
   if (!s.authReady) { app.innerHTML = splash('Connexion…'); shellKey = null; return; }
@@ -159,7 +161,14 @@ export function render() {
   try {
     // Pronostic des globes obligatoire en arrivant dans la ligue (sauf pages d'administration)
     const L = store.league();
-    if (needsOnboarding(L, s) && !r.admin) main.innerHTML = `<div class="onboard">${onboarding(L, s)}</div>`;
+    const tuto = needsTuto(s) && !r.admin;
+    const layer = document.getElementById('tuto-layer');
+    if (!tuto) layer?.remove();
+    if (tuto) {
+      // Calque plein écran hors du contenu : les mises à jour de données ne ramènent pas au premier écran
+      if (!layer) { const d = document.createElement('div'); d.id = 'tuto-layer'; d.innerHTML = tutorialHtml(L, tutoReplay); document.body.appendChild(d); }
+      main.innerHTML = '';
+    } else if (needsOnboarding(L, s) && !r.admin) main.innerHTML = `<div class="onboard">${onboarding(L, s)}</div>`;
     else if (needsTeam(L) && !r.admin && r.id !== 'mercato') { go('mercato'); return; }
     else {
       main.innerHTML = r.view.render(ctx(), params);
@@ -182,13 +191,34 @@ function maybeShowDaily(r) {
   // On attend la vérification de version : sinon la fenêtre s'ouvre, puis l'app se met à jour et en rouvre une seconde.
   if (!updateChecked || updateTo || dailyShownAt || modalStack.length || r.admin) return;
   const L = store.league();
-  if (needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowDaily(L)) return;
+  if (needsTuto(store.state) || needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowDaily(L)) return;
   dailyShownAt = Date.now();
   setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league(), store.state.isAdmin), dailyHandlers(ctx()), { full: true }); }, 400);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) { dailyShownAt = 0; render(); }
 });
+
+// Visite guidée : à la création du compte, puis à la demande depuis « Plus »
+let tutoReplay = false, tutoDoneLocal = false;
+const needsTuto = s => tutoReplay || (!!s.member && !s.member.tutoSeen && !tutoDoneLocal);
+function tutoFinish() {
+  const wasReplay = tutoReplay;
+  tutoReplay = false; tutoDoneLocal = true;
+  if (!wasReplay) store.markTutoSeen().catch(e => console.warn('tutoSeen', e));
+  render();
+}
+{ // balayage gauche / droite entre les écrans
+  let x0 = null;
+  document.addEventListener('touchstart', e => { x0 = e.target.closest('.tuto') ? e.touches[0].clientX : null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    const root = document.querySelector('.tuto'); if (!root || Math.abs(dx) < 50) return;
+    const i = Number(root.dataset.i) + (dx < 0 ? 1 : -1);
+    if (!tutoGo(root, i) && dx < 0) tutoFinish();
+  }, { passive: true });
+}
 
 // Arrivée dans la ligue : gage du dernier puis pronostic des globes (définitif), avant d'accéder au jeu.
 const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && (!L.globes.preds[s.user.uid] || globesIncomplete(L.globes.preds[s.user.uid])) && L.athleteList.length);
@@ -250,7 +280,7 @@ function updateShell(r) {
   { let worlds = false; try { const L = store.league(), t = L.now; let preview = false; try { preview = localStorage.getItem('mpb-theme-worlds') === '1'; } catch {}
       worlds = preview || L.stageList.some(st => st.championship && st.first && st.first - 12 * 3600e3 <= t && t <= (st.last || st.first) + 24 * 3600e3); } catch {}
     document.body.classList.toggle('worlds', worlds); document.querySelector('meta[name=theme-color]')?.setAttribute('content', worlds ? '#17120a' : '#0c1620'); }
-  { let gate = false; try { const L = store.league(); gate = !r.admin && (needsOnboarding(L, store.state) || needsTeam(L)); } catch {} document.body.classList.toggle('gated', gate); }
+  { let gate = false; try { const L = store.league(); gate = !r.admin && (needsTuto(store.state) || needsOnboarding(L, store.state) || needsTeam(L)); } catch {} document.body.classList.toggle('gated', gate); }
   const band = document.querySelector('.page-band-img'), bandBg = document.querySelector('.page-band-bg');
   const bs = bandStyles(r.id);
   if (band && band.getAttribute('style') !== bs.img) band.setAttribute('style', bs.img);
@@ -342,10 +372,14 @@ const globalActions = {
     openModal(`<h2>Plus</h2><div class="more-list">
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
       ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
+      <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>
       ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, biathlètes, résultats, barèmes') : ''}
       <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>
     </div>`, {}, { sheet: true });
   },
+  'tuto-next': el => { const root = el.closest('.tuto'); if (!tutoGo(root, Number(root.dataset.i) + 1)) tutoFinish(); },
+  'tuto-done': () => tutoFinish(),
+  'tuto-replay': () => { closeModal(); tutoReplay = true; render(); },
   'more-go': el => { closeModal(); location.hash = el.getAttribute('href'); },
   'app-update': () => { if (updateTo) reloadTo(updateTo); },
   'force-render': () => { document.activeElement?.blur(); document.querySelectorAll('form[data-dirty]').forEach(f => delete f.dataset.dirty); render(); },

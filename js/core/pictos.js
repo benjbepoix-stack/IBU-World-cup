@@ -10,9 +10,12 @@ const G = {
   globe: () => `<circle cx="24" cy="20" r="15" class="a t"/><path d="M9 20h30M24 5c-6 5-6 25 0 30M24 5c6 5 6 25 0 30" ${A} stroke-width="1.3"/><path d="M18 37h12l3 7H15z" ${I}/>`,
   crown: () => `<path d="M7 36 9 14l9 9 6-13 6 13 9-9 2 22z" class="a t"/><rect x="7" y="37" width="34" height="5" rx="1.5" ${I}/><circle cx="24" cy="9" r="2.2" ${AF}/>`,
   star: () => `<path d="M24 5l5.6 11.6 12.8 1.8-9.3 8.9 2.3 12.6L24 33.9l-11.4 6 2.3-12.6-9.3-8.9 12.8-1.8z" class="a t"/>`,
+  duo: () => `<circle cx="17" cy="14" r="6" class="a t"/><path d="M5 40v-4a12 12 0 0 1 24 0v4" class="a t"/><circle cx="33" cy="16" r="5" ${I}/><path d="M31 27.5A10 10 0 0 1 43 37v3" ${I}/>`,
+  swap: () => `<path d="M8 16h28l-7-7M40 32H12l7 7" ${A}/><circle cx="8" cy="16" r="2.6" ${IF}/><circle cx="40" cy="32" r="2.6" ${IF}/>`,
+  aim: () => `<circle cx="24" cy="24" r="16" class="a t"/><circle cx="24" cy="24" r="6" ${A}/><path d="M24 3v8M24 37v8M3 24h8M37 24h8" ${I}/>`,
   flag: () => `<path d="M12 44V5" ${I}/><path d="M12 6h26l-5 8 5 8H12" class="a t"/>`,
 };
-const TONE = { tir: 'blue', bib1: 'yellow', bib2: 'silver', bib3: 'bronze', medal1: 'gold', medal2: 'silver', medal3: 'bronze', fleurs: 'pink', trophy: 'gold', globe: 'ice', crown: 'gold', star: 'gold', flag: 'blue' };
+const TONE = { tir: 'blue', bib1: 'yellow', bib2: 'silver', bib3: 'bronze', medal1: 'gold', medal2: 'silver', medal3: 'bronze', fleurs: 'pink', trophy: 'gold', globe: 'ice', crown: 'gold', star: 'gold', flag: 'blue', duo: 'blue', swap: 'ice', aim: 'pink' };
 const LABEL = { bib1: 'Dossard jaune', bib2: 'Dossard argent', bib3: 'Dossard bronze', medal1: 'Médaille d\'or', medal2: 'Médaille d\'argent', medal3: 'Médaille de bronze', fleurs: 'Cérémonie des fleurs' };
 
 // picto('bib1', { size: 30, chip: true })

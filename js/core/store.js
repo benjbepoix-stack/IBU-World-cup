@@ -501,6 +501,12 @@ export async function joinLeague(name, code, gage) {
 }
 
 // Proposition de gage du joueur (modifiable tant que l'administrateur n'a pas arrêté le choix final)
+// Visite guidée vue (une fois par compte)
+export async function markTutoSeen() {
+  if (!state.user || state.member?.tutoSeen) return;
+  await db().set(`members/${state.user.uid}/tutoSeen`, now());
+}
+
 export async function saveGage(gage) {
   const g = cleanGage(gage);
   if (!g || (g.choice === 'other' && !g.text)) throw new Error('Choisissez un gage ou écrivez le vôtre.');

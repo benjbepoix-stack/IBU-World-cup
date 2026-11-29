@@ -1011,3 +1011,21 @@ body.worlds .race-thumb .race-emblem, body.worlds .up-img .race-emblem, body.wor
 .page-band-img, .auth-photo .page-band-img { background-color: #eef4f8; }
 .page-band, .auth.has-photo { background: #eef4f8; }
 html { background: #f3f8fb; }
+
+/* Visite guidée (création de compte) : un message par écran, bouton « Suivant » */
+.tuto { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; padding: calc(16px + var(--safe-t, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(120% 80% at 50% 0%, #ffffff 0%, #f3f8fb 55%, #e6eff5 100%); color: #0c1620; touch-action: pan-y; }
+.tuto-skip { align-self: flex-end; background: none; border: 0; padding: 8px 4px; font: 600 15px/1 var(--font); color: #4a6074; cursor: pointer; }
+.tuto-track { position: relative; flex: 1; max-width: 420px; width: 100%; margin: 0 auto; }
+.tuto-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px;
+  opacity: 0; transform: translateX(40px); transition: opacity .35s ease, transform .45s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+.tuto-slide.past { transform: translateX(-40px); }
+.tuto-slide.on { opacity: 1; transform: none; pointer-events: auto; }
+.tuto-pk { margin-bottom: 14px; }
+.tuto-slide h1 { font: 700 30px/1.15 var(--display); letter-spacing: -.02em; margin: 0; }
+.tuto-slide p { font-size: 18px; line-height: 1.45; color: #3a4f63; margin: 0; max-width: 30ch; }
+.tuto-foot { max-width: 420px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.tuto-dots { display: flex; justify-content: center; gap: 7px; }
+.tuto-dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(12, 22, 32, .16); transition: width .3s, background .3s; }
+.tuto-dots i.on { width: 22px; background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .tuto-slide { transition: opacity .2s; transform: none !important; } }
