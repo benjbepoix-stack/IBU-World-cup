@@ -179,7 +179,8 @@ export function render() {
 // Fenêtre « Aujourd'hui » à l'ouverture de l'app (et au retour après plus d'une heure en arrière-plan)
 let dailyShownAt = 0;
 function maybeShowDaily(r) {
-  if (dailyShownAt || modalStack.length || r.admin) return;
+  // On attend la vérification de version : sinon la fenêtre s'ouvre, puis l'app se met à jour et en rouvre une seconde.
+  if (!updateChecked || updateTo || dailyShownAt || modalStack.length || r.admin) return;
   const L = store.league();
   if (needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowDaily(L)) return;
   dailyShownAt = Date.now();
@@ -433,15 +434,16 @@ setInterval(() => {
 // Mise à jour automatique : dès qu'une nouvelle version est publiée, l'application se recharge d'elle-même
 // (navigateur comme icône sur l'écran d'accueil), sans avoir à renvoyer le lien.
 const APP_VERSION = new URL(import.meta.url).searchParams.get('v') || '';
-let updateTo = null;
+let updateTo = null, updateChecked = false;
 async function checkUpdate() {
-  if (!APP_VERSION || !/^https?:/.test(location.protocol)) return;
+  if (!APP_VERSION || !/^https?:/.test(location.protocol)) { if (!updateChecked) { updateChecked = true; scheduleRender(); } return; }
+  const first = !updateChecked;
   try {
     const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return;
     const v = String((await r.json()).v || '');
-    if (v && v !== APP_VERSION) { updateTo = v; applyUpdate(); }
-  } catch {}
+    if (v && v !== APP_VERSION) { updateTo = v; if (first) { if (!reloadTo(v)) updateTo = null; } else applyUpdate(); }
+  } catch {} finally { if (first) { updateChecked = true; scheduleRender(); } }
 }
 function applyUpdate() {
   if (!updateTo) return;
@@ -452,15 +454,17 @@ function applyUpdate() {
 function reloadTo(v) {
   // Paramètre ?v= dans l'adresse : force l'iPhone à ignorer une page d'accueil gardée en cache.
   let tries = 0; try { tries = Number(sessionStorage.getItem('mpb-upd-' + v)) || 0; sessionStorage.setItem('mpb-upd-' + v, String(tries + 1)); } catch {}
-  if (tries >= 1) return; // déjà essayé : on évite toute boucle de rechargement
+  if (tries >= 1) return false; // déjà essayé : on évite toute boucle de rechargement
   const u = new URL(location.href); u.searchParams.set('v', v);
   location.replace(u.toString());
+  return true;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 window.addEventListener('focus', () => checkUpdate());
 setInterval(checkUpdate, 5 * 60e3);
-setTimeout(checkUpdate, 1500);
+checkUpdate(); // dès le lancement, avant la fenêtre « Aujourd'hui »
+setTimeout(() => { if (!updateChecked) { updateChecked = true; scheduleRender(); } }, 4000); // réseau lent : on n'attend pas plus
 
 window.addEventListener('hashchange', () => { if (!modalStack.length) render(); else { while (modalStack.length) closeModal(); render(); } });
 store.onChange(scheduleRender);
