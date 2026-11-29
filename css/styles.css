@@ -1041,3 +1041,10 @@ html { background: #f3f8fb; }
 .tir-time { font: 800 22px/1.2 var(--display); font-variant-numeric: tabular-nums; color: var(--text); margin: -2px 0 8px; }
 .tir-record { font-size: 13.5px; margin: 10px 0 12px; color: var(--text-2); }
 .tir-newrec { display: inline-block; margin: 12px 0 0; padding: 5px 12px; border-radius: 999px; background: rgba(196, 154, 44, .16); color: #8a6a12; font-weight: 700; font-size: 13.5px; }
+/* En-tête du tir sur une seule ligne, même sur petit écran */
+.tir-head { flex-wrap: nowrap; align-items: center; gap: 10px; }
+.tir-head > * { white-space: nowrap; }
+.tir-head .tir-wind { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tir, .tir-card { min-width: 0; max-width: 100%; }
+.tir-head .tir-wind { font-size: 13px; }
+.tir-head .tir-chrono, .tir-head .tir-count { flex: none; font-size: 15px; }
