@@ -87,6 +87,7 @@ export const DEFAULT_SCORING = {
   globePerfect: 300,     // top 3 exact (par classement) (100 → 300)
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
+  minigameRecord: 200,  // Tir du jour : meilleur chrono de la saison sur un 5/5, attribué en fin de saison
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
 };
 
@@ -118,6 +119,7 @@ export const SCORING_LABELS = {
   globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 10 mais mal placé (pts)', globePerfect: 'Globes : top 3 exact (pts)',
   stageWinnerCoef: 'Stage winner : coefficient des points',
   minigameWin: 'Tir du jour : points pour 5/5',
+  minigameRecord: 'Tir du jour : record de la saison (meilleur chrono)',
 };
 
 export const REWARD_LABELS = {

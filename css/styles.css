@@ -1035,3 +1035,9 @@ html { background: #f3f8fb; }
 .tir-quote { font: 700 20px/1.3 var(--display); letter-spacing: -.01em; margin: 0 0 6px; color: var(--text); }
 @keyframes tirpop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tir-photo { animation: none; } }
+
+/* Tir du jour : chrono et record de la saison */
+.tir-chrono { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; color: var(--accent); }
+.tir-time { font: 800 22px/1.2 var(--display); font-variant-numeric: tabular-nums; color: var(--text); margin: -2px 0 8px; }
+.tir-record { font-size: 13.5px; margin: 10px 0 12px; color: var(--text-2); }
+.tir-newrec { display: inline-block; margin: 12px 0 0; padding: 5px 12px; border-radius: 999px; background: rgba(196, 154, 44, .16); color: #8a6a12; font-weight: 700; font-size: 13.5px; }
