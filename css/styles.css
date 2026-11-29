@@ -1007,5 +1007,7 @@ body.worlds .race-thumb .race-emblem, body.worlds .up-img .race-emblem, body.wor
 .center-screen .muted { color: #4a6074; }
 .center-screen .logo-mark { background: #fff; border: 1px solid rgba(12, 22, 32, .08); color: #14304a; box-shadow: 0 6px 20px rgba(20, 48, 74, .12); }
 
-/* Fond uni sous les photos le temps qu'elles chargent */
-.page-band-img, .auth-photo .page-band-img { background-color: #14304a; }
+/* Fond blanc arctique uni sous les photos le temps qu'elles chargent (comme les écrans de chargement) */
+.page-band-img, .auth-photo .page-band-img { background-color: #eef4f8; }
+.page-band, .auth.has-photo { background: #eef4f8; }
+html { background: #f3f8fb; }
