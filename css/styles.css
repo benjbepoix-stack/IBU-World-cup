@@ -837,3 +837,19 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .tir-end { text-align: center; padding: 14px 4px; }
 .tir-big { font-size: 48px; font-weight: 800; letter-spacing: -.03em; color: #ff3b30; }
 .tir-end.win .tir-big { color: #179a4b; }
+
+/* Fenêtre « Aujourd'hui » en plein écran au lancement */
+.modal-wrap.full { align-items: stretch; padding: 0; background: var(--bg); }
+.modal.full { max-width: none; width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; transform: translateY(24px); opacity: .6; transition: transform .45s var(--ease-sheet), opacity .3s; padding: calc(var(--safe-t, env(safe-area-inset-top)) + 64px) 18px calc(28px + var(--safe-b)); background: radial-gradient(120% 60% at 50% 0%, #1d3a5c 0%, #0b1d2e 55%, #08131f 100%); color: #fff; }
+.modal-wrap.full.in .modal.full { transform: none; opacity: 1; }
+.modal.full .modal-close { top: calc(env(safe-area-inset-top) + 14px); right: 14px; background: rgba(255, 255, 255, .14); color: #fff; }
+.modal.full h2 { color: #fff; font-size: 34px; margin-bottom: 18px; }
+.modal.full > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+.modal.full .feature-banner { margin-bottom: 12px; }
+.modal.full .tir-card { margin-top: 18px; }
+.modal.full > p.muted { color: rgba(255, 255, 255, .72); }
+.tir-head { gap: 10px; }
+.tir-wind { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--muted, #6b7280); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .modal.full { transform: none; transition: opacity .2s; } }
+.modal.full::before { display: none; }
+.modal.full .card { color: var(--text); }

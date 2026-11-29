@@ -406,6 +406,9 @@ export function league() {
   const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
   const nextStage = stageList.find(st => st.first && st.first > t);
   const stageWinner = { current: swOf(curStage), next: swOf(nextStage) };
+  // Rappel : entre deux étapes (ou à moins de 5 jours de la suivante), stage winners pas encore choisis
+  const nx = stageWinner.next;
+  stageWinner.pending = !!(me && nx && !nx.pick && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0 };
@@ -607,7 +610,7 @@ export const admin = {
       const t = now();
       pts.forEach(([id, v]) => {
         const a = L.athletes[id]; if (!a) return;
-        const np = adjustedPrice(Number(a.price), v.total, avg, L.settings);
+        const np = adjustedPrice(Number(a.price), v.total, avg, L.settings, race);
         if (np !== Number(a.price)) { updates[dsPath(`athletes/${id}/price`)] = np; updates[dsPath(`athletes/${id}/history/${t}`)] = np; }
       });
       sc.priceAdjusted = true;

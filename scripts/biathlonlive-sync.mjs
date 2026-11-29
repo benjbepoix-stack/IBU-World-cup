@@ -317,7 +317,7 @@ async function main() {
     const t = race.start + 3 * 3600e3;
     for (const [aid, v] of pts) {
       const a = athletes[aid]; if (!a) continue;
-      a.price = adjustedPrice(a.price, v.total, avg, settings);
+      a.price = adjustedPrice(a.price, v.total, avg, settings, race);
       a.history[t] = a.price;
     }
   }
