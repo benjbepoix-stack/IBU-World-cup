@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, bib, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
 
 let tab = 'general';
 
@@ -23,7 +23,7 @@ function worlds(L) {
 const list3 = (L, t) => t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' ? fmtM(p[KEY[t]], true) : fmtPts(p[KEY[t]]) + ' pts' }));
 function podium(top, medals = false) {
   if (top.length < 2) return '';
-  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${medals ? ['', '🥇 ', '🥈 ', '🥉 '][n] : ''}${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
+  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${medals ? ['', '🥇 ', '🥈 ', '🥉 '][n] : bib(n, 22) + ' '}${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
   return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
 }
 
@@ -46,7 +46,7 @@ export default {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
     const table = (list, cols) => list.length ? `<div class="table-wrap"><table class="table standings"><thead><tr><th>#</th><th>Participant</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>
-      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]])}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><b>${esc(p.name)}</b>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}<span class="muted small see-team">Voir l'équipe ›</span></button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
+      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><b>${esc(p.name)}</b>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}<span class="muted small see-team">Voir l'équipe ›</span></button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>` : empty('Aucun participant');
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
