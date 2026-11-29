@@ -63,7 +63,7 @@ export default {
       ${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
         ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}
       </tbody></table></div>` : empty('Aucun transfert', 'Les achats et ventes apparaîtront ici après la constitution de votre équipe.')}
-      ${me.minigameWins ? `<p class="muted small keep">Tir du jour : <b>${me.minigameWins}</b> fois 5/5, soit <b class="pos">+${fmtPts(me.minigamePts)} pts</b></p>` : ''}
+      ${me.minigameWins ? `<p class="muted small keep">Tir du jour : <b>${me.minigameWins}</b> fois 5/5${me.minigameBest ? `, meilleur chrono <b>${(me.minigameBest / 1000).toFixed(2).replace('.', ',')} s</b>` : ''}${me.minigameRecordPts ? ', record de la saison' : ''}, soit <b class="pos">+${fmtPts(me.minigamePts)} pts</b></p>` : ''}
       ${me.predMoney ? `<p class="muted small keep">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}
     </div>`;
   },

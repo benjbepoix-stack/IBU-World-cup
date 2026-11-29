@@ -28,7 +28,7 @@ export function windOfDay(day) {
 function gameHtml(w) {
   const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R}"/>`).join('');
   return `<div class="tir">
-    <div class="tir-head"><b>Tir du jour</b><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span><span class="tir-count" id="tir-count">0 / 5</span></div>
+    <div class="tir-head"><b>Tir du jour</b><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span><span class="tir-chrono" id="tir-chrono">0,00 s</span><span class="tir-count" id="tir-count">0 / 5</span></div>
     <div class="tir-range">
       <svg viewBox="0 0 ${W} ${H}" class="tir-plate" aria-hidden="true">
         <rect x="6" y="${CY - 34}" width="${W - 12}" height="68" rx="34" class="plate"/>
@@ -42,10 +42,16 @@ function gameHtml(w) {
   </div>`;
 }
 
+// Chrono : de la prise du pas de tir à la 5e balle
+export const fmtChrono = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
+const recordLine = g => g.record
+  ? `<p class="tir-record">🏆 Record de la saison : <b>${fmtChrono(g.record.ms)}</b> · ${esc(g.record.name)}${g.recordPts ? ` <span class="muted">(+${fmtPts(g.recordPts)} pts ${g.seasonOver ? 'attribués' : 'en fin de saison'})</span>` : ''}</p>`
+  : `<p class="tir-record">🏆 Pas encore de record : le meilleur chrono sur un 5/5 de la saison gagne ${fmtPts(g.recordPts)} pts.</p>`;
+
 // Lance le jeu dans l'élément donné ; appelle onEnd(hits) à la fin.
 function runGame(root, onEnd, w) {
   const scope = root.querySelector('#tir-scope'), btn = root.querySelector('#tir-btn'), bar = root.querySelector('#tir-breath-bar');
-  const count = root.querySelector('#tir-count'), help = root.querySelector('#tir-help');
+  const count = root.querySelector('#tir-count'), help = root.querySelector('#tir-help'), chrono = root.querySelector('#tir-chrono');
   let shot = 0, hits = 0, holding = false, holdStart = 0, t0 = performance.now(), raf = 0, over = false;
   let x = CX(0), y = CY, dx = (Math.random() - .5) * 10, dy = (Math.random() - .5) * 10;
   const ph = Array.from({ length: 4 }, () => Math.random() * Math.PI * 2);
@@ -68,6 +74,7 @@ function runGame(root, onEnd, w) {
     const pulse = Math.sin(t * 7.5) > 0.92 ? 1.6 : 0;
     x = CX(shot) + wind * (0.7 + 0.3 * Math.sin(t * 0.9)) + a * (Math.sin(t * 1.7 + ph[0]) * 0.8 + Math.sin(t * 3.1 + ph[1]) * 0.35) + dx * a / 20;
     y = CY + a * (Math.sin(t * 1.3 + ph[2]) * 0.6 + Math.sin(t * 2.6 + ph[3]) * 0.3) + dy * a / 20 + pulse;
+    if (chrono) chrono.textContent = fmtChrono(now - t0);
     scope.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     if (holding) { const held = (now - holdStart) / 1000; bar.style.transform = `scaleX(${Math.min(1, held / BREATH)})`; bar.classList.toggle('over', held > BREATH); }
     if (!over) raf = requestAnimationFrame(frame);
@@ -85,8 +92,9 @@ function runGame(root, onEnd, w) {
     if (hit) hits++;
     shot++;
     count.textContent = `${hits} / ${shot}`;
-    if (!hit) { over = true; cancelAnimationFrame(raf); setTimeout(() => onEnd(hits, shot), 650); return; } // une faute : c'est perdu
-    if (shot === 5) { over = true; cancelAnimationFrame(raf); setTimeout(() => onEnd(hits, shot), 650); return; }
+    const ms = performance.now() - t0;
+    if (!hit) { over = true; cancelAnimationFrame(raf); setTimeout(() => onEnd(hits, shot, ms), 650); return; } // une faute : c'est perdu
+    if (shot === 5) { over = true; cancelAnimationFrame(raf); if (chrono) chrono.textContent = fmtChrono(ms); setTimeout(() => onEnd(hits, shot, ms), 650); return; }
     btn.textContent = 'Maintenir pour viser';
     help.textContent = `Cible ${shot + 1} sur 5.`;
   };
@@ -105,8 +113,9 @@ export function dailySheetHtml(L, isAdmin = false) {
   const game = !g.mine ? `<div class="card tir-card"><div class="row between"><b class="pk-title">${picto('tir', { size: 22 })} Tir du jour</b><span class="badge">+${fmtPts(g.pts)} pts</span></div>
       <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></p>
       <p class="muted small">5 cibles, 1 seul essai. Blanchissez les 5 cibles pour gagner ${fmtPts(g.pts)} points. Une faute et c'est fini pour aujourd'hui. Le vent change chaque jour : plus il est fort, plus la visée dérive.</p>
+      ${recordLine(g)}
       <button class="btn primary block" data-action="tir-start">Prendre le pas de tir</button></div>`
-    : `<p class="muted small">Tir du jour : ${g.mine.done ? `${g.mine.hits}/5${g.mine.hits === 5 ? ` · +${fmtPts(g.pts)} pts` : ''}` : 'tentative non terminée'}. Prochain tir demain à partir de 5 h.</p>`;
+    : `<p class="muted small">Tir du jour : ${g.mine.done ? `${g.mine.hits}/5${g.mine.hits === 5 ? ` · +${fmtPts(g.pts)} pts${g.mine.ms ? ` · ${fmtChrono(g.mine.ms)}` : ''}` : ''}` : 'tentative non terminée'}. Prochain tir demain à partir de 5 h.</p>${recordLine(g)}`;
   const sw = L.stageWinner?.pending ? L.stageWinner.next : null;
   const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" data-action="daily-go" data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
   const test = isAdmin ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-practice">🧪 Tester le tir (admin, sans points)</button>` : '';
@@ -135,11 +144,12 @@ const MSG_LOSE = [
   'Un tir raté, pas la saison. On y retourne demain !',
 ];
 const pick = a => a[Math.floor(Math.random() * a.length)];
-export function tirEndHtml(win, hits, title, sub, extra = '') {
+export function tirEndHtml(win, hits, title, sub, extra = '', ms = null) {
   return `<div class="tir-end ${win ? 'win' : ''}">
     <img class="tir-photo" src="assets/photos/${win ? 'tir-gagne' : 'tir-rate'}.webp" alt="">
     <p class="tir-quote">« ${esc(pick(win ? MSG_WIN : MSG_LOSE))} »</p>
     <div class="tir-big">${hits}/5</div>
+    ${win && ms ? `<div class="tir-time">⏱ ${fmtChrono(ms)}</div>` : ''}
     <b>${title}</b>
     <p class="muted small">${sub}</p>${extra}</div>`;
 }
@@ -154,10 +164,10 @@ export function dailyHandlers(c) {
         const card = el.closest('.tir-card') || el.parentElement;
         const w = windOfDay('essai-' + Math.random());   // vent au hasard à chaque essai
         card.innerHTML = gameHtml(w);
-        stop = runGame(card, (hits, shots) => {
+        stop = runGame(card, (hits, shots, ms) => {
           const win = hits === 5;
           card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Essai sans points · vent ${esc(w.text)}.`,
-            '<button class="btn primary block mt" data-action="tir-practice-go">Recommencer</button>');
+            '<button class="btn primary block mt" data-action="tir-practice-go">Recommencer</button>', ms);
         }, w);
       },
       'daily-go': el => { stop?.(); c.closeModal(); location.hash = el.dataset.href; },
@@ -166,11 +176,15 @@ export function dailyHandlers(c) {
         try { await c.store.startMinigame(); } catch (e) { c.toast(e.message, 'error'); return; }
         const w = windOfDay(c.L.minigame.day);
         card.innerHTML = gameHtml(w);
-        stop = runGame(card, async (hits, shots) => {
-          try { await c.store.finishMinigame(hits); } catch (e) { c.toast(e.message, 'error'); }
+        stop = runGame(card, async (hits, shots, ms) => {
+          const prev = c.L.minigame.record;
+          try { await c.store.finishMinigame(hits, ms); } catch (e) { c.toast(e.message, 'error'); }
           const win = hits === 5;
-          card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! +${fmtPts(c.L.minigame.pts)} points` : `Raté sur la cible ${shots}.`,
-            win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.');
+          const newRecord = win && (!prev || ms < prev.ms);
+          const g = c.store.league().minigame;
+          card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! +${fmtPts(g.pts)} points` : `Raté sur la cible ${shots}.`,
+            win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.',
+            (newRecord ? '<p class="tir-newrec">Nouveau record de la saison !</p>' : '') + recordLine(g), win ? ms : null);
         }, w);
       },
     },

@@ -347,6 +347,20 @@ export function league() {
   entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });
   entries(d.bots).forEach(([uid, b]) => participants.push({ uid, name: b.name, isBot: true }));
 
+  // Record de la saison au tir du jour (meilleur chrono sur un 5/5) : bonus attribué en fin de saison
+  const realRaces = raceList.filter(r => isRealRace(r.id, r) && r.status !== 'cancelled');
+  const lastRealRace = realRaces[realRaces.length - 1];
+  const seasonOver = !!globes?.standings?.final || !!(lastRealRace && lastRealRace.validated);
+  let tirRecord = null;
+  for (const p of participants) {
+    entries(d.minigame?.[p.uid]).forEach(([day, x]) => {
+      const ms = Number(x?.ms);
+      if (!x?.done || x.hits !== 5 || !(ms >= 1000)) return;
+      if (!tirRecord || ms < tirRecord.ms || (ms === tirRecord.ms && x.at < tirRecord.at)) tirRecord = { uid: p.uid, name: p.name, ms, day, at: x.at };
+    });
+  }
+  const tirRecordPts = Number(scoringIn.minigameRecord) || 0;
+
   for (const p of participants) {
     const team = teams[p.uid];
     const txs = sortedTransactions(team);
@@ -377,6 +391,10 @@ export function league() {
     fantasy += p.globes.pts;
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
     p.minigamePts = p.minigameWins * (Number(scoringIn.minigameWin) || 0);
+    p.minigameBest = Math.min(...values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5 && Number(x.ms) >= 1000).map(x => Number(x.ms)), Infinity);
+    if (!isFinite(p.minigameBest)) p.minigameBest = null;
+    p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
+    p.minigamePts += p.minigameRecordPts;
     fantasy += p.minigamePts;
     p.fantasy = round1(fantasy);
     p.predMoney = round1(predMoney);
@@ -449,7 +467,7 @@ export function league() {
   stageWinner.pending = !!(me && nx && !nx.pick && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
-  const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0 };
+  const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0, record: tirRecord, recordPts: tirRecordPts, seasonOver };
   // Rappel : prochaine course à venir sans pronostic, sans délai (dès que la précédente est partie)
   const pendingPred = me ? upcoming.find(r => !state.predictions[r.id]?.[me.uid]) || null : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -552,11 +570,14 @@ export async function startMinigame() {
   if (L.minigame.mine) throw new Error('Vous avez déjà tiré aujourd\'hui. Revenez demain à partir de 5 h.');
   await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), { hits: 0, at: now(), done: false });
 }
-export async function finishMinigame(hits) {
+export async function finishMinigame(hits, ms) {
   const L = league();
   const cur = L.minigame.mine;
   if (!cur || cur.done) return;
-  await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), { hits: Math.max(0, Math.min(5, Math.round(hits))), at: now(), done: true });
+  const h = Math.max(0, Math.min(5, Math.round(hits)));
+  const rec = { hits: h, at: now(), done: true };
+  if (h === 5 && Number(ms) >= 1000) rec.ms = Math.round(ms);   // chrono du 5/5, pour le record de la saison
+  await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), rec);
 }
 
 export async function saveStageWinner(stageId, pick) {
