@@ -5,7 +5,9 @@ name: Synchronisation des résultats
 # data/ibu/season.json, lu par l'application. Le fichier n'est réécrit que s'il change.
 on:
   schedule:
-    - cron: '*/15 * * * *'   # toutes les 15 minutes (GitHub peut décaler de quelques minutes)
+    # GitHub saute souvent les lancements programmés : chaque lancement tourne donc ~5 h 40
+    # et synchronise toutes les 10 minutes. Il suffit qu'un lancement par demi-journée passe.
+    - cron: '7 * * * *'
   workflow_dispatch: {}       # lancement manuel : onglet Actions › Synchronisation des résultats › Run workflow
   push:
     paths: ['scripts/biathlonlive-sync.mjs', '.github/workflows/ibu-sync.yml']
@@ -20,20 +22,23 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Récupérer les résultats
-        run: node scripts/biathlonlive-sync.mjs
-      - name: Enregistrer les changements
+      - name: Synchroniser toutes les 10 minutes (environ 5 h 40)
         run: |
-          if git diff --quiet -- data/ibu && [ -z "$(git ls-files --others -- data/ibu)" ]; then echo "Aucun changement"; exit 0; fi
           git config user.name "results-sync[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ibu
-          git commit -m "Résultats mis à jour"
-          git pull --rebase -q
-          git push
+          ROUNDS=34; [ "${{ github.event_name }}" = "push" ] && ROUNDS=1
+          for i in $(seq 1 $ROUNDS); do
+            node scripts/biathlonlive-sync.mjs || echo "Échec de la synchronisation, nouvel essai dans 10 min"
+            if git diff --quiet -- data/ibu && [ -z "$(git ls-files --others -- data/ibu)" ]; then echo "Aucun changement"
+            else
+              git add data/ibu && git commit -q -m "Résultats mis à jour"
+              git pull --rebase -q && git push -q || echo "Envoi impossible, nouvel essai au prochain tour"
+            fi
+            if [ "$i" -lt "$ROUNDS" ]; then sleep 600; fi
+          done
