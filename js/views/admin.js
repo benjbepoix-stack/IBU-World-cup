@@ -9,17 +9,19 @@ import { PHOTOS } from '../config/photos.js';
 // Cadrage des photos d'onglet : "x% y%"
 const parsePos = s => { const m = /^\s*(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : [50, 50]; };
 function photoPosCard(L) {
-  const cur = L.settings.photoPos || {};
+  const cur = L.settings.photoPos || {}, zoom = L.settings.photoZoom || {};
   const rows = Object.entries(PHOTOS.tabs || {}).map(([k, t]) => {
     const [x, y] = parsePos(cur[k] || t.pos);
+    const z = Math.round((Number(zoom[k]) || 1) * 100);
     return `<div class="pp-row" data-k="${k}">
-      <div class="pp-prev" data-k="${k}" style="background-image:url('${esc(t.src)}');background-position:${x}% ${y}%"><span>${esc(t.label || k)}</span></div>
+      <div class="pp-prev" data-k="${k}"><div class="pp-img" style="background-image:url('${esc(t.src)}');background-position:${x}% ${y}%;transform:scale(${z / 100});transform-origin:${x}% ${y}%"></div><span>${esc(t.label || k)}</span></div>
       <label class="pp-sl">Horizontal<input type="range" min="0" max="100" step="1" name="${k}-x" value="${x}"></label>
       <label class="pp-sl">Vertical<input type="range" min="0" max="100" step="1" name="${k}-y" value="${y}"></label>
+      <label class="pp-sl pp-zoom">Zoom <output name="${k}-zo">${z} %</output><input type="range" min="50" max="300" step="5" name="${k}-z" value="${z}"></label>
     </div>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
-    <p class="muted small">Faites glisser la photo dans l'aperçu (ou utilisez les curseurs) pour choisir la partie visible en haut de chaque onglet sur téléphone.</p>
+    <p class="muted small">Faites glisser la photo dans l'aperçu (ou utilisez les curseurs) pour choisir la partie visible en haut de chaque onglet sur téléphone. Zoom au-dessus de 100 % pour agrandir, en dessous pour élargir (les bords deviennent sombres).</p>
     <form data-submit="photo-pos" id="photo-pos" class="pp-list">${rows}
       <div class="row end gap-s"><button type="button" class="btn ghost" data-action="photo-pos-reset">Cadrage d'origine</button><button class="btn primary">Enregistrer</button></div>
     </form></div>`;
@@ -361,7 +363,12 @@ export default {
   mount(root, ctx) {
     const pp = root.querySelector('#photo-pos');
     if (pp) {
-      const apply = k => { const x = pp.elements[`${k}-x`].value, y = pp.elements[`${k}-y`].value; pp.querySelector(`.pp-prev[data-k="${k}"]`).style.backgroundPosition = `${x}% ${y}%`; };
+      const apply = k => {
+        const x = pp.elements[`${k}-x`].value, y = pp.elements[`${k}-y`].value, z = pp.elements[`${k}-z`].value;
+        const img = pp.querySelector(`.pp-prev[data-k="${k}"] .pp-img`);
+        img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = `scale(${z / 100})`;
+        pp.elements[`${k}-zo`].value = `${z} %`;
+      };
       pp.addEventListener('input', e => { const k = e.target.closest('.pp-row')?.dataset.k; if (k) apply(k); });
       // Glisser l'aperçu : déplacer le doigt vers la droite montre la partie gauche, comme on pousse une photo
       pp.querySelectorAll('.pp-prev').forEach(el => {
@@ -369,8 +376,9 @@ export default {
         el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); const k = el.dataset.k; start = { x: e.clientX, y: e.clientY, px: Number(pp.elements[`${k}-x`].value), py: Number(pp.elements[`${k}-y`].value) }; e.preventDefault(); });
         el.addEventListener('pointermove', e => {
           if (!start) return; const k = el.dataset.k, r = el.getBoundingClientRect();
-          pp.elements[`${k}-x`].value = Math.round(Math.max(0, Math.min(100, start.px - (e.clientX - start.x) / r.width * 100)));
-          pp.elements[`${k}-y`].value = Math.round(Math.max(0, Math.min(100, start.py - (e.clientY - start.y) / r.height * 100)));
+          const z = Number(pp.elements[`${k}-z`].value) / 100 || 1;
+          pp.elements[`${k}-x`].value = Math.round(Math.max(0, Math.min(100, start.px - (e.clientX - start.x) / r.width * 100 / z)));
+          pp.elements[`${k}-y`].value = Math.round(Math.max(0, Math.min(100, start.py - (e.clientY - start.y) / r.height * 100 / z)));
           apply(k);
         });
         const end = () => { start = null; };
@@ -398,7 +406,10 @@ export default {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
     'photo-pos-reset': (el, c) => {
       const pp = el.closest('form');
-      for (const [k, t] of Object.entries(PHOTOS.tabs || {})) { const [x, y] = parsePos(t.pos); pp.elements[`${k}-x`].value = x; pp.elements[`${k}-y`].value = y; pp.querySelector(`.pp-prev[data-k="${k}"]`).style.backgroundPosition = `${x}% ${y}%`; }
+      for (const [k, t] of Object.entries(PHOTOS.tabs || {})) {
+        const [x, y] = parsePos(t.pos); pp.elements[`${k}-x`].value = x; pp.elements[`${k}-y`].value = y; pp.elements[`${k}-z`].value = 100; pp.elements[`${k}-zo`].value = '100 %';
+        const img = pp.querySelector(`.pp-prev[data-k="${k}"] .pp-img`); img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = 'scale(1)';
+      }
     },
 
     /* Ligue */
@@ -733,7 +744,8 @@ export default {
     },
     'photo-pos': (f, fd, btn, c) => {
       const photoPos = Object.fromEntries(Object.keys(PHOTOS.tabs || {}).map(k => [k, `${Math.round(Number(fd.get(k + '-x')) || 0)}% ${Math.round(Number(fd.get(k + '-y')) || 0)}%`]));
-      c.run(() => c.store.admin.saveSettings({ photoPos }), 'Cadrage des photos enregistré.', btn);
+      const photoZoom = Object.fromEntries(Object.keys(PHOTOS.tabs || {}).map(k => [k, Math.max(0.5, Math.min(3, Math.round(Number(fd.get(k + '-z')) || 100) / 100))]));
+      c.run(() => c.store.admin.saveSettings({ photoPos, photoZoom }), 'Cadrage des photos enregistré.', btn);
     },
     'price-auto': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
       priceAutoEnabled: !!fd.get('priceAutoEnabled'), priceAutoFactor: Number(fd.get('priceAutoFactor')) || 0, priceAutoMaxPct: Number(fd.get('priceAutoMaxPct')) || 0,

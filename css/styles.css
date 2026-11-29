@@ -863,3 +863,14 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .pp-sl { font-size: 13px; color: var(--muted, #6b7280); display: grid; gap: 4px; }
 .pp-sl input[type=range] { width: 100%; padding: 0; height: 28px; background: none; box-shadow: none; border: 0; }
 form.pp-list .pp-sl input[type=range] { background: transparent !important; box-shadow: none !important; border: 0 !important; min-height: 0; height: 30px; padding: 0; accent-color: #0a84ff; }
+.tir-forecast { margin: 6px 0 2px; font-size: 15px; }
+.pp-prev { background: #0b1d2e; }
+.pp-img { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
+.pp-prev::after { z-index: 0; }
+.pp-prev span { z-index: 2; }
+.pp-zoom { grid-column: 1 / -1; }
+.pp-zoom output { font-weight: 600; color: var(--text); margin-left: 4px; }
+.page-band { background: #0b1d2e; }
+.page-band-img { background-repeat: no-repeat; }
+.modal.full .tir-test-btn { color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .25); }
+form.pp-list .pp-sl input[type=range] { -webkit-appearance: auto; appearance: auto; }
