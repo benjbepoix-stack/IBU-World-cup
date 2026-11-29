@@ -28,7 +28,7 @@ const FORMAT_ICONS = {
   // Relais mixte simple : aller-retour entre deux relayeurs
   singleMixed: '<circle cx="7" cy="16" r="3.2" fill="currentColor" stroke="none"/><circle cx="25" cy="16" r="3.2"/><path d="M11.5 11.5h9M18 8.5l3 3-3 3"/><path d="M20.5 20.5h-9M14 17.5l-3 3 3 3"/>',
 };
-export const formatIcon = (format, size = 24) => `<svg class="fmt-ico" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMAT_ICONS[format] || FORMAT_ICONS.sprint}</svg>`;
+export const formatIcon = (format, size = 24) => `<svg class="fmt-ico" width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORMAT_ICONS[format] || FORMAT_ICONS.sprint}</svg>`;
 // Visuel d'une course : photo choisie dans js/config/photos.js, sinon l'emblème du format.
 export const raceImg = (r, cls = '') => PHOTOS[r?.format]
   ? `<img class="race-img ${cls}" src="${esc(PHOTOS[r.format])}" alt="" loading="lazy" decoding="async">`
