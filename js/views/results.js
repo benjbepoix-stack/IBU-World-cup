@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, fmtSeconds, values } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg, stageTitle, stageKind } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg, stageTitle, stageKind, picto } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 
 function listView(L) {
@@ -15,7 +15,7 @@ function listView(L) {
       const us = Object.entries(L.scores[r.id]?.users || {}).map(([uid, u]) => ({ p: L.participants.find(x => x.uid === uid), u })).filter(x => x.p);
       const bestF = us.slice().sort((x, y) => y.u.fantasy - x.u.fantasy)[0];
       const bestP = us.filter(x => x.u.predMoney > 0).sort((x, y) => y.u.predMoney - x.u.predMoney)[0];
-      const league = bestF && bestF.u.fantasy > 0 ? `<span class="race-best"><span>👑 <b>${esc(bestF.p.name)}</b> ${fmtPts(bestF.u.fantasy)} pts</span>${bestP ? `<span>🎯 <b>${esc(bestP.p.name)}</b> ${fmtM(bestP.u.predMoney, true)}</span>` : ''}</span>` : '';
+      const league = bestF && bestF.u.fantasy > 0 ? `<span class="race-best"><span>${picto('crown', { size: 15 })} <b>${esc(bestF.p.name)}</b> ${fmtPts(bestF.u.fantasy)} pts</span>${bestP ? `<span>${picto('tir', { size: 15 })} <b>${esc(bestP.p.name)}</b> ${fmtM(bestP.u.predMoney, true)}</span>` : ''}</span>` : '';
       return `<a class="race-row" href="#/resultats/${esc(r.id)}">
         <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
         <span class="race-thumb">${raceImg(r)}</span>
@@ -89,7 +89,7 @@ function detailView(L, race) {
     const preds = L.predictions?.[race.id] || {};
     const predRows = L.participants.map(p => ({ p, u: score.users?.[p.uid], pr: preds[p.uid] })).filter(x => x.u?.predicted).sort((x, y) => y.u.predMoney - x.u.predMoney);
     league = `<div class="card league-race"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2></div>
-      ${best && best.u.fantasy > 0 ? `<div class="race-king"><span class="crown">👑</span><div><span class="muted small">Meilleur joueur de la course</span><b>${esc(best.p.name)}</b></div><b class="pts">${fmtPts(best.u.fantasy)} pts</b></div>` : ''}
+      ${best && best.u.fantasy > 0 ? `<div class="race-king"><span class="crown">${picto('crown', { size: 34, chip: true })}</span><div><span class="muted small">Meilleur joueur de la course</span><b>${esc(best.p.name)}</b></div><b class="pts">${fmtPts(best.u.fantasy)} pts</b></div>` : ''}
       <div class="table-wrap"><table class="table"><thead><tr><th>Participant</th><th class="num">Pts Fantasy</th><th>Biathlètes ayant marqué</th><th class="num">Pronostic</th></tr></thead><tbody>
       ${users.map(({ p, u }) => `<tr class="${p.uid === L.me?.uid ? 'me' : ''}"><td><b>${esc(p.name)}</b></td><td class="num"><b>${fmtPts(u.fantasy)}</b></td>
         <td class="small">${Object.entries(u.owned || {}).filter(([, v]) => v).sort((x, y) => y[1] - x[1]).map(([id, v]) => `${esc(L.athletes[id]?.name || id)} <b>${fmtPts(v)}</b>`).join(', ') || '<span class="muted">—</span>'}</td>

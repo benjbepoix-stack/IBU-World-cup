@@ -2,7 +2,7 @@
 // Maintenir le bouton pour retenir sa respiration (la visée se stabilise), relâcher pour tirer.
 // Retenir trop longtemps fait trembler. La fatigue augmente à chaque tir.
 import { esc, fmtPts } from '../core/utils.js';
-import { icon, raceTitle, stageTitle, countdownEl } from '../ui.js';
+import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge } from '../ui.js';
 
 const W = 320, H = 150, R = 18, HIT = 17.5;          // cible noire de 18 px : la croix dedans = touché
 const CX = i => 40 + i * 60, CY = 75;
@@ -102,7 +102,7 @@ function runGame(root, onEnd, w) {
 export function dailySheetHtml(L, isAdmin = false) {
   const p = L.pendingPred, g = L.minigame;
   const pred = p ? `<a class="feature-banner warn" href="#/pronostics/${esc(p.id)}" data-action="daily-go" data-href="#/pronostics/${esc(p.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(p))}</b><small>Départ dans ${countdownEl(p.start, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
-  const game = !g.mine ? `<div class="card tir-card"><div class="row between"><b>🎯 Tir du jour</b><span class="badge">+${fmtPts(g.pts)} pts</span></div>
+  const game = !g.mine ? `<div class="card tir-card"><div class="row between"><b class="pk-title">${picto('tir', { size: 22 })} Tir du jour</b><span class="badge">+${fmtPts(g.pts)} pts</span></div>
       <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></p>
       <p class="muted small">5 cibles, 1 seul essai. Blanchissez les 5 cibles pour gagner ${fmtPts(g.pts)} points. Une faute et c'est fini pour aujourd'hui. Le vent change chaque jour : plus il est fort, plus la visée dérive.</p>
       <button class="btn primary block" data-action="tir-start">Prendre le pas de tir</button></div>`
@@ -111,8 +111,8 @@ export function dailySheetHtml(L, isAdmin = false) {
   const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" data-action="daily-go" data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
   const test = isAdmin ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-practice">🧪 Tester le tir (admin, sans points)</button>` : '';
   const ls = L.lastStage;
-  const medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
-  const recap = ls ? `<div class="card stage-recap"><div class="row between"><b>🏁 Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
+  const medal = i => rankBadge(i + 1);
+  const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
       <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span><span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
       ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
   return `<h2>Aujourd'hui</h2>${recap}${pred}${swHtml}${game}${test}`;
