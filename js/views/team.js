@@ -43,7 +43,7 @@ export default {
       return cards.join('') + (g === 'M' ? missing.join('') : '');
     };
     const best = Object.entries(me.athletePts).sort((a, b) => b[1] - a[1])[0];
-    const txs = me.transactions.slice().reverse().slice(0, 15);
+    const txs = (me.history || []).slice().reverse().slice(0, 15);   // hors constitution de l'équipe au premier mercato
     return `
     <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div>
       <a class="btn primary" href="#/mercato">${icon('market', 18)} Mercato</a></section>
@@ -65,7 +65,7 @@ export default {
     <div class="card"><div class="card-head"><h2>${icon('wallet')} Historique des transactions</h2></div>
       ${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
         ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}
-      </tbody></table></div>` : empty('Aucune transaction', 'Recrutez vos premiers biathlètes dans le mercato.')}
+      </tbody></table></div>` : empty('Aucun transfert', 'Les achats et ventes apparaîtront ici après la constitution de votre équipe.')}
       ${me.minigameWins ? `<p class="muted small">Tir du jour : <b>${me.minigameWins}</b> fois 5/5, soit <b class="pos">+${fmtPts(me.minigamePts)} pts</b></p>` : ''}
       ${me.predMoney ? `<p class="muted small">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}
     </div>`;

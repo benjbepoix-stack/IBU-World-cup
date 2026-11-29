@@ -146,7 +146,7 @@ export function evaluatePrediction(race, a, pred, rewardsIn) {
     if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
       add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);
   }
-  if (pred.winnerMisses !== undefined && pred.winnerMisses !== null && pred.winnerMisses !== '')
+  if (!a.relay && pred.winnerMisses !== undefined && pred.winnerMisses !== null && pred.winnerMisses !== '')   // pas en relais
     add('Fautes du vainqueur', a.winnerMisses !== null && Number(pred.winnerMisses) === a.winnerMisses, R.winnerMisses);
   return { money: round1(lines.reduce((s, x) => s + x.m, 0)), lines, hits: lines.filter(x => x.ok).length };
 }
@@ -177,16 +177,16 @@ export function evaluateGlobes(pred, standings, scoringIn, tag = '') {
   const lines = [];
   if (!pred || !standings) return { pts: 0, lines, hits: 0 };
   for (const g of ['M', 'F']) {
-    const real = (standings[g] || []).slice(0, 3);
-    const mine = Array.from({ length: 3 }, (_, i) => pred[g]?.[i] || null);
+    const real = (standings[g] || []).slice(0, 10);
+    const mine = Array.from({ length: 10 }, (_, i) => pred[g]?.[i] || null);
     let exact = 0;
     mine.forEach((id, i) => {
       if (!id) return;
-      const ok = real[i] === id; if (ok) exact++;
+      const ok = real[i] === id; if (ok && i < 3) exact++;
       const label = `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : ${i + 1}${i ? 'e' : 'er'} au général`;
       lines.push(ok ? { l: label, ok: true, v: Number(S.globeExact) || 0 } : { l: label, ok: real.includes(id), v: real.includes(id) ? Number(S.globePresence) || 0 : 0 });
     });
-    if (exact === 3) lines.push({ l: `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 parfait`, ok: true, v: Number(S.globePerfect) || 0 });
+    if (exact === 3) lines.push({ l: `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 exact`, ok: true, v: Number(S.globePerfect) || 0 });
   }
   return { pts: round1(lines.reduce((s, x) => s + x.v, 0)), lines, hits: lines.filter(x => x.ok).length };
 }

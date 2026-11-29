@@ -82,9 +82,9 @@ export const DEFAULT_SCORING = {
   relayBonusClean: 6,    // relais sans tour de pénalité
   relayPenaltyLoop: -3,  // par tour de pénalité de l'équipe
   relayPenaltySpare: -1, // par balle de pioche de l'équipe
-  globeExact: 150,       // Globes de cristal (mi-saison et fin de saison) : place exacte au général
-  globePresence: 50,     // dans le top 3 mais mal placé
-  globePerfect: 150,     // top 3 parfait (par classement)
+  globeExact: 50,        // Gros globe (top 10, fin de saison) : place exacte au général
+  globePresence: 20,     // dans le top 10 mais mal placé
+  globePerfect: 100,     // top 3 exact (par classement)
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
@@ -111,7 +111,7 @@ export const SCORING_LABELS = {
   bonusSkiAndShoot: 'Exceptionnel : meilleur skieur + tireur', bonusPursuitGain: 'Exceptionnel : remontée en poursuite',
   pursuitGainThreshold: 'Places gagnées requises (poursuite)', penaltyDNF: 'Abandon / disqualification', penaltyDNS: 'Non partant',
   relayBonusClean: 'Relais : 0 tour de pénalité', relayPenaltyLoop: 'Relais : par tour de pénalité', relayPenaltySpare: 'Relais : par balle de pioche',
-  globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 3 mais mal placé (pts)', globePerfect: 'Globes : top 3 parfait (pts)',
+  globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 10 mais mal placé (pts)', globePerfect: 'Globes : top 3 exact (pts)',
   stageWinnerCoef: 'Stage winner : coefficient des points',
   minigameWin: 'Tir du jour : points pour 5/5',
 };

@@ -3,7 +3,7 @@ import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
-let openId = null;
+let openId;   // undefined : première course ouverte par défaut ; '' : tout fermé
 
 function choices(L, race) {
   if (isRelay(race)) {
@@ -30,10 +30,8 @@ function formHtml(L, race, pred) {
     ${PODIUM_ONLY ? '' : `<fieldset><legend>Top 5</legend><div class="form-grid five">
       ${[0, 1, 2, 3, 4].map(i => sel(`top5_${i}`, o, p.top5?.[i], `${i + 1}<sup>e</sup>`)).join('')}
     </div></fieldset>`}
-    <div class="form-grid">
-      <label>Fautes du vainqueur<input type="number" name="winnerMisses" min="0" max="40" inputmode="numeric" value="${esc(p.winnerMisses ?? '')}" placeholder="—"></label>
-    </div>
     ${relay ? '' : `<div class="form-grid">
+      <label>Fautes du vainqueur<input type="number" name="winnerMisses" min="0" max="40" inputmode="numeric" value="${esc(p.winnerMisses ?? '')}" placeholder="—"></label>
       ${BEST_SKI_PREDICTION ? sel('bestSki', o, p.bestSki, 'Meilleur temps de ski') : ''}
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
       <label>Français dans le top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
@@ -54,49 +52,77 @@ function summary(L, race, p) {
     ${item('Podium', [0, 1, 2].map(i => pickName(L, race, p.podium?.[i])).join(' · ') || '—')}
     ${PODIUM_ONLY ? '' : item('Top 5', [0, 1, 2, 3, 4].map(i => pickName(L, race, p.top5?.[i])).join(' · ') || '—')}
     ${relay ? '' : (BEST_SKI_PREDICTION ? item('Meilleur skieur', pickName(L, race, p.bestSki)) : '') + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
-    ${item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
+    ${relay ? '' : item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
   </div>`;
 }
 
-// Pronostic des globes de cristal : top 3 final du classement général, fait en rejoignant la ligue
-// et définitif pour la saison.
+// Pronostic des globes de cristal : top 10 final du classement général, fait en rejoignant la ligue
+// et définitif pour la saison (évalué en fin de saison uniquement).
+export const GLOBE_N = 10;
+const ord = i => i ? `${i + 1}<sup>e</sup>` : '1<sup>er</sup>';
 export function globesForm(L, uid) {
+  const prev = L.globes?.preds?.[uid] || null;   // ancien pronostic (top 3) à compléter
   const athletesOf = gender => L.athleteList.filter(a => a.gender === gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
-  const pick = gender => `<fieldset class="podium-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid three">
-      ${[0, 1, 2].map(i => sel(`${gender}${i}`, athletesOf(gender), null, ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}</div></fieldset>`;
+  const pick = gender => {
+    const opts = athletesOf(gender);
+    return `<fieldset class="podium-pick globe-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid two">
+      ${Array.from({ length: GLOBE_N }, (_, i) => {
+        const fixed = prev?.[gender]?.[i];
+        return fixed ? `<label><span>${ord(i)}</span><input type="hidden" name="${gender}${i}" value="${esc(fixed)}"><select disabled><option>${esc(athleteName(L, fixed).replace(/<[^>]+>/g, ''))}</option></select></label>`
+          : sel(`${gender}${i}`, opts, null, ord(i));
+      }).join('')}</div></fieldset>`;
+  };
   return `<form data-submit="globes" class="pred-form">${pick('M')}${pick('F')}
     <div class="row between wrap"><span class="muted small">${icon('lock', 14)} Définitif pour toute la saison</span><button class="btn primary" type="submit">Valider mes globes</button></div></form>`;
 }
+export const globesIncomplete = p => !!p && ['M', 'F'].some(g => (p[g] || []).filter(Boolean).length < GLOBE_N);
+
+let globesOpen = false;
 function globesCard(L, uid) {
   const g = L.globes;
   if (!g) return '';
   const mine = g.preds[uid] || null;
-  const nameOf = id => id ? athleteName(L, id) : '<span class="muted">—</span>';
-  const recap = p => `<div class="pred-summary">${['M', 'F'].map(gd => `<div><span class="muted small">${gd === 'M' ? 'Hommes' : 'Femmes'}</span><b>${[0, 1, 2].map(i => nameOf(p?.[gd]?.[i])).join(' · ')}</b></div>`).join('')}</div>`;
+  const st = g.standings || null;
   const G = L.me?.globes || {};
-  const step = (lbl, ev) => ev ? `<p class="${ev.pts ? 'pos' : 'muted'}"><b>${lbl} : ${fmtPts(ev.pts)} pts</b></p>` : `<p class="muted small">${lbl} : en attente du classement.</p>`;
+  const nameOf = id => id ? athleteName(L, id) : '<span class="muted">—</span>';
   let body;
-  if (mine) body = `${recap(mine)}${step('Mi-saison (après le Grand-Bornand)', G.mid)}${step('Fin de saison', G.final)}`;
-  else if (!g.locked) body = `<p class="muted small">Pronostiquez le top 3 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
+  if (mine && !globesIncomplete(mine)) {
+    const inTop = (gd, id) => (st?.[gd] || []).slice(0, GLOBE_N).includes(id);
+    const hits = ['M', 'F'].reduce((n, gd) => n + mine[gd].filter(id => inTop(gd, id)).length, 0);
+    const col = gd => `<div class="globe-col"><h3>${gd === 'M' ? 'Hommes' : 'Femmes'}</h3><table class="table globe-table"><thead><tr><th>#</th><th>Mon pronostic</th><th>Général actuel</th></tr></thead><tbody>
+      ${Array.from({ length: GLOBE_N }, (_, i) => { const id = mine[gd]?.[i], real = st?.[gd]?.[i];
+        const cls = id && real === id ? 'exact' : id && inTop(gd, id) ? 'near' : '';
+        return `<tr class="${cls}"><td class="num">${i + 1}</td><td>${cls === 'exact' ? `<span class="pos">${icon('check', 13)}</span> ` : ''}${nameOf(id)}</td><td class="muted">${real ? nameOf(real) : '—'}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+    body = `<div class="globe-sum">
+        <div><span class="muted small">Leaders du pronostic</span><b>${nameOf(mine.M?.[0])} · ${nameOf(mine.F?.[0])}</b></div>
+        <div><span class="muted small">Dans le top 10 actuel</span><b>${st ? `${hits} / ${GLOBE_N * 2}` : '—'}</b></div>
+      </div>
+      ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
+      <button class="btn ghost block" data-action="globes-toggle">${globesOpen ? 'Réduire ▲' : 'Développer ▼'}</button>
+      ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div><p class="muted small">${icon('check', 12)} place exacte · fond vert : dans le top 10 mais mal placé. Classement général ${st?.final ? 'final' : 'en cours'}.</p>` : ''}`;
+  } else if (!g.locked) body = `<p class="muted small">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
   else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
-  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Globes de cristal</h2>${mine ? `<span class="badge ok">${icon('lock', 13)} Définitif</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
+  const done = mine && !globesIncomplete(mine);
+  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Gros globe de cristal</h2>${done ? `<span class="badge ok">${icon('lock', 13)} Définitif</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
 }
 
-// Écran affiché à l'arrivée dans la ligue tant que le pronostic des globes n'est pas fait.
+// Écran affiché à l'arrivée dans la ligue tant que le pronostic des globes n'est pas complet.
 export function globesOnboarding(L, uid) {
-  return `<section class="page-head"><div><p class="eyebrow">Bienvenue dans la ligue</p><h1>Vos globes de cristal</h1></div></section>
-    <div class="card globes-card"><p>Avant de commencer, pronostiquez le <b>top 3 final du classement général</b> de la Coupe du monde, chez les hommes et chez les femmes.</p>
-    <p class="muted small">Votre pronostic est comparé deux fois au classement général : à la mi-saison (après le Grand-Bornand) et en fin de saison. À chaque fois : place exacte ${fmtPts(L.scoring.globeExact)} pts, présent mais mal placé ${fmtPts(L.scoring.globePresence)} pts, top 3 parfait ${fmtPts(L.scoring.globePerfect)} pts de plus. Ce choix est <b>définitif pour toute la saison</b>.</p>
+  const prev = L.globes?.preds?.[uid];
+  return `<section class="page-head"><div><p class="eyebrow">${prev ? 'Nouveau format' : 'Bienvenue dans la ligue'}</p><h1>Gros globe de cristal</h1></div></section>
+    <div class="card globes-card"><p>${prev ? 'Le pronostic du gros globe passe au <b>top 10</b>. Vos 3 premiers choix sont conservés : complétez les places 4 à 10.' : 'Avant de commencer, pronostiquez le <b>top 10 final du classement général</b> de la Coupe du monde, chez les hommes et chez les femmes.'}</p>
+    <p class="muted small">Comparé au classement général final, en fin de saison : place exacte ${fmtPts(L.scoring.globeExact)} pts, dans le top 10 mais mal placé ${fmtPts(L.scoring.globePresence)} pts, top 3 exact ${fmtPts(L.scoring.globePerfect)} pts de plus (par classement). Ce choix est <b>définitif pour toute la saison</b>.</p>
     ${globesForm(L, uid)}</div>`;
 }
 
 export function submitGlobes(f, fd, btn, c) {
-  const pick = g => [0, 1, 2].map(i => fd.get(`${g}${i}`) || '');
+  const pick = g => Array.from({ length: GLOBE_N }, (_, i) => fd.get(`${g}${i}`) || '');
   const pred = { M: pick('M'), F: pick('F') };
   const dup = arr => { const v = arr.filter(Boolean); return new Set(v).size !== v.length; };
   if (dup(pred.M) || dup(pred.F)) { c.toast('Un même biathlète apparaît deux fois.', 'error'); f.dataset.dirty = '1'; return; }
-  if (pred.M.some(x => !x) || pred.F.some(x => !x)) { c.toast('Choisissez les 3 hommes et les 3 femmes.', 'error'); f.dataset.dirty = '1'; return; }
-  return Promise.resolve(c.run(() => c.store.savePrediction('globes', pred), 'Pronostic des globes enregistré.', btn)).then(() => window.scrollTo(0, 0));
+  if (pred.M.some(x => !x) || pred.F.some(x => !x)) { c.toast(`Choisissez les ${GLOBE_N} hommes et les ${GLOBE_N} femmes.`, 'error'); f.dataset.dirty = '1'; return; }
+  return Promise.resolve(c.run(() => c.store.savePrediction('globes', pred), 'Pronostic du gros globe enregistré.', btn)).then(() => window.scrollTo(0, 0));
 }
 
 export default {
@@ -105,7 +131,7 @@ export default {
     const uid = state.user.uid;
     const mine = rid => L.predictions[rid]?.[uid] || null;
     const upcoming = L.upcoming.slice(0, 14);
-    if (!openId && upcoming[0]) openId = upcoming[0].id;
+    if (openId === undefined && upcoming[0]) openId = upcoming[0].id;
     const locked = L.raceList.filter(r => r.locked && !r.validated && r.status !== 'cancelled').reverse();
     const history = L.validatedRaces.slice().reverse();
     const me = L.me;
@@ -147,18 +173,19 @@ export default {
     <div class="card"><div class="card-head"><h2>${icon('results')} Historique</h2></div>${histHtml}</div>`;
   },
   actions: {
-    toggle: (el, c) => { openId = openId === el.dataset.id ? null : el.dataset.id; c.rerender(); },
+    toggle: (el, c) => { openId = openId === el.dataset.id ? '' : el.dataset.id; c.rerender(); },
+    'globes-toggle': (el, c) => { globesOpen = !globesOpen; c.rerender(); },
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
         ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table>
-      <h3>Globes de cristal (points Fantasy, à la mi-saison puis en fin de saison)</h3><table class="table"><tbody>
-        ${[['Place exacte au général', c.L.scoring.globeExact], ['Dans le top 3 mais mal placé', c.L.scoring.globePresence], ['Top 3 parfait (par classement)', c.L.scoring.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtPts(v)} pts</b></td></tr>`).join('')}
+      <h3>Gros globe de cristal (top 10, points Fantasy en fin de saison)</h3><table class="table"><tbody>
+        ${[['Place exacte au général', c.L.scoring.globeExact], ['Dans le top 10 mais mal placé', c.L.scoring.globePresence], ['Top 3 exact (par classement)', c.L.scoring.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtPts(v)} pts</b></td></tr>`).join('')}
       </tbody></table>
       <h3>Stage winners</h3><p class="muted small">Avant chaque étape, un homme et une femme de votre équipe : leurs points Fantasy sont multipliés par ${esc(c.L.scoring.stageWinnerCoef)} sur toute l'étape (onglet Équipe).</p>
       <p class="muted small">Championnats du monde : gains multipliés par ${esc(c.L.settings.championshipPredCoef)}.</p>
-      <p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations.</p>`);
+      <p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations (podium uniquement).</p>`);
     },
     others: (el, c) => {
       const L = c.L, r = L.races[el.dataset.id] && L.raceList.find(x => x.id === el.dataset.id);
@@ -190,7 +217,8 @@ export default {
       const pred = { winner: g('winner'), podium, top5, winnerMisses: nOrNull('winnerMisses') };
       if (fd.has('bestShooter')) Object.assign(pred, { ...(fd.has('bestSki') ? { bestSki: g('bestSki') } : {}), bestShooter: g('bestShooter'), frenchTop10: nOrNull('frenchTop10') });
       if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins une place du podium.', 'error'); f.dataset.dirty = '1'; return; }
-      c.run(() => c.store.savePrediction(raceId, pred), 'Pronostic enregistré.', btn);
+      // Enregistré : le volet se referme
+      Promise.resolve(c.run(() => c.store.savePrediction(raceId, pred).then(() => true), 'Pronostic enregistré.', btn)).then(ok => { if (ok) { openId = ''; c.rerender(); } });
     },
   },
 };

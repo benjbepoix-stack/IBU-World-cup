@@ -4,7 +4,7 @@ import { swBadge, icon, gageFields, gageFromForm, rankBadge, empty, demoBadge, l
 let tab = 'general';
 
 const TABS = [
-  ['general', 'Général'], ['fantasy', 'Fantasy'], ['pred', 'Pronostics'], ['budget', 'Budgets'],
+  ['general', 'Général'], ['fantasy', 'Fantasy'], ['pred', 'Pronostics'], ['races', 'Par course'],
 ];
 
 const KEY = { general: 'general', fantasy: 'fantasy', pred: 'predMoney', budget: 'budget' };
@@ -20,7 +20,7 @@ function worlds(L) {
   list.forEach((p, i) => { p.rank_wch = i > 0 && list[i - 1].wch === p.wch ? list[i - 1].rank_wch : i + 1; });
   return list;
 }
-const list3 = (L, t) => t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' || t === 'budget' ? fmtM(p[KEY[t]], t === 'pred') : fmtPts(p[KEY[t]]) + ' pts' }));
+const list3 = (L, t) => t === 'races' ? [] : t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' ? fmtM(p[KEY[t]], true) : fmtPts(p[KEY[t]]) + ' pts' }));
 function podium(top, medals = false) {
   if (top.length < 2) return '';
   const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${medals ? ['', '🥇 ', '🥈 ', '🥉 '][n] : ''}${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
@@ -61,7 +61,15 @@ export default {
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
     if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['Valeur équipe', p => fmtM(p.teamValue)]]);
     if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['Bons pronos', p => p.predHits], ['Courses', p => p.predCount]]);
-    if (tab === 'budget') body = table(L.byBudget, [['Budget', p => `<b>${fmtM(p.budget)}</b>`, 'rank_budget'], ['Valeur équipe', p => fmtM(p.teamValue)], ['Patrimoine', p => fmtM(p.budget + p.teamValue)]]);
+    if (tab === 'races') {
+      // Points de chaque joueur à chaque course (de la plus récente à la plus ancienne)
+      const races = L.validatedRaces.slice().reverse();
+      body = races.length ? races.map(r => {
+        const rows = L.participants.map(p => ({ p, u: L.scores[r.id]?.users?.[p.uid] })).sort((a, b) => (b.u?.fantasy || 0) - (a.u?.fantasy || 0));
+        return `<div class="race-pts"><div class="race-pts-head"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start))}</span></div>
+          <ol class="leader">${rows.map(({ p, u }, i) => `<li class="${p.uid === meId ? 'me' : ''}">${rankBadge(i + 1)}<span class="grow">${esc(p.name)}</span>${u?.predMoney ? `<span class="muted small">+${fmtM(u.predMoney)} pronos</span>` : ''}<b>${fmtPts(u?.fantasy || 0)} pts</b></li>`).join('')}</ol></div>`;
+      }).join('') : empty('Aucune course validée', 'Les points de chaque joueur apparaîtront après chaque course.');
+    }
 
     const top = L.byGeneral.slice(0, 5);
     const chart = L.validatedRaces.length > 1 ? lineChart(top.map((p, i) => ({ name: p.name, color: SERIES_COLORS[i % SERIES_COLORS.length], points: p.series })), {}) : '<div class="chart-empty">La courbe apparaîtra après au moins deux courses validées.</div>';

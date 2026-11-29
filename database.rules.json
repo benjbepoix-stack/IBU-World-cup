@@ -73,7 +73,7 @@
             ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('datasets').child($ds).child('races').child($raceId).child('start').val() <= now",
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
-              ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true && root.child('datasets').child($ds).child('races').child($raceId).exists() && root.child('datasets').child($ds).child('races').child($raceId).child('start').val() > now && ($raceId !== 'globes' || !data.exists())",
+              ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true && root.child('datasets').child($ds).child('races').child($raceId).exists() && root.child('datasets').child($ds).child('races').child($raceId).child('start').val() > now && ($raceId !== 'globes' || !data.exists() || (!data.child('M/9').exists() && newData.child('M/0').val() === data.child('M/0').val() && newData.child('M/1').val() === data.child('M/1').val() && newData.child('M/2').val() === data.child('M/2').val() && newData.child('F/0').val() === data.child('F/0').val() && newData.child('F/1').val() === data.child('F/1').val() && newData.child('F/2').val() === data.child('F/2').val()))",
               ".validate": "newData.hasChildren(['updatedAt'])"
             }
           }
