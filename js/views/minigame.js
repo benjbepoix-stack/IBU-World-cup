@@ -127,19 +127,12 @@ export function practiceSheetHtml() {
 
 export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.pendingPred || !!L.stageWinner?.pending || !L.minigame.mine); }
 
-// Fin du tir : photo + message (québécois si 5/5), tiré au hasard
+// Fin du tir : photo + message (québécois si 5/5), choisis par Benjamin
 const MSG_WIN = [
-  'Tabarnouche, t\'es en feu ! Cinq sur cinq, c\'est écœurant !',
-  'Ayoye ! T\'as pogné les cinq cibles, mon chum !',
-  'C\'est malade ! Cinq sur cinq, ça vaut ben une poutine !',
-  'Bin voyons donc ! T\'es tiguidou, mon champion !',
-  'Sacrément bon tir ! T\'as toute blanchi, lâche pas !',
+  'Tabarnouche, t\'es en feu ! T\'as pogné les cinq cibles.',
 ];
 const MSG_LOSE = [
-  'C\'est pas terminé !',
-  'Lâche pas la patate, demain ça rentre !',
   'Un tir raté, pas la saison. On y retourne demain !',
-  'Respire un bon coup : rien n\'est perdu.',
 ];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 export function tirEndHtml(win, hits, title, sub, extra = '') {
