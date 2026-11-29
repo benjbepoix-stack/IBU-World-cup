@@ -28,7 +28,7 @@ export function windOfDay(day) {
 function gameHtml(w) {
   const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R}"/>`).join('');
   return `<div class="tir">
-    <div class="tir-head"><b>Tir du jour</b><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span><span class="tir-chrono" id="tir-chrono">0,00 s</span><span class="tir-count" id="tir-count">0 / 5</span></div>
+    <div class="tir-head"><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span><span class="tir-chrono" id="tir-chrono">0,00 s</span><span class="tir-count" id="tir-count">0 / 5</span></div>
     <div class="tir-range">
       <svg viewBox="0 0 ${W} ${H}" class="tir-plate" aria-hidden="true">
         <rect x="6" y="${CY - 34}" width="${W - 12}" height="68" rx="34" class="plate"/>
