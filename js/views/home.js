@@ -81,7 +81,6 @@ export default {
 
     <section class="sheet">
       ${onboarding}
-      <div class="sheet-head"><h2 class="display">Bonjour ${esc(me?.name || '')}</h2><span class="muted small">${esc(L.settings.leagueName)}</span></div>
       <div class="mercato-banner ${L.mercato.open ? 'open' : 'closed'}">
         <span class="dot"></span>
         <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, t)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, t)}` : ''}</small></span>

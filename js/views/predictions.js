@@ -113,7 +113,7 @@ function globesCard(L, uid) {
       ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
       <button class="btn ghost block" data-action="globes-toggle">${globesOpen ? 'Réduire ▲' : 'Développer ▼'}</button>
       ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div><p class="muted small">${icon('check', 12)} place exacte · fond vert : dans le top 10 mais mal placé. Classement général ${st?.final ? 'final' : 'en cours'}.</p>` : ''}`;
-  } else if (!g.locked) body = `<p class="muted small">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
+  } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
   else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
   const done = mine && !globesIncomplete(mine);
   return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Gros globe de cristal</h2>${done ? `<span class="badge ok">${icon('lock', 13)} Définitif</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
