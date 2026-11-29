@@ -106,6 +106,7 @@ export const DEFAULT_REWARDS = {
   coupDeCoeur: 2,      // coup de cœur (hors 15 plus chers) dans le top 10
 };
 export const COUP_DE_COEUR_EXCLUDED = 15;   // les 15 biathlètes les plus chers (par sexe) ne peuvent pas être « coup de cœur »
+export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus de points Fantasy cette saison
 
 export const SCORING_LABELS = {
   bonusWin: 'Bonus victoire', bonusPodium: 'Bonus podium (2e-3e)', bonusTop10: 'Bonus top 10', bonusTop20: 'Bonus top 20',

@@ -1,0 +1,56 @@
+// Photos des onglets : quelle image afficher et avec quel cadrage.
+// Utilisé à la fois par le bandeau de l'application et par l'éditeur de l'administration,
+// pour que l'aperçu soit exactement ce que verront les joueurs.
+import { PHOTOS } from '../config/photos.js';
+
+export const parsePos = s => { const m = /^\s*(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%\s*$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : null; };
+const FALLBACK = 'assets/illustrations/hero.svg';
+// Fondu des bords quand la photo est plus petite que le bandeau (zoom < 100 %)
+const FADE = 'linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)';
+
+const narrowScreen = () => typeof window !== 'undefined' && window.innerWidth < 900;
+
+// Cadrage d'une photo : { src, x, y, z, custom } (x, y en %, z = zoom, 1 = 100 %)
+export function photoFrame(settings, route, { draft } = {}) {
+  const st = settings || {}, tab = PHOTOS.tabs?.[route];
+  const custom = draft?.src !== undefined ? draft.src : (st.photoCustom?.[route] || null);
+  const home = route === 'accueil';
+  const original = home ? ((narrowScreen() && PHOTOS.heroMobile) || PHOTOS.hero || tab?.src) : tab?.src;
+  const saved = parsePos(st.photoPos?.[route]);
+  const def = parsePos(tab?.pos) || [50, 50];
+  const [x, y] = draft ? [draft.x, draft.y] : (saved || def);
+  const z = draft ? draft.z : (Number(st.photoZoom?.[route]) || 1);
+  return { src: custom || original || '', x, y, z, custom: !!custom, hasPos: !!(draft || saved), def, route };
+}
+
+// Styles des deux calques : la photo nette et, derrière, la même photo floutée et agrandie.
+// Le fondu des bords laisse ainsi apparaître les couleurs de la photo elle-même, jamais un fond uni.
+export function layerStyles(f) {
+  const pos = `${f.x}% ${f.y}%`;
+  const usePos = f.hasPos || f.route !== 'accueil';
+  let img = `background-image:${f.src ? `url('${f.src}'), ` : ''}url('${FALLBACK}')${usePos ? `;background-position:${pos}` : ''}`;
+  if (f.z !== 1) img += `;transform:scale(${f.z});transform-origin:${pos}`;
+  if (f.z < 1) img += `;-webkit-mask-image:${FADE};mask-image:${FADE};-webkit-mask-composite:source-in;mask-composite:intersect`;
+  const bg = f.z < 1 && f.src ? `background-image:url('${f.src}');background-position:${pos}` : 'display:none';
+  return { img, bg };
+}
+
+// Redimensionne une image choisie sur l'appareil (JPEG/WebP, ~1600 px max) pour l'enregistrer dans la ligue.
+export async function shrinkImage(file, { max = 1600, budget = 520e3 } = {}) {
+  if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('Choisissez une image (JPEG, PNG, WebP ou HEIC).');
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Image illisible sur cet appareil.')); i.src = url; });
+    let side = max, out = '';
+    for (let k = 0; k < 5; k++) {
+      const s = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/webp', 0.8);
+      if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.8);
+      if (out.length <= budget) break;
+      side = Math.round(side * 0.8);
+    }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
