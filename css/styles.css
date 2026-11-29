@@ -1,4 +1,4 @@
-/* Mon Petit Biathlon — thème hivernal inspiré des applications sportives officielles
+/* Le Petit Globe — thème hivernal inspiré des applications sportives officielles
    Bleu nuit / bleu pétrole / blanc / gris clair. Mobile (iPhone) d'abord. */
 :root {
   --navy: #0b1d2e;
@@ -320,6 +320,17 @@ details summary { cursor: pointer; font-weight: 600; }
 .rank.r1 { background: linear-gradient(145deg, #f7d774, #d9a82e); color: #2b1d00; }
 .rank.r2 { background: linear-gradient(145deg, #e4e9ee, #aab5bf); color: #17222c; }
 .rank.r3 { background: linear-gradient(145deg, #e8b48a, #b87444); color: #24120a; }
+/* Dossards (classements de la saison) et fleurs (4e à 6e) */
+.bib { position: relative; display: inline-grid; place-items: center; width: var(--s, 30px); height: calc(var(--s, 30px) * 1.07); flex: none; vertical-align: middle; }
+.bib svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .28)); }
+.bib path { stroke: rgba(0, 0, 0, .22); stroke-width: .8; }
+.bib b { position: relative; top: 13%; font: 800 calc(var(--s, 30px) * .4) / 1 var(--font); }
+.bib.b1 path { fill: #ffd60a; } .bib.b1 b { color: #2b2100; }
+.bib.b2 path { fill: #d5dbe1; } .bib.b2 b { color: #1b2631; }
+.bib.b3 path { fill: #cf8a55; } .bib.b3 b { color: #2a1508; }
+.rank.flowers { position: relative; overflow: visible; }
+.rank.flowers i { position: absolute; right: -7px; bottom: -5px; font-style: normal; font-size: 14px; line-height: 1; }
+.rank.medal { background: none; font-size: 22px; padding: 0; }
 .mini-res { display: inline-block; padding: 0 6px; margin-right: 2px; border-radius: 6px; background: var(--surface-3); font-size: 11px; font-weight: 700; color: var(--text-2); }
 .mini-res.pod { background: var(--green-soft); color: var(--green); }
 .hl-blue { color: var(--accent); font-weight: 700; }
@@ -953,3 +964,9 @@ details.help[open] > summary { background: var(--accent-soft); color: var(--acce
 details.help > p { margin: 8px 0 0; }
 .modal.full details.help > summary { background: rgba(255, 255, 255, .12); color: #fff; }
 .home-hero details.help > summary, .page-head details.help > summary { background: rgba(255, 255, 255, .16); color: #fff; }
+
+/* Page de connexion : photo choisie par l'administrateur (Administration > Ligue > Photos des onglets) */
+.auth.has-photo { position: relative; isolation: isolate; background: var(--navy); }
+.auth-photo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.auth-photo .page-band-img { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
+.auth-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 20, .55) 0%, rgba(6, 12, 20, .2) 35%, rgba(6, 12, 20, .35) 60%, rgba(6, 12, 20, .8) 100%); }

@@ -18,6 +18,7 @@ function photoCard(L) {
       <span class="pp-edit">${icon('edit', 15)} Régler</span></button>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
+    <p class="muted small keep">Inclut la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>.</p>
     <p class="muted small">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
     <div class="pp-list">${rows}</div></div>`;
 }
@@ -27,14 +28,14 @@ let pe = null;
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function bandRatio(k) {
   const w = window.innerWidth || 390, h = window.innerHeight || 844;
-  const bandH = k === 'accueil' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
+  const bandH = k === 'accueil' || k === 'connexion' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
   return `${Math.round(w)} / ${Math.round(bandH)}`;
 }
 function editorHtml(L) {
   const t = PHOTOS.tabs[pe.k] || {};
   return `<div class="pe">
     <div class="pe-head"><h2>Photo · ${esc(t.label || pe.k)}</h2><p class="muted small">Un doigt : déplacer · deux doigts : zoomer</p></div>
-    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' ? 'home' : ''}"></div>
+    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' ? 'home' : ''}"></div>
       <div class="pe-frame"></div></div>
     <div class="pe-zoom"><button type="button" class="btn ghost" data-action="pe-z" data-d="-1" aria-label="Élargir">−</button>
       <input type="range" min="50" max="300" step="1" id="pe-range" aria-label="Zoom"><b id="pe-zv"></b>
@@ -109,11 +110,12 @@ function openPhotoEditor(k, c) {
       'pe-orig': () => { pe.src = null; const d = photoFrame({}, k); pe.x = d.x; pe.y = d.y; pe.z = 1; pe.reload(); pe.paint(); },
       'pe-save': async (b, cc) => {
         const { x, y, z, src } = pe;
-        const ok = await cc.run(async () => { await cc.store.admin.saveSettings({
-          [`photoPos/${k}`]: `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`,
-          [`photoZoom/${k}`]: Math.round(z * 100) / 100,
-          [`photoCustom/${k}`]: src || null,
-        }); return true; }, 'Photo enregistrée.', b);
+        const pos = `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`, zoom = Math.round(z * 100) / 100;
+        const ok = await cc.run(async () => {
+          // La page de connexion s'affiche avant la connexion : sa photo va dans un espace public, pas dans les réglages de la ligue.
+          if (k === 'connexion') await cc.store.admin.saveLoginPhoto({ pos, zoom, custom: src || null });
+          else await cc.store.admin.saveSettings({ [`photoPos/${k}`]: pos, [`photoZoom/${k}`]: zoom, [`photoCustom/${k}`]: src || null });
+          return true; }, 'Photo enregistrée.', b);
         if (ok) { pe = null; cc.closeModal(); cc.rerender(); }
       },
     },

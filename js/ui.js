@@ -152,9 +152,23 @@ export function lineChart(series, { height = 180, yFormat = v => fmtPts(v), xFor
 
 export const SERIES_COLORS = ['#ff4d5e', '#4c8dff', '#f2f2f2', '#2ec4a6', '#f5b942', '#b07cff'];
 
-export function rankBadge(n) {
+export function rankBadge(n, kind) {
+  // Classements de la saison : dossard jaune / argent / bronze, puis les fleurs (cérémonie des fleurs) du 4e au 6e
+  if (kind === 'season') {
+    if (n >= 1 && n <= 3) return bib(n);
+    if (n >= 4 && n <= 6) return `<span class="rank flowers" title="Cérémonie des fleurs">${n}<i aria-hidden="true">💐</i></span>`;
+    return `<span class="rank">${n ?? '—'}</span>`;
+  }
+  // Championnats du monde : médailles
+  if (kind === 'worlds' && n >= 1 && n <= 3) return `<span class="rank medal" title="${['Or', 'Argent', 'Bronze'][n - 1]}">${['🥇', '🥈', '🥉'][n - 1]}</span>`;
   const cls = n === 1 ? 'r1' : n === 2 ? 'r2' : n === 3 ? 'r3' : '';
   return `<span class="rank ${cls}">${n ?? '—'}</span>`;
+}
+
+// Dossard de leader (1 = jaune, 2 = argent, 3 = bronze), avec le rang écrit dessus
+const BIB_LABEL = ['', 'Dossard jaune', 'Dossard argent', 'Dossard bronze'];
+export function bib(n, size = 30) {
+  return `<span class="bib b${n}" title="${BIB_LABEL[n]}" style="--s:${size}px"><svg viewBox="0 0 28 30" aria-hidden="true"><path d="M7.5 1h4q2.5 3.6 5 0h4l6 5.2-3.2 4.6-1.3-.9V28a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9.9l-1.3.9L.5 6.2z"/></svg><b>${n}</b></span>`;
 }
 
 export function athleteName(L, id) {

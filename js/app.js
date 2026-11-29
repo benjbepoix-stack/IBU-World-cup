@@ -138,7 +138,7 @@ export function render() {
   if (!s.booted) { app.innerHTML = splash('Chargement…'); shellKey = null; return; }
   if (s.bootError) { app.innerHTML = errorScreen(s.bootError); shellKey = null; return; }
   if (!s.authReady) { app.innerHTML = splash('Connexion…'); shellKey = null; return; }
-  if (!s.user) { if (shellKey !== 'auth') { app.innerHTML = authScreen(); shellKey = 'auth'; } return; }
+  if (!s.user) { if (shellKey !== 'auth') { app.innerHTML = authScreen(); shellKey = 'auth'; } paintAuthPhoto(); return; }
   if (!s.memberLoaded || !s.adminsLoaded) { app.innerHTML = splash('Chargement du profil…'); shellKey = null; return; }
   if (!s.member) {
     const k = 'pending:' + (s.memberError ? 'e' : '') + (s.isAdmin ? 'a' : '') + s.errors.length;
@@ -218,7 +218,7 @@ function shell() {
   return `
   <div class="page-band" aria-hidden="true"><div class="page-band-bg" style="display:none"></div><div class="page-band-img"></div></div>
   <header class="topbar" id="topbar">
-    <a class="brand" href="#/accueil"><span class="brand-name">Mon Petit Biathlon</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
+    <a class="brand" href="#/accueil"><span class="brand-name">Le Petit Globe</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
     <div class="top-actions">
       ${s.mode === 'local' ? '<span class="badge local" title="Données enregistrées uniquement dans ce navigateur">LOCAL</span>' : ''}
       <span class="offline-dot" id="offline" hidden title="Hors connexion">Hors ligne</span>
@@ -258,7 +258,7 @@ function updateShell(r) {
   document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
   const swPend = !!store.league().stageWinner?.pending;
   document.querySelectorAll('[data-nav="equipe"]').forEach(a => a.classList.toggle('has-dot', swPend));
-  document.title = `${r.label} · Mon Petit Biathlon`;
+  document.title = `${r.label} · Le Petit Globe`;
 }
 
 // En-tête transparent sur les visuels, opaque après défilement
@@ -266,12 +266,23 @@ window.addEventListener('scroll', () => { document.getElementById('topbar')?.cla
 
 /* ------------------------------------------------------------ Connexion */
 
+// Photo de fond de la page de connexion (choisie par l'administrateur, lue dans public/loginPhoto)
+function paintAuthPhoto() {
+  const img = document.querySelector('.auth-photo .page-band-img'), bg = document.querySelector('.auth-photo .page-band-bg');
+  if (!img) return;
+  const lp = store.state.loginPhoto || {};
+  const ls = layerStyles(photoFrame({ photoPos: { connexion: lp.pos }, photoZoom: { connexion: lp.zoom }, photoCustom: { connexion: lp.custom } }, 'connexion'));
+  if (img.getAttribute('style') !== ls.img) img.setAttribute('style', ls.img);
+  if (bg.getAttribute('style') !== ls.bg) bg.setAttribute('style', ls.bg);
+}
+
 function authScreen() {
   const local = store.state.mode === 'local';
-  return `<div class="auth">
+  return `<div class="auth has-photo">
+    <div class="auth-photo" aria-hidden="true"><div class="page-band-bg" style="display:none"></div><div class="page-band-img"></div></div>
     <div class="auth-hero">
       <div class="logo-mark lg">${icon('target', 40)}</div>
-      <h1>Mon Petit Biathlon</h1>
+      <h1>Le Petit Globe</h1>
       <p>Coupe du monde IBU · saison 2026-2027<br>Ligue privée entre amis</p>
     </div>
     <div class="card auth-card">

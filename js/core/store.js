@@ -63,6 +63,13 @@ export async function boot() {
   state.mode = backend.type;
   state.booted = true;
   backend.onConnection(on => { state.online = on; emit(); });
+  // Photo de la page de connexion : lisible sans être connecté (public/loginPhoto), gardée en cache pour un affichage immédiat.
+  try { state.loginPhoto = JSON.parse(localStorage.getItem('lpg-login-photo')) || null; } catch { state.loginPhoto = null; }
+  backend.db.on('public/loginPhoto', v => {
+    state.loginPhoto = v || null;
+    try { if (v) localStorage.setItem('lpg-login-photo', JSON.stringify(v)); else localStorage.removeItem('lpg-login-photo'); } catch { /* stockage plein ou indisponible */ }
+    emit();
+  }, e => console.warn('public/loginPhoto', e));
   backend.auth.onChange(user => {
     unsub(() => true);
     Object.assign(state, { user, authReady: true, adminsLoaded: false, admins: {}, isAdmin: false, memberLoaded: false, member: null, memberError: null, config: {}, members: {}, ds: null, data: {}, predictions: {}, dataLoaded: false, inviteCode: null });
@@ -296,6 +303,7 @@ export function league() {
   const d = mergeFeed(state.data || {});
   const t = now();
   const settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
+  { const lp = state.loginPhoto; if (lp) settings.photoPos = { ...settings.photoPos, connexion: lp.pos }, settings.photoZoom = { ...settings.photoZoom, connexion: lp.zoom }, settings.photoCustom = { ...settings.photoCustom, connexion: lp.custom || null }; }
   const scoring = mergeScoring(d.scoring);
   const rewards = mergeRewards(d.rewards);
   const athletes = d.athletes || {};
@@ -584,6 +592,7 @@ export const admin = {
   setAdmin: (uid, on) => db().set(`admins/${uid}`, on ? true : null),
   updateMember: (uid, patch) => db().update(Object.fromEntries(Object.entries(patch).map(([k, v]) => [`members/${uid}/${k}`, v]))),
   removeMember: uid => db().remove(`members/${uid}`),
+  saveLoginPhoto: p => db().set('public/loginPhoto', p),
   saveSettings: s => db().update(Object.fromEntries(Object.entries(s).map(([k, v]) => [dsPath(`settings/${k}`), v]))),
   saveScoring: s => db().set(dsPath('scoring'), s),
   saveRewards: r => db().set(dsPath('rewards'), r),
