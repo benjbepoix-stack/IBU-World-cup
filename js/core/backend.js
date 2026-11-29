@@ -139,7 +139,17 @@ function localBackend() {
         setUser({ uid, email: k });
       },
       async signOut() { setUser(null); },
-      async reset() { throw err('local', 'Réinitialisation indisponible en mode local.'); },
+      async reset() { throw err('local', 'Réinitialisation par e-mail indisponible en mode local.'); },
+      // Mode local : les comptes n'existent que sur cet appareil, on peut donc choisir un nouveau mot de passe ici.
+      localAccounts: () => Object.keys(read(ACC, {})),
+      async localReset(email, pw) {
+        await delay();
+        const all = read(ACC, {}), k = String(email).toLowerCase().trim();
+        if (!all[k]) throw err('auth/user-not-found', 'Aucun compte avec cet e-mail sur cet appareil.');
+        if (!pw || pw.length < 6) throw err('auth/weak-password', 'Trop court');
+        all[k].pw = pw; write(ACC, all);
+        setUser({ uid: all[k].uid, email: all[k].email });
+      },
     },
     db: {
       on(path, cb) {

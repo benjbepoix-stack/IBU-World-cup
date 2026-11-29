@@ -14,14 +14,13 @@ function photoPosCard(L) {
     const [x, y] = parsePos(cur[k] || t.pos);
     const z = Math.round((Number(zoom[k]) || 1) * 100);
     return `<div class="pp-row" data-k="${k}">
-      <div class="pp-prev" data-k="${k}"><div class="pp-img" style="background-image:url('${esc(t.src)}');background-position:${x}% ${y}%;transform:scale(${z / 100});transform-origin:${x}% ${y}%"></div><span>${esc(t.label || k)}</span></div>
-      <label class="pp-sl">Horizontal<input type="range" min="0" max="100" step="1" name="${k}-x" value="${x}"></label>
-      <label class="pp-sl">Vertical<input type="range" min="0" max="100" step="1" name="${k}-y" value="${y}"></label>
-      <label class="pp-sl pp-zoom">Zoom <output name="${k}-zo">${z} %</output><input type="range" min="50" max="300" step="5" name="${k}-z" value="${z}"></label>
+      <div class="pp-prev" data-k="${k}"><div class="pp-img ${z < 100 ? 'fit' : ''}" style="background-image:url('${esc(t.src)}');background-position:${x}% ${y}%;transform:scale(${z / 100});transform-origin:${x}% ${y}%"></div>
+        <span class="pp-label">${esc(t.label || k)}</span><span class="pp-z" data-z>${z} %</span></div>
+      <input type="hidden" name="${k}-x" value="${x}"><input type="hidden" name="${k}-y" value="${y}"><input type="hidden" name="${k}-z" value="${z}">
     </div>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
-    <p class="muted small">Faites glisser la photo dans l'aperçu (ou utilisez les curseurs) pour choisir la partie visible en haut de chaque onglet sur téléphone. Zoom au-dessus de 100 % pour agrandir, en dessous pour élargir (les bords deviennent sombres).</p>
+    <p class="muted small">Directement sur l'aperçu : <b>un doigt</b> pour déplacer la photo, <b>deux doigts</b> pour zoomer ou élargir (molette sur ordinateur). En dessous de 100 %, les bords de la photo se fondent dans le fond.</p>
     <form data-submit="photo-pos" id="photo-pos" class="pp-list">${rows}
       <div class="row end gap-s"><button type="button" class="btn ghost" data-action="photo-pos-reset">Cadrage d'origine</button><button class="btn primary">Enregistrer</button></div>
     </form></div>`;
@@ -363,26 +362,41 @@ export default {
   mount(root, ctx) {
     const pp = root.querySelector('#photo-pos');
     if (pp) {
+      const val = (k, f) => Number(pp.elements[`${k}-${f}`].value);
+      const set = (k, f, v) => { pp.elements[`${k}-${f}`].value = Math.round(v); };
       const apply = k => {
-        const x = pp.elements[`${k}-x`].value, y = pp.elements[`${k}-y`].value, z = pp.elements[`${k}-z`].value;
-        const img = pp.querySelector(`.pp-prev[data-k="${k}"] .pp-img`);
+        const x = val(k, 'x'), y = val(k, 'y'), z = val(k, 'z');
+        const prev = pp.querySelector(`.pp-prev[data-k="${k}"]`), img = prev.querySelector('.pp-img');
         img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = `scale(${z / 100})`;
-        pp.elements[`${k}-zo`].value = `${z} %`;
+        img.classList.toggle('fit', z < 100);
+        prev.querySelector('[data-z]').textContent = `${z} %`;
       };
-      pp.addEventListener('input', e => { const k = e.target.closest('.pp-row')?.dataset.k; if (k) apply(k); });
-      // Glisser l'aperçu : déplacer le doigt vers la droite montre la partie gauche, comme on pousse une photo
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      // Un doigt : déplacer (la photo suit le doigt). Deux doigts : pincer pour zoomer.
       pp.querySelectorAll('.pp-prev').forEach(el => {
-        let start = null;
-        el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); const k = el.dataset.k; start = { x: e.clientX, y: e.clientY, px: Number(pp.elements[`${k}-x`].value), py: Number(pp.elements[`${k}-y`].value) }; e.preventDefault(); });
+        const k = el.dataset.k, pts = new Map();
+        let base = null;
+        const snap = () => {
+          const p = [...pts.values()], r = el.getBoundingClientRect();
+          base = { x: val(k, 'x'), y: val(k, 'y'), z: val(k, 'z'), r,
+            cx: p.reduce((s, q) => s + q.x, 0) / p.length, cy: p.reduce((s, q) => s + q.y, 0) / p.length,
+            d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 };
+        };
+        el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); snap(); el.classList.add('grab'); });
         el.addEventListener('pointermove', e => {
-          if (!start) return; const k = el.dataset.k, r = el.getBoundingClientRect();
-          const z = Number(pp.elements[`${k}-z`].value) / 100 || 1;
-          pp.elements[`${k}-x`].value = Math.round(Math.max(0, Math.min(100, start.px - (e.clientX - start.x) / r.width * 100 / z)));
-          pp.elements[`${k}-y`].value = Math.round(Math.max(0, Math.min(100, start.py - (e.clientY - start.y) / r.height * 100 / z)));
+          if (!pts.has(e.pointerId) || !base) return;
+          pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const p = [...pts.values()];
+          const cx = p.reduce((s, q) => s + q.x, 0) / p.length, cy = p.reduce((s, q) => s + q.y, 0) / p.length;
+          if (p.length > 1 && base.d) set(k, 'z', clamp(base.z * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / base.d, 50, 300));
+          const z = val(k, 'z') / 100;
+          set(k, 'x', clamp(base.x - (cx - base.cx) / base.r.width * 100 / z, 0, 100));
+          set(k, 'y', clamp(base.y - (cy - base.cy) / base.r.height * 100 / z, 0, 100));
           apply(k);
         });
-        const end = () => { start = null; };
-        el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+        const up = e => { pts.delete(e.pointerId); if (pts.size) snap(); else { base = null; el.classList.remove('grab'); } };
+        el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+        el.addEventListener('wheel', e => { e.preventDefault(); set(k, 'z', clamp(val(k, 'z') * (e.deltaY < 0 ? 1.08 : 1 / 1.08), 50, 300)); apply(k); }, { passive: false });
       });
     }
     const q = root.querySelector('#adm-ath-q');
@@ -407,8 +421,8 @@ export default {
     'photo-pos-reset': (el, c) => {
       const pp = el.closest('form');
       for (const [k, t] of Object.entries(PHOTOS.tabs || {})) {
-        const [x, y] = parsePos(t.pos); pp.elements[`${k}-x`].value = x; pp.elements[`${k}-y`].value = y; pp.elements[`${k}-z`].value = 100; pp.elements[`${k}-zo`].value = '100 %';
-        const img = pp.querySelector(`.pp-prev[data-k="${k}"] .pp-img`); img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = 'scale(1)';
+        const [x, y] = parsePos(t.pos); pp.elements[`${k}-x`].value = x; pp.elements[`${k}-y`].value = y; pp.elements[`${k}-z`].value = 100;
+        const prev = pp.querySelector(`.pp-prev[data-k="${k}"]`), img = prev.querySelector('.pp-img'); img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = 'scale(1)'; img.classList.remove('fit'); prev.querySelector('[data-z]').textContent = '100 %';
       }
     },
 

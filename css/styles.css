@@ -874,3 +874,36 @@ form.pp-list .pp-sl input[type=range] { background: transparent !important; box-
 .page-band-img { background-repeat: no-repeat; }
 .modal.full .tir-test-btn { color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .25); }
 form.pp-list .pp-sl input[type=range] { -webkit-appearance: auto; appearance: auto; }
+
+/* Premier mercato obligatoire */
+body.gated .tabbar { display: none; }
+.first-team { border: 1.5px solid #0a84ff33; }
+.first-team h2 { margin-bottom: 6px; }
+.ft-bar { height: 8px; border-radius: 4px; background: var(--surface-2, #eef1f4); overflow: hidden; margin: 10px 0 6px; }
+.ft-bar span { display: block; height: 100%; background: #0a84ff; border-radius: 4px; transition: width .4s; }
+/* Gros globe */
+.globe-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.globe-sum > div { background: var(--surface-2, #f2f4f7); border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; }
+.globe-sum b { font-size: 14px; }
+.globe-cols { display: grid; gap: 14px; margin-top: 12px; }
+@media (min-width: 720px) { .globe-cols { grid-template-columns: 1fr 1fr; } }
+.globe-table td, .globe-table th { font-size: 13px; padding: 7px 6px; }
+.globe-table tr.exact td { background: #e5f6ec; }
+.globe-table tr.near td { background: #f1f8f3; }
+.form-grid.two { grid-template-columns: 1fr 1fr; }
+.globe-pick select { font-size: 14px; }
+.race-pts + .race-pts { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line, #e6e9ee); }
+.race-pts-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.leader li.me { font-weight: 600; }
+.stage-recap { margin-bottom: 12px; }
+.recap-list { margin-top: 8px; }
+.recap-list .rk { width: 28px; display: inline-block; }
+.recap-list li.me { background: #eef6ff; border-radius: 10px; }
+
+/* Cadrage tactile des photos */
+.pp-row { grid-template-columns: 1fr; }
+.pp-prev { cursor: grab; }
+.pp-prev.grab { cursor: grabbing; }
+.pp-prev .pp-z { position: absolute; right: 10px; bottom: 8px; z-index: 2; color: #fff; font-size: 12px; font-weight: 700; background: rgba(0, 0, 0, .45); padding: 3px 8px; border-radius: 10px; }
+.pp-img.fit { -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent); mask-composite: intersect; }
+.pp-prev span.pp-z { left: auto; top: auto; right: 10px; bottom: 8px; }

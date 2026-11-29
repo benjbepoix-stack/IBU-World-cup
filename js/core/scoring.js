@@ -18,13 +18,27 @@ export function normalizeRows(race, result) {
     r.rank = num(r.rank);
     r.misses = num(r.misses);
     r.penalties = num(r.penalties);
-    r.startPos = num(r.startPos);
+    r.startPos = num(r.startPos) ?? (race?.startRanks?.[r.athleteId] ?? null);
     r.timeSec = parseTime(r.time);
     r.skiSec = parseTime(r.skiTime);
     r.status = r.status || (r.rank ? 'OK' : 'DNF');
   });
   rows.sort((a, b) => (a.status === 'OK' ? 0 : 1) - (b.status === 'OK' ? 0 : 1) || (a.rank ?? 9999) - (b.rank ?? 9999));
   return rows;
+}
+
+// Poursuite : position de départ = classement du sprint de la même étape (même sexe), si elle n'est pas saisie.
+export function withPursuitStarts(races, results) {
+  const out = { ...races };
+  for (const [id, r] of Object.entries(races || {})) {
+    if (r?.format !== 'pursuit') continue;
+    const sp = Object.entries(races).find(([, s]) => s?.format === 'sprint' && s.stageId === r.stageId && s.gender === r.gender);
+    if (!sp || !results?.[sp[0]]) continue;
+    const startRanks = {};
+    for (const row of normalizeRows(sp[1], results[sp[0]])) if (row.status === 'OK' && row.rank && row.athleteId) startRanks[row.athleteId] = row.rank;
+    if (Object.keys(startRanks).length) out[id] = { ...r, startRanks };
+  }
+  return out;
 }
 
 const rowKey = (race, r) => (isRelay(race) ? r.nation : r.athleteId);
@@ -58,6 +72,9 @@ export function analyze(race, result, athletes = {}) {
     bestSkiId: relay ? null : bestSkiId,
     bestShooterId: relay ? null : bestShooterId,
     winnerMisses: winnerRow?.misses ?? null,
+    // Poursuite : plus grosse remontée (départ − arrivée), à égalité le mieux classé
+    bestComebackId: race?.format === 'pursuit' ? (finished.filter(r => r.startPos && r.athleteId).map(r => ({ id: r.athleteId, g: r.startPos - r.rank, rank: r.rank })).sort((a, b) => b.g - a.g || a.rank - b.rank)[0]?.id || null) : null,
+    top10Ids: relay ? [] : finished.filter(r => r.rank <= 10).map(r => r.athleteId),
     frenchTop10: relay ? null : finished.filter(r => r.rank <= 10 && nationOf(r) === 'FRA').length,
     hasData: rows.length > 0,
   };
@@ -145,8 +162,10 @@ export function evaluatePrediction(race, a, pred, rewardsIn) {
     if (pred.bestShooter) add('Meilleur tireur', pred.bestShooter === a.bestShooterId, R.bestShooter);
     if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
       add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);
+    if (pred.bestComeback && a.bestComebackId) add('Plus grosse remontée', pred.bestComeback === a.bestComebackId, R.bestComeback);
+    if (pred.coupDeCoeur) add('Coup de cœur dans le top 10', a.top10Ids.includes(pred.coupDeCoeur), R.coupDeCoeur);
   }
-  if (pred.winnerMisses !== undefined && pred.winnerMisses !== null && pred.winnerMisses !== '')
+  if (!a.relay && pred.winnerMisses !== undefined && pred.winnerMisses !== null && pred.winnerMisses !== '')   // pas en relais
     add('Fautes du vainqueur', a.winnerMisses !== null && Number(pred.winnerMisses) === a.winnerMisses, R.winnerMisses);
   return { money: round1(lines.reduce((s, x) => s + x.m, 0)), lines, hits: lines.filter(x => x.ok).length };
 }
@@ -177,16 +196,16 @@ export function evaluateGlobes(pred, standings, scoringIn, tag = '') {
   const lines = [];
   if (!pred || !standings) return { pts: 0, lines, hits: 0 };
   for (const g of ['M', 'F']) {
-    const real = (standings[g] || []).slice(0, 3);
-    const mine = Array.from({ length: 3 }, (_, i) => pred[g]?.[i] || null);
+    const real = (standings[g] || []).slice(0, 10);
+    const mine = Array.from({ length: 10 }, (_, i) => pred[g]?.[i] || null);
     let exact = 0;
     mine.forEach((id, i) => {
       if (!id) return;
-      const ok = real[i] === id; if (ok) exact++;
+      const ok = real[i] === id; if (ok && i < 3) exact++;
       const label = `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : ${i + 1}${i ? 'e' : 'er'} au général`;
       lines.push(ok ? { l: label, ok: true, v: Number(S.globeExact) || 0 } : { l: label, ok: real.includes(id), v: real.includes(id) ? Number(S.globePresence) || 0 : 0 });
     });
-    if (exact === 3) lines.push({ l: `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 parfait`, ok: true, v: Number(S.globePerfect) || 0 });
+    if (exact === 3) lines.push({ l: `${tag}${g === 'M' ? 'Hommes' : 'Femmes'} : top 3 exact`, ok: true, v: Number(S.globePerfect) || 0 });
   }
   return { pts: round1(lines.reduce((s, x) => s + x.v, 0)), lines, hits: lines.filter(x => x.ok).length };
 }

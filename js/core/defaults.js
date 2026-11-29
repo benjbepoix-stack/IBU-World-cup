@@ -82,9 +82,9 @@ export const DEFAULT_SCORING = {
   relayBonusClean: 6,    // relais sans tour de pénalité
   relayPenaltyLoop: -3,  // par tour de pénalité de l'équipe
   relayPenaltySpare: -1, // par balle de pioche de l'équipe
-  globeExact: 150,       // Globes de cristal (mi-saison et fin de saison) : place exacte au général
-  globePresence: 50,     // dans le top 3 mais mal placé
-  globePerfect: 150,     // top 3 parfait (par classement)
+  globeExact: 50,        // Gros globe (top 10, fin de saison) : place exacte au général
+  globePresence: 20,     // dans le top 10 mais mal placé
+  globePerfect: 100,     // top 3 exact (par classement)
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
@@ -102,7 +102,10 @@ export const DEFAULT_REWARDS = {
   bestShooter: 1.5,
   winnerMisses: 1,
   frenchTop10: 1,
+  bestComeback: 2,     // poursuite : plus grosse remontée
+  coupDeCoeur: 2,      // coup de cœur (hors 15 plus chers) dans le top 10
 };
+export const COUP_DE_COEUR_EXCLUDED = 15;   // les 15 biathlètes les plus chers (par sexe) ne peuvent pas être « coup de cœur »
 
 export const SCORING_LABELS = {
   bonusWin: 'Bonus victoire', bonusPodium: 'Bonus podium (2e-3e)', bonusTop10: 'Bonus top 10', bonusTop20: 'Bonus top 20',
@@ -111,7 +114,7 @@ export const SCORING_LABELS = {
   bonusSkiAndShoot: 'Exceptionnel : meilleur skieur + tireur', bonusPursuitGain: 'Exceptionnel : remontée en poursuite',
   pursuitGainThreshold: 'Places gagnées requises (poursuite)', penaltyDNF: 'Abandon / disqualification', penaltyDNS: 'Non partant',
   relayBonusClean: 'Relais : 0 tour de pénalité', relayPenaltyLoop: 'Relais : par tour de pénalité', relayPenaltySpare: 'Relais : par balle de pioche',
-  globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 3 mais mal placé (pts)', globePerfect: 'Globes : top 3 parfait (pts)',
+  globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 10 mais mal placé (pts)', globePerfect: 'Globes : top 3 exact (pts)',
   stageWinnerCoef: 'Stage winner : coefficient des points',
   minigameWin: 'Tir du jour : points pour 5/5',
 };
@@ -121,6 +124,7 @@ export const REWARD_LABELS = {
   perfectPodium: 'Bonus podium parfait', top5Exact: 'Top 5 : place exacte', top5Presence: 'Top 5 : présent mais mal placé',
   bestSki: 'Meilleur temps de ski', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
   frenchTop10: 'Nombre de Français dans le top 10',
+  bestComeback: 'Poursuite : plus grosse remontée', coupDeCoeur: 'Coup de cœur dans le top 10',
 };
 
 export const NATIONS = {

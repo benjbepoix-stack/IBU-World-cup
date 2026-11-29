@@ -9,7 +9,7 @@
 
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
-import { computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
+import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { values, entries, round1 } from './utils.js';
 
@@ -290,8 +290,8 @@ export function league() {
   const athleteList = entries(athletes).map(([id, a]) => ({ id, ...a })).sort((a, b) => (b.price || 0) - (a.price || 0));
   const stages = d.stages || {};
   const stageList = entries(stages).map(([id, s]) => ({ id, ...s }));
-  const races = d.races || {};
   const results = d.results || {};
+  const races = withPursuitStarts(d.races || {}, results);
   const teams = d.teams || {};
   const participantIds = [...entries(state.members).filter(([, m]) => !m.disabled).map(([uid]) => uid), ...Object.keys(d.bots || {})];
   // Points calculés automatiquement dès qu'un résultat est disponible (une validation manuelle les fige).
@@ -332,6 +332,10 @@ export function league() {
     const txs = sortedTransactions(team);
     const owned = ownershipAt(team);
     p.transactions = txs;
+    // Premier mercato : équipe constituée pour la première fois (ses achats ne vont pas dans l'historique)
+    { const full = (Number(settings.maxMen) || 0) + (Number(settings.maxWomen) || 0); let n = 0; p.firstTeamAt = null; p.hasSold = false;
+      for (const x of txs) { if (x.type === 'sell') p.hasSold = true; n += x.type === 'buy' ? 1 : -1; if (p.firstTeamAt === null && n >= full) p.firstTeamAt = x.at; } }
+    p.history = p.firstTeamAt === null ? [] : txs.filter(x => x.at > p.firstTeamAt);
     p.roster = [...owned.entries()].map(([id, tx]) => ({ id, boughtAt: tx.at, boughtPrice: tx.price, athlete: athletes[id] ? { id, ...athletes[id] } : null }));
     p.spent = txs.reduce((s, x) => s + (x.type === 'buy' ? x.price : -x.price), 0);
     let fantasy = 0, predMoney = 0, predHits = 0, predCount = 0, cum = 0;
@@ -349,7 +353,6 @@ export function league() {
     }
     // Globes : points au classement de mi-saison (après le Grand-Bornand) puis au classement final
     p.globes = { pts: 0, lines: [] };
-    if (globes?.standingsMid) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standingsMid, scoringIn, 'Mi-saison · '); p.globes.mid = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
     if (globes?.standings?.final) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standings, scoringIn, 'Fin de saison · '); p.globes.final = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
     fantasy += p.globes.pts;
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
@@ -406,6 +409,21 @@ export function league() {
   const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
   const nextStage = stageList.find(st => st.first && st.first > t);
   const stageWinner = { current: swOf(curStage), next: swOf(nextStage) };
+  // Bilan de l'étape précédente : entre la fin d'une étape et le début de la suivante
+  let lastStage = null;
+  if (!curStage) {
+    const done = stageList.filter(st => st.last && st.last + 6 * 3600e3 < t).sort((a, b) => b.last - a.last)[0];
+    if (done) {
+      const ids = new Set(raceList.filter(r => r.stageId === done.id && r.validated).map(r => r.id));
+      if (ids.size) {
+        const ranking = participants.map(p => {
+          let pts = 0, pred = 0; for (const x of p.raceScores) if (ids.has(x.raceId)) { pts += x.fantasy; pred += x.predMoney; }
+          return { uid: p.uid, name: p.name, pts: Math.round(pts * 10) / 10, pred: Math.round(pred * 10) / 10 };
+        }).sort((a, b) => b.pts - a.pts);
+        lastStage = { stage: done, races: ids.size, ranking };
+      }
+    }
+  }
   // Rappel : entre deux étapes (ou à moins de 5 jours de la suivante), stage winners pas encore choisis
   const nx = stageWinner.next;
   stageWinner.pending = !!(me && nx && !nx.pick && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
@@ -419,7 +437,7 @@ export function league() {
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, stageWinner, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, stageWinner, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -436,6 +454,8 @@ export const auth = {
   signIn: (e, p) => backend.auth.signIn(e, p),
   signOut: () => backend.auth.signOut(),
   reset: e => backend.auth.reset(e),
+  localAccounts: () => backend.auth.localAccounts?.() || [],
+  localReset: (e, p) => backend.auth.localReset(e, p),
   async signUp(email, pw, name, code, gage) {
     await backend.auth.signUp(email, pw);
     await waitFor(() => state.user);
@@ -530,7 +550,11 @@ export async function savePrediction(raceId, pred) {
     const g = league().globes;
     if (!g) throw new Error('Le calendrier ne permet pas encore ce pronostic.');
     if (now() >= g.lock) throw new Error('Les pronostics des globes sont verrouillés.');
-    if (g.preds[state.user.uid]) throw new Error('Votre pronostic des globes est définitif pour la saison.');
+    const prev = g.preds[state.user.uid];
+    if (['M', 'F'].some(gd => new Set((pred?.[gd] || []).filter(Boolean)).size < 10)) throw new Error('Choisissez 10 hommes et 10 femmes différents.');
+    // Définitif ; un ancien pronostic (top 3) peut seulement être complété jusqu'au top 10, sans changer les 3 premiers
+    if (prev && ['M', 'F'].every(gd => (prev[gd] || []).filter(Boolean).length >= 10)) throw new Error('Votre pronostic des globes est définitif pour la saison.');
+    if (prev && ['M', 'F'].some(gd => (prev[gd] || []).some((id, i) => id && pred[gd]?.[i] !== id))) throw new Error('Vos premiers choix sont définitifs.');
     await db().set(dsPath(`predictions/${raceId}/${state.user.uid}`), { ...pred, updatedAt: now() });
     return;
   }

@@ -3,7 +3,7 @@
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
-import { globesOnboarding, submitGlobes } from './views/predictions.js';
+import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml } from './views/minigame.js';
 import { PHOTOS } from './config/photos.js';
 import home from './views/home.js';
@@ -148,6 +148,7 @@ export function render() {
     // Pronostic des globes obligatoire en arrivant dans la ligue (sauf pages d'administration)
     const L = store.league();
     if (needsOnboarding(L, s) && !r.admin) main.innerHTML = `<div class="onboard">${onboarding(L, s)}</div>`;
+    else if (needsTeam(L) && !r.admin && r.id !== 'mercato') { go('mercato'); return; }
     else {
       main.innerHTML = r.view.render(ctx(), params);
       r.view.mount?.(main, ctx(), params);
@@ -167,7 +168,7 @@ let dailyShownAt = 0;
 function maybeShowDaily(r) {
   if (dailyShownAt || modalStack.length || r.admin) return;
   const L = store.league();
-  if (needsOnboarding(L, store.state) || !shouldShowDaily(L)) return;
+  if (needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowDaily(L)) return;
   dailyShownAt = Date.now();
   setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league(), store.state.isAdmin), dailyHandlers(ctx()), { full: true }); }, 400);
 }
@@ -176,8 +177,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Arrivée dans la ligue : gage du dernier puis pronostic des globes (définitif), avant d'accéder au jeu.
-const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && !L.globes.preds[s.user.uid] && L.athleteList.length);
+const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && (!L.globes.preds[s.user.uid] || globesIncomplete(L.globes.preds[s.user.uid])) && L.athleteList.length);
 const needsGage = L => !L.me?.gage && !L.gage.final;
+// Premier mercato : un nouveau joueur constitue son équipe complète avant d'accéder au reste de l'application
+const needsTeam = L => !!(L.me && L.mercato.open && L.me.firstTeamAt === null && !L.me.hasSold && L.athleteList.length);
 function needsOnboarding(L, s) { return !!L.me && (needsGlobes(L, s) || needsGage(L)); }
 function onboarding(L, s) {
   if (needsGage(L)) return `<section class="page-head"><div><p class="eyebrow">Bienvenue dans la ligue · étape 1 sur ${needsGlobes(L, s) ? 2 : 1}</p><h1>Le gage du dernier</h1></div></section>
@@ -218,12 +221,14 @@ function shell() {
   </nav>`;
 }
 
+// Fondu des bords quand la photo est plus petite que le bandeau
+const FADE = 'linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)';
 function heroStyle(route) {
   const tab = PHOTOS.tabs?.[route];
   let custom = null, zoom = 1; try { const st = store.league().settings; custom = st?.photoPos?.[route] || null; zoom = Number(st?.photoZoom?.[route]) || 1; } catch {}
   const pos = custom || tab?.pos || 'center';
   // Zoom : agrandit (> 1) ou élargit (< 1) la photo autour du point de cadrage
-  const z = zoom !== 1 ? `;transform:scale(${zoom});transform-origin:${pos}` : '';
+  const z = zoom !== 1 ? `;transform:scale(${zoom});transform-origin:${pos}${zoom < 1 ? `;-webkit-mask-image:${FADE};mask-image:${FADE};-webkit-mask-composite:source-in;mask-composite:intersect` : ''}` : '';
   if (route === 'accueil') return heroStyleHome(custom) + z;
   if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${pos}${z}`;
   return heroStyleHome();
@@ -239,6 +244,7 @@ function updateShell(r) {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
+  { let gate = false; try { const L = store.league(); gate = !r.admin && (needsOnboarding(L, store.state) || needsTeam(L)); } catch {} document.body.classList.toggle('gated', gate); }
   const band = document.querySelector('.page-band-img');
   const bs = heroStyle(r.id);
   if (band && band.getAttribute('style') !== bs) band.setAttribute('style', bs);
@@ -271,7 +277,7 @@ function authScreen() {
         <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
         <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="btn primary block" type="submit">Se connecter</button>
-        ${local ? '' : '<button class="link" type="button" data-action="reset-pw">Mot de passe oublié ?</button>'}
+        <button class="link" type="button" data-action="${local ? 'reset-pw-local' : 'reset-pw'}">Mot de passe oublié ?</button>
       </form>
       <form data-submit="signup" class="stack" id="f-signup" hidden novalidate>
         <label>Pseudo<input name="name" required maxlength="30" placeholder="Affiché dans les classements"></label>
@@ -325,6 +331,21 @@ const globalActions = {
     document.querySelectorAll('[data-action="auth-tab"]').forEach(b => b.classList.toggle('active', b === el));
     $('#f-login').hidden = el.dataset.tab !== 'login';
     $('#f-signup').hidden = el.dataset.tab !== 'signup';
+  },
+  'reset-pw-local': () => {
+    const accounts = store.auth.localAccounts?.() || [];
+    const email = $('#f-login [name=email]')?.value.trim() || accounts[0] || '';
+    openModal(`<h2>Nouveau mot de passe</h2>
+      <p class="muted small">Mode local : les comptes sont enregistrés sur cet appareil. Choisissez un nouveau mot de passe pour votre compte.</p>
+      <form data-submit="reset-pw-local" class="stack">
+        <label>E-mail du compte<input name="email" type="email" list="local-accounts" value="${esc(email)}" required></label>
+        <datalist id="local-accounts">${accounts.map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+        ${accounts.length ? `<p class="muted small">Comptes sur cet appareil : ${accounts.map(esc).join(', ')}</p>` : ''}
+        <label>Nouveau mot de passe<input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="btn primary block">Enregistrer et se connecter</button>
+      </form>`, {
+      submits: { 'reset-pw-local': (f, fd, btn) => run(async () => { await store.auth.localReset(fd.get('email'), fd.get('password')); closeModal(); }, 'Mot de passe modifié.', btn) },
+    }, { sheet: true });
   },
   'reset-pw': async () => {
     const email = $('#f-login [name=email]').value.trim();

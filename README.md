@@ -108,10 +108,10 @@ En secours : **Administration › Résultats › Coller un classement**, puis co
 - **Pronostics** (verrouillés au départ, y compris côté serveur) : podium uniquement (place exacte 1 M, présent mal placé 0,4 M, podium parfait +2 M), meilleur tireur 1,5 M, fautes du vainqueur 1 M, nombre de Français dans le top 10 : 1 M. En relais, les pronostics portent sur les nations. Le vainqueur, le top 5 et le meilleur temps de ski ne sont plus demandés (`PODIUM_ONLY` et `BEST_SKI_PREDICTION` dans `js/core/defaults.js`).
 - **Championnats du monde** : les courses d'une étape nommée « World Championships » (ou « Championnats du monde ») rapportent des points Fantasy ×1,5 et des gains de pronostics ×2 (réglables). Un onglet « Mondiaux » du classement couronne le champion du monde de la ligue.
 - **Pronostic des globes** : en rejoignant la ligue, chacun pronostique le top 3 du classement général IBU hommes et femmes, définitif pour la saison. Il est comparé deux fois au classement général, à la mi-saison (après le Grand-Bornand, dernière étape avant 2027) puis en fin de saison, et rapporte des **points Fantasy** à chaque fois : place exacte 150 pts, présent mal placé 50 pts, top 3 parfait +150 pts (Barèmes).
-- **Stage winners** : avant chaque étape, chacun choisit un homme et une femme de son équipe ; leurs points Fantasy sont doublés sur toutes les courses de l'étape (verrouillé au premier départ). La fenêtre « Aujourd'hui » rappelle de les choisir dans les 5 jours avant l'étape. Les stage winners choisis portent un badge ★ dans l'équipe et dans l'effectif visible depuis le classement.
+- **Stage winners** : avant chaque étape, chacun choisit un homme et une femme de son équipe ; leurs points Fantasy sont doublés sur toutes les courses de l'étape (verrouillé au premier départ). La fenêtre « Aujourd'hui » rappelle de les choisir dans les 5 jours avant l'étape. Le gros globe se pronostique en top 10 (hommes et femmes), comparé au classement général final uniquement. Les stage winners choisis portent un badge ★ dans l'équipe et dans l'effectif visible depuis le classement.
 - **Fenêtre « Aujourd'hui »** : à l'ouverture de l'app, rappel du pronostic à faire sur la prochaine course (départ dans moins de 48 h) et accès au tir du jour.
 - **Valeur des biathlètes en relais** : les relais ne changent pas la valeur d'un biathlète, car le résultat dépend aussi des coéquipiers.
-- **Photos** : chaque onglet a sa propre photo de fond (js/config/photos.js, `tabs`). L'administrateur recadre chaque photo dans Administration > Ligue > Photos des onglets (glisser l'aperçu, curseurs horizontal, vertical et zoom de 50 à 300 %).
+- **Photos** : chaque onglet a sa propre photo de fond (js/config/photos.js, `tabs`). L'administrateur recadre chaque photo dans Administration > Ligue > Photos des onglets : un doigt pour déplacer, deux doigts pour zoomer (50 à 300 %) ; en dessous de 100 %, les bords se fondent dans le fond.
 - **Tir d'essai** : l'administrateur peut tester le tir à tout moment (Administration > Ligue, ou depuis la fenêtre Aujourd'hui), sans enregistrement ni points.
 - **Tir du jour** : chaque jour à partir de 5 h (heure de Paris), un mini-jeu de tir. Maintenir le bouton pour retenir sa respiration, relâcher pour tirer ; la croix doit être dans la cible noire. Retenir trop longtemps fait trembler et la fatigue augmente. Un vent du jour (calme, modéré, fort ou très fort, tiré au hasard, le même pour tous) pousse la visée et règle la difficulté. La fenêtre « Aujourd'hui » s'ouvre en plein écran. Une seule tentative par jour, une faute et c'est perdu : seules les 5 cibles blanchies rapportent 5 points Fantasy (réglable dans le barème).
 - **Transferts** : 3 ventes au maximum par période de mercato (réglable, 0 = illimité). Les achats qui comblent une place libre sont libres. Illimité pendant l'ouverture exceptionnelle de Kontiolahti et jusqu'à Hochfilzen.
@@ -181,3 +181,17 @@ datasets/{official|demo}/
 ## 9. Sauvegarde
 
 Administration › Données : export JSON complet d'un espace, et restauration. Pensez à exporter avant toute opération importante.
+
+### Arrivée d'un joueur
+Gage du dernier, pronostic du gros globe (top 10), puis constitution complète de l'équipe au premier mercato avant d'accéder au reste de l'application. Les achats de cette première équipe n'apparaissent pas dans l'historique des transactions.
+
+### Classements
+Onglet « Par course » : points Fantasy de chaque joueur à chaque course. Entre deux étapes, la fenêtre « Aujourd'hui » affiche le bilan de l'étape précédente.
+
+### Mot de passe oublié
+En mode local, « Mot de passe oublié ? » permet de choisir un nouveau mot de passe (les comptes sont sur l'appareil). Avec Firebase, un e-mail de réinitialisation est envoyé.
+
+### Pronostics supplémentaires
+- **Plus grosse remontée** (poursuite) : le biathlète qui gagne le plus de places entre son départ (classement du sprint de l'étape) et l'arrivée.
+- **Coup de cœur** (courses individuelles) : un biathlète hors des 15 plus chers du marché ; gagné s'il finit dans le top 10.
+Les positions de départ en poursuite sont déduites du sprint, ce qui active aussi le bonus Fantasy de remontée.
