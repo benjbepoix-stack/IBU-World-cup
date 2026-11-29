@@ -450,8 +450,8 @@ export function league() {
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0 };
-  // Rappel : prochaine course (dans les 7 jours) sans pronostic
-  const pendingPred = me ? upcoming.find(r => r.start - t < 7 * 24 * 3600e3 && !state.predictions[r.id]?.[me.uid]) || null : null;
+  // Rappel : prochaine course à venir sans pronostic, sans délai (dès que la précédente est partie)
+  const pendingPred = me ? upcoming.find(r => !state.predictions[r.id]?.[me.uid]) || null : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
 
   cache = {
