@@ -46,6 +46,16 @@
         "news":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
         "bots":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
 
+        "minigame": {
+          ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+          "$uid": {
+            "$day": {
+              ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true && (!data.exists() || (data.child('done').val() === false && newData.child('done').val() === true))",
+              ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['hits', 'at', 'done']) && newData.child('done').isBoolean() && newData.child('hits').isNumber() && newData.child('hits').val() >= 0 && newData.child('hits').val() <= 5 && newData.child('at').val() <= now + 60000 && newData.child('at').val() >= now - 60000"
+            }
+          }
+        },
+
         "teams": {
           ".read": "auth != null && root.child('members').child(auth.uid).exists()",
           "$uid": {

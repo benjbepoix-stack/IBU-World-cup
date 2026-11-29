@@ -4,6 +4,7 @@ import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
 import { globesOnboarding, submitGlobes } from './views/predictions.js';
+import { dailySheetHtml, dailyHandlers, shouldShowDaily } from './views/minigame.js';
 import { PHOTOS } from './config/photos.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -156,9 +157,23 @@ export function render() {
     main.innerHTML = `<div class="card error-card"><h2>Erreur d'affichage</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Recharger</button></div>`;
   }
   main.dataset.route = location.hash;
+  maybeShowDaily(r);
   if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
   showRefreshHint(false);
 }
+
+// Fenêtre « Aujourd'hui » à l'ouverture de l'app (et au retour après plus d'une heure en arrière-plan)
+let dailyShownAt = 0;
+function maybeShowDaily(r) {
+  if (dailyShownAt || modalStack.length || r.admin) return;
+  const L = store.league();
+  if (needsOnboarding(L, store.state) || !shouldShowDaily(L)) return;
+  dailyShownAt = Date.now();
+  setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league()), dailyHandlers(ctx()), { sheet: true }); }, 400);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) { dailyShownAt = 0; render(); }
+});
 
 // Arrivée dans la ligue : gage du dernier puis pronostic des globes (définitif), avant d'accéder au jeu.
 const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && !L.globes.preds[s.user.uid] && L.athleteList.length);
@@ -276,6 +291,7 @@ function pendingScreen() {
 }
 
 const globalActions = {
+  'open-daily': (el, c) => openModal(dailySheetHtml(c.L), dailyHandlers(c), { sheet: true }),
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
   more: () => {

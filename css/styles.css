@@ -813,3 +813,27 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .seg.tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 .seg.tabs::-webkit-scrollbar { display: none; }
 .seg.tabs button { flex: 0 0 auto; }
+.badge.sw { display: inline-flex; margin: 3px 0 2px; width: max-content; background: linear-gradient(135deg, #ffe7a3, #f5c451); color: #6b4a00; font-weight: 700; font-size: 11px; letter-spacing: .01em; }
+.roster-card .grow { display: flex; flex-direction: column; }
+
+/* Tir du jour */
+.tir-card { margin-top: 12px; }
+.tir { display: grid; gap: 10px; }
+.tir-head { display: flex; justify-content: space-between; align-items: baseline; }
+.tir-count { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; }
+.tir-range { border-radius: 18px; background: linear-gradient(180deg, #dfe9f2, #f7fafc 60%, #e9efe6); padding: 10px 6px 12px; position: relative; overflow: hidden; }
+.tir-plate { width: 100%; height: auto; display: block; touch-action: none; }
+.tir-plate .plate { fill: #f4f4f2; stroke: #c9cdd2; stroke-width: 1.5; }
+.tir-plate .tg { fill: #14181d; transition: fill .12s ease-out; }
+.tir-plate .tg.hit { fill: #fff; stroke: #14181d; stroke-width: 2; }
+.tir-plate .tg.miss { fill: #14181d; stroke: #ff3b30; stroke-width: 3; }
+.tir-plate .scope .ring { fill: none; stroke: #ff3b30; stroke-width: 1.6; opacity: .9; }
+.tir-plate .scope .ticks, .tir-plate .scope .cross { stroke: #ff3b30; stroke-width: 1.6; stroke-linecap: round; }
+.tir-breath { height: 5px; border-radius: 3px; background: rgba(0, 0, 0, .08); margin: 6px 10px 0; overflow: hidden; }
+.tir-breath span { display: block; height: 100%; background: var(--accent, #0a6cdb); transform: scaleX(0); transform-origin: left; }
+.tir-breath span.over { background: #ff3b30; }
+.tir-btn { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; min-height: 56px; font-size: 17px; }
+.tir-btn.holding { transform: scale(.97); background: #1d3a5c; }
+.tir-end { text-align: center; padding: 14px 4px; }
+.tir-big { font-size: 48px; font-weight: 800; letter-spacing: -.03em; color: #ff3b30; }
+.tir-end.win .tir-big { color: #179a4b; }

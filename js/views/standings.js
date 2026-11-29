@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
-import { icon, gageFields, gageFromForm, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
 
 let tab = 'general';
 
@@ -101,7 +101,7 @@ export default {
     'see-team': (el, c) => {
       const L = c.L, p = L.participants.find(x => x.uid === el.dataset.uid);
       if (!p) return;
-      const row = x => { const a = L.athletes[x.id] ? { id: x.id, ...L.athletes[x.id] } : null; return `<li class="tm-row">${avatar(a, 34)}<span class="grow"><b>${esc(a?.name || x.id)}</b><br><span class="muted small">${flag(a?.nation)} ${esc(a?.nation || '')} · ${fmtPts(p.athletePts[x.id] || 0)} pts pour ${esc(p.name)}</span></span><b>${fmtM(a?.price)}</b></li>`; };
+      const row = x => { const a = L.athletes[x.id] ? { id: x.id, ...L.athletes[x.id] } : null; return `<li class="tm-row">${avatar(a, 34)}<span class="grow"><b>${esc(a?.name || x.id)}</b>${swBadge(L, p.uid, x.id)}<br><span class="muted small">${flag(a?.nation)} ${esc(a?.nation || '')} · ${fmtPts(p.athletePts[x.id] || 0)} pts pour ${esc(p.name)}</span></span><b>${fmtM(a?.price)}</b></li>`; };
       const by = g => p.roster.filter(x => L.athletes[x.id]?.gender === g);
       const sec = (g, l) => `<h3>${l} <span class="muted small">${by(g).length}/${g === 'M' ? L.settings.maxMen : L.settings.maxWomen}</span></h3>${by(g).length ? `<ol class="leader">${by(g).map(row).join('')}</ol>` : '<p class="muted">Aucun biathlète.</p>'}`;
       c.openModal(`<h2>Équipe de ${esc(p.name)}</h2>

@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { stageTitle, countdownEl, icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winner : un homme et une femme de son équipe dont les points sont multipliés sur l'étape
@@ -7,7 +7,7 @@ export function stageWinnerCard(L) {
   const { current, next } = L.stageWinner || {};
   const k = L.scoring.stageWinnerCoef;
   const name = id => id ? esc(L.athletes[id]?.name || id) : '—';
-  const cur = current ? `<div class="sw-cur"><span class="muted small">${esc(stageTitle(current.stage))} (en cours)</span><b>${current.pick ? `${name(current.pick.M)} · ${name(current.pick.F)}` : 'Pas de stage winner choisi'}</b></div>` : '';
+  const cur = current ? `<div class="sw-cur"><span class="muted small">${esc(stageTitle(current.stage))} (en cours)</span><b>${current.pick ? `★ ${name(current.pick.M)} · ★ ${name(current.pick.F)}` : 'Pas de stage winner choisi'}</b></div>` : '';
   let form = '';
   if (next) {
     const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${next.pick?.[g] === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
@@ -34,7 +34,7 @@ export default {
         const diff = (a.price || 0) - (x.boughtPrice || 0);
         return `<div class="roster-card" data-action="open-athlete" data-id="${esc(x.id)}">
           ${avatar(a, 46)}
-          <div class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${lastResultsMini(L.stats[x.id])}</span></div>
+          <div class="grow"><b>${esc(a.name)}</b>${swBadge(L, me.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${lastResultsMini(L.stats[x.id])}</span></div>
           <div class="right"><b>${fmtPts(pts)} pts</b><span class="small ${diff > 0 ? 'pos' : diff < 0 ? 'neg' : 'muted'}">${fmtM(a.price)} ${diff ? `(${fmtM(diff, true)})` : ''}</span></div>
         </div>`;
       });
@@ -66,6 +66,7 @@ export default {
       ${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
         ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}
       </tbody></table></div>` : empty('Aucune transaction', 'Recrutez vos premiers biathlètes dans le mercato.')}
+      ${me.minigameWins ? `<p class="muted small">Tir du jour : <b>${me.minigameWins}</b> fois 5/5, soit <b class="pos">+${fmtPts(me.minigamePts)} pts</b></p>` : ''}
       ${me.predMoney ? `<p class="muted small">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}
     </div>`;
   },
