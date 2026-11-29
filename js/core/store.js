@@ -93,6 +93,18 @@ function startUser() {
   });
 }
 
+// Diagnostic / secours : relit admins/{uid} sur le serveur et crée le profil administrateur.
+export async function retryAdminProfile() {
+  const uid = state.user.uid;
+  let v;
+  try { v = await backend.db.get(`admins/${uid}`); }
+  catch (e) { throw new Error(`Lecture de admins/${uid} refusée : ${String(e.code || e.message).replace(/permission[_ ]denied/i, "accès refusé par les règles")}. Vérifiez que les règles sont publiées.`); }
+  if (v !== true) throw new Error(v == null ? `Aucune entrée admins/${uid} dans la base (vérifiez le nom « admins » et l'UID).` : `admins/${uid} vaut ${JSON.stringify(v)} au lieu de true (booléen).`);
+  state.isAdmin = true;
+  try { await backend.db.set(`members/${uid}`, { name: (state.user.email || 'Admin').split('@')[0], email: state.user.email || '', joinedAt: now() }); }
+  catch (e) { throw new Error(`Création du profil refusée : ${String(e.code || e.message).replace(/permission[_ ]denied/i, "accès refusé par les règles")}.`); }
+}
+
 async function maybeCreateAdminMember() {
   if (!state.isAdmin || !state.memberLoaded || state.member) return;
   try {

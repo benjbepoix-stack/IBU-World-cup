@@ -141,7 +141,7 @@ export function render() {
   if (!s.user) { if (shellKey !== 'auth') { app.innerHTML = authScreen(); shellKey = 'auth'; } return; }
   if (!s.memberLoaded || !s.adminsLoaded) { app.innerHTML = splash('Chargement du profil…'); shellKey = null; return; }
   if (!s.member) {
-    const k = 'pending:' + (s.memberError ? 'e' : '');
+    const k = 'pending:' + (s.memberError ? 'e' : '') + (s.isAdmin ? 'a' : '') + s.errors.length;
     if (shellKey !== k) { app.innerHTML = pendingScreen(); shellKey = k; }
     return;
   }
@@ -310,6 +310,8 @@ function pendingScreen() {
     <details class="hint"><summary>Vous êtes l'organisateur ?</summary>
       <p>Ajoutez-vous comme administrateur dans la console Firebase (Realtime Database) : créez le nœud <code>admins/${esc(s.user.uid)}</code> avec la valeur <code>true</code>, puis rechargez la page.</p>
       <p>Votre identifiant (UID) : <code class="sel">${esc(s.user.uid)}</code></p>
+      <p class="keep small">Diagnostic : administrateur ${s.isAdmin ? 'détecté ✅' : 'non détecté ❌'}${s.errors.length ? ` · erreurs : ${s.errors.map(e => esc(e.where + ' : ' + e.message)).join(' ; ')}` : ''}</p>
+      <button type="button" class="btn sm" data-action="retry-admin">Vérifier et créer mon profil admin</button>
     </details>
     ${s.memberError ? `<p class="error-text">${esc(errorMessage(s.memberError))}</p>` : ''}
     <button class="btn ghost" data-action="logout">Se déconnecter</button>
@@ -321,6 +323,7 @@ const globalActions = {
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
+  'retry-admin': (el) => run(() => store.retryAdminProfile(), 'Profil administrateur créé.', el).then(() => { shellKey = null; render(); }),
   more: () => {
     const s = store.state;
     const item = (href, ic, label, sub) => `<a class="more-item" href="${href}" data-action="more-go">${icon(ic, 22)}<span><b>${label}</b><small>${sub}</small></span>${icon('chevron', 18)}</a>`;
