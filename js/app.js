@@ -220,9 +220,12 @@ function shell() {
 
 function heroStyle(route) {
   const tab = PHOTOS.tabs?.[route];
-  let custom = null; try { custom = store.league().settings?.photoPos?.[route] || null; } catch {}
-  if (route === 'accueil') return heroStyleHome(custom);
-  if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${custom || tab.pos || 'center'}`;
+  let custom = null, zoom = 1; try { const st = store.league().settings; custom = st?.photoPos?.[route] || null; zoom = Number(st?.photoZoom?.[route]) || 1; } catch {}
+  const pos = custom || tab?.pos || 'center';
+  // Zoom : agrandit (> 1) ou élargit (< 1) la photo autour du point de cadrage
+  const z = zoom !== 1 ? `;transform:scale(${zoom});transform-origin:${pos}` : '';
+  if (route === 'accueil') return heroStyleHome(custom) + z;
+  if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${pos}${z}`;
   return heroStyleHome();
 }
 function heroStyleHome(pos) {
