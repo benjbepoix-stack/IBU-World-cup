@@ -2,6 +2,7 @@
 // Maintenir le bouton pour retenir sa respiration (la visée se stabilise), relâcher pour tirer.
 // Retenir trop longtemps fait trembler. La fatigue augmente à chaque tir.
 import { esc, fmtPts } from '../core/utils.js';
+import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge } from '../ui.js';
 
 const W = 320, H = 150, R = 18, HIT = 17.5;          // cible noire de 18 px : la croix dedans = touché
@@ -124,7 +125,25 @@ export function dailySheetHtml(L, isAdmin = false) {
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
       <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span><span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
       ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
-  return `<h2>Aujourd'hui</h2>${recap}${pred}${swHtml}${game}${test}`;
+  return `${dailyHero(L)}${recap}${pred}${swHtml}${game}${test}`;
+}
+
+// En-tête photo de la fenêtre « Aujourd'hui » : date, salutation et situation du joueur
+function dailyHero(L) {
+  const me = L.me, ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
+  const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(L.now));
+  const n = (L.participants || []).length;
+  const rank = me?.rank_general;
+  const stats = me ? `<div class="dh-stats">
+      <span><b>${rank ? `${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup>` : '–'}</b><small>sur ${n}</small></span>
+      <span><b>${fmtPts(me.general)}</b><small>points</small></span>
+      <span><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></span>
+    </div>` : '';
+  const nr = !L.pendingPred && L.nextRace ? `<p class="dh-next">${icon('clock', 14)} ${esc(raceTitle(L.nextRace))} · dans ${countdownEl(L.nextRace.start, L.now)}</p>` : '';
+  return `<div class="daily-hero">
+    <div class="dh-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>
+    <div class="dh-text"><p class="dh-date">${esc(date)}</p><h2>Aujourd\'hui</h2>${nr}</div>
+  </div>${stats}`;
 }
 
 // Entraînement réservé à l'administrateur : même tir, rien n'est enregistré.

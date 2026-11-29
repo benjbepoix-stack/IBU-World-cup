@@ -1048,3 +1048,23 @@ html { background: #f3f8fb; }
 .tir, .tir-card { min-width: 0; max-width: 100%; }
 .tir-head .tir-wind { font-size: 13px; }
 .tir-head .tir-chrono, .tir-head .tir-count { flex: none; font-size: 15px; }
+
+/* Fenêtre « Aujourd'hui » : en-tête photo et situation du joueur */
+.daily-hero { position: relative; flex: none; height: 210px; min-height: 210px; border-radius: 22px; overflow: hidden; margin: 4px 0 12px; color: #fff; background: #eef4f8; box-shadow: 0 10px 30px rgba(12, 22, 32, .18); }
+.dh-photo, .dh-img, .dh-bg { position: absolute; inset: 0; }
+.dh-img, .dh-bg { background-size: cover; background-position: 50% 40%; }
+.dh-bg { filter: blur(18px) saturate(1.1); transform: scale(1.2); }
+.daily-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 20, .05) 35%, rgba(6, 12, 20, .72) 100%); }
+.dh-text { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.dh-date { margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .02em; opacity: .92; }
+.dh-date::first-letter { text-transform: uppercase; }
+.modal .daily-hero .dh-text h2 { margin: 0; padding: 0; font: 700 28px/1.1 var(--display); letter-spacing: -.02em; color: #fff; }
+.dh-next { margin: 6px 0 0; font-size: 13px; display: flex; align-items: center; gap: 5px; opacity: .95; }
+.dh-stats { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
+.dh-stats span { display: flex; flex-direction: column; align-items: center; padding: 10px 6px; border-radius: 16px; background: var(--surface, #fff); box-shadow: 0 0 0 1px rgba(12, 22, 32, .06), 0 1px 3px rgba(12, 22, 32, .06); }
+.dh-stats b { font: 700 19px/1.2 var(--display); font-variant-numeric: tabular-nums; color: var(--text); }
+.dh-stats sup { font-size: .55em; }
+.dh-stats small { font-size: 11.5px; color: var(--muted); }
+/* Bouton de fermeture au-dessus de la photo de la fenêtre « Aujourd'hui » */
+.modal:has(.daily-hero) .modal-close { z-index: 5; background: rgba(12, 22, 32, .38); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.modal.sheet:has(.daily-hero) .modal-close { top: 30px; right: 22px; }
