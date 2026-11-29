@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-11-28T21:48:28.794Z"
+  "generatedAt": "2026-11-29T07:49:30.436Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12,12 +12,12 @@
    "nation": "USA",
    "gender": "M",
    "active": true,
-   "price": 20.8,
+   "price": 21,
    "basePrice": 18.4,
    "history": {
     "1793491200000": 18.4,
     "1795716900000": 21,
-    "1795878600000": 20.8
+    "1795878600000": 21
    }
   },
   "bl-justus-strelow": {
@@ -218,12 +218,12 @@
    "nation": "SUI",
    "gender": "M",
    "active": true,
-   "price": 15.2,
+   "price": 15.5,
    "basePrice": 15.1,
    "history": {
     "1793491200000": 15.1,
     "1795716900000": 15.5,
-    "1795886100000": 15.2
+    "1795886100000": 15.5
    }
   },
   "bl-vitalii-mandzyn": {
@@ -357,12 +357,12 @@
    "nation": "LTU",
    "gender": "M",
    "active": true,
-   "price": 12.3,
+   "price": 12.5,
    "basePrice": 12.4,
    "history": {
     "1793491200000": 12.4,
     "1795716900000": 12.5,
-    "1795886100000": 12.3
+    "1795886100000": 12.5
    }
   },
   "bl-jakov-fak": {
@@ -421,12 +421,12 @@
    "nation": "CAN",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795878600000": 3.9
+    "1795878600000": 4
    }
   },
   "bl-jeremy-finello": {
@@ -472,13 +472,13 @@
    "nation": "KOR",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795878600000": 3.9,
-    "1795886100000": 3.9
+    "1795878600000": 4,
+    "1795886100000": 4
    }
   },
   "bl-lukas-haslinger": {
@@ -536,12 +536,12 @@
    "nation": "SUI",
    "gender": "M",
    "active": true,
-   "price": 13,
+   "price": 13.2,
    "basePrice": 13.3,
    "history": {
     "1793491200000": 13.3,
     "1795716900000": 13.2,
-    "1795886100000": 13
+    "1795886100000": 13.2
    }
   },
   "bl-mikulas-karlik": {
@@ -598,12 +598,12 @@
    "nation": "LAT",
    "gender": "M",
    "active": true,
-   "price": 10.7,
+   "price": 10.8,
    "basePrice": 10.9,
    "history": {
     "1793491200000": 10.9,
     "1795716900000": 10.8,
-    "1795886100000": 10.7
+    "1795886100000": 10.8
    }
   },
   "bl-didier-bionaz": {
@@ -635,12 +635,12 @@
    "nation": "LTU",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795878600000": 3.9
+    "1795878600000": 4
    }
   },
   "bl-vitezslav-hornig": {
@@ -762,12 +762,12 @@
    "nation": "ITA",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
-    "1795878600000": 3.8
+    "1795878600000": 3.9
    }
   },
   "bl-martin-matko": {
@@ -775,12 +775,12 @@
    "nation": "SVK",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-philip-lindkvist-floetten": {
@@ -862,12 +862,12 @@
    "nation": "POL",
    "gender": "M",
    "active": true,
-   "price": 8.6,
+   "price": 8.7,
    "basePrice": 8.8,
    "history": {
     "1793491200000": 8.8,
     "1795716900000": 8.7,
-    "1795878600000": 8.6
+    "1795878600000": 8.7
    }
   },
   "bl-johannes-dale-skjevdal": {
@@ -925,12 +925,12 @@
    "nation": "KAZ",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-sam-parmantier": {
@@ -976,12 +976,12 @@
    "nation": "KAZ",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-maxime-germain": {
@@ -1002,12 +1002,12 @@
    "nation": "LAT",
    "gender": "M",
    "active": true,
-   "price": 9.1,
+   "price": 9.2,
    "basePrice": 9.4,
    "history": {
     "1793491200000": 9.4,
     "1795716900000": 9.2,
-    "1795886100000": 9.1
+    "1795886100000": 9.2
    }
   },
   "bl-simon-adamov": {
@@ -1015,12 +1015,12 @@
    "nation": "SVK",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-dmytro-pidruchnyi": {
@@ -1041,13 +1041,13 @@
    "nation": "GBR",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795878600000": 3.9,
-    "1795886100000": 3.9
+    "1795878600000": 4,
+    "1795886100000": 4
    }
   },
   "bl-quentin-fillon-maillet": {
@@ -1067,12 +1067,12 @@
    "nation": "UKR",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
-    "1795878600000": 3.8
+    "1795878600000": 3.9
    }
   },
   "bl-karl-rasmus-tiislar": {
@@ -1141,12 +1141,12 @@
    "nation": "LTU",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-marcin-zawol": {
@@ -1204,12 +1204,12 @@
    "nation": "DEN",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795878600000": 3.9
+    "1795878600000": 4
    }
   },
   "bl-kresimir-crnkovic": {
@@ -1217,12 +1217,12 @@
    "nation": "CRO",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
-    "1795878600000": 3.8
+    "1795878600000": 3.9
    }
   },
   "bl-aleksandrs-patrijuks": {
@@ -1303,12 +1303,12 @@
    "nation": "CAN",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-gavin-johnston": {
@@ -1316,12 +1316,12 @@
    "nation": "CAN",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-isak-leknes-frey": {
@@ -1353,12 +1353,12 @@
    "nation": "SLO",
    "gender": "M",
    "active": true,
-   "price": 5.1,
+   "price": 5.2,
    "basePrice": 5.2,
    "history": {
     "1793491200000": 5.2,
     "1795716900000": 5.2,
-    "1795886100000": 5.1
+    "1795886100000": 5.2
    }
   },
   "bl-horia-urs": {
@@ -1378,12 +1378,12 @@
    "nation": "SLO",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-elvira-oeberg": {
@@ -1582,12 +1582,12 @@
    "nation": "POL",
    "gender": "F",
    "active": true,
-   "price": 8.6,
+   "price": 8.7,
    "basePrice": 8.5,
    "history": {
     "1793491200000": 8.5,
     "1795803300000": 8.7,
-    "1795878600000": 8.6
+    "1795878600000": 8.7
    }
   },
   "bl-ella-halvarsson": {
@@ -1720,12 +1720,12 @@
    "nation": "SUI",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-dunja-zdouc": {
@@ -1859,12 +1859,12 @@
    "nation": "DEN",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795878600000": 3.9
+    "1795878600000": 4
    }
   },
   "bl-anna-andexer": {
@@ -1884,12 +1884,12 @@
    "nation": "SUI",
    "gender": "F",
    "active": true,
-   "price": 12.7,
+   "price": 12.9,
    "basePrice": 13,
    "history": {
     "1793491200000": 13,
     "1795803300000": 12.9,
-    "1795886100000": 12.7
+    "1795886100000": 12.9
    }
   },
   "bl-anna-gandler": {
@@ -1947,12 +1947,12 @@
    "nation": "BEL",
    "gender": "F",
    "active": true,
-   "price": 9.2,
+   "price": 9.3,
    "basePrice": 9.4,
    "history": {
     "1793491200000": 9.4,
     "1795803300000": 9.3,
-    "1795886100000": 9.2
+    "1795886100000": 9.3
    }
   },
   "bl-martina-trabucchi": {
@@ -1960,12 +1960,12 @@
    "nation": "ITA",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795878600000": 3.9
+    "1795878600000": 4
    }
   },
   "bl-johanna-skottheim": {
@@ -1998,12 +1998,12 @@
    "nation": "LAT",
    "gender": "F",
    "active": true,
-   "price": 5.3,
+   "price": 5.4,
    "basePrice": 5.5,
    "history": {
     "1793491200000": 5.5,
     "1795803300000": 5.4,
-    "1795878600000": 5.3
+    "1795878600000": 5.4
    }
   },
   "bl-samuela-comola": {
@@ -2061,12 +2061,12 @@
    "nation": "SVK",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-khrystyna-dmytrenko": {
@@ -2113,12 +2113,12 @@
    "nation": "EST",
    "gender": "F",
    "active": true,
-   "price": 14.5,
+   "price": 14.6,
    "basePrice": 14.8,
    "history": {
     "1793491200000": 14.8,
     "1795803300000": 14.6,
-    "1795878600000": 14.5
+    "1795878600000": 14.6
    }
   },
   "bl-gilonne-guigonnat": {
@@ -2151,12 +2151,12 @@
    "nation": "SLO",
    "gender": "F",
    "active": true,
-   "price": 9.6,
+   "price": 9.8,
    "basePrice": 10,
    "history": {
     "1793491200000": 10,
     "1795803300000": 9.8,
-    "1795886100000": 9.6
+    "1795886100000": 9.8
    }
   },
   "bl-ukaleq-astri-slettemark": {
@@ -2203,12 +2203,12 @@
    "nation": "USA",
    "gender": "F",
    "active": true,
-   "price": 13.3,
+   "price": 13.4,
    "basePrice": 13.6,
    "history": {
     "1793491200000": 13.6,
     "1795803300000": 13.4,
-    "1795878600000": 13.3
+    "1795878600000": 13.4
    }
   },
   "bl-anna-maka": {
@@ -2276,12 +2276,12 @@
    "nation": "SLO",
    "gender": "F",
    "active": true,
-   "price": 14.7,
+   "price": 14.8,
    "basePrice": 15.1,
    "history": {
     "1793491200000": 15.1,
     "1795803300000": 14.8,
-    "1795878600000": 14.7
+    "1795878600000": 14.8
    }
   },
   "bl-nadia-moser": {
@@ -2289,12 +2289,12 @@
    "nation": "CAN",
    "gender": "F",
    "active": true,
-   "price": 5.6,
+   "price": 5.7,
    "basePrice": 5.8,
    "history": {
     "1793491200000": 5.8,
     "1795803300000": 5.7,
-    "1795878600000": 5.6
+    "1795878600000": 5.7
    }
   },
   "bl-lidija-barauskiene": {
@@ -2302,12 +2302,12 @@
    "nation": "LTU",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-ekaterina-avvakumova": {
@@ -2315,13 +2315,13 @@
    "nation": "KOR",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795878600000": 3.8,
-    "1795886100000": 3.8
+    "1795878600000": 3.9,
+    "1795886100000": 3.9
    }
   },
   "bl-judita-traubaite": {
@@ -2329,13 +2329,13 @@
    "nation": "LTU",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795878600000": 3.9,
-    "1795886100000": 3.8
+    "1795878600000": 4,
+    "1795886100000": 4
    }
   },
   "bl-lucie-jandurova": {
@@ -2355,12 +2355,12 @@
    "nation": "SLO",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-alina-stremous": {
@@ -2504,12 +2504,12 @@
    "nation": "CAN",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-shawna-pendry": {
@@ -2517,13 +2517,13 @@
    "nation": "GBR",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795878600000": 3.8,
-    "1795886100000": 3.8
+    "1795878600000": 3.9,
+    "1795886100000": 3.9
    }
   },
   "bl-zuzana-remenova": {
@@ -2531,12 +2531,12 @@
    "nation": "SVK",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-lucinda-anderson": {
@@ -2582,12 +2582,12 @@
    "nation": "KAZ",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-chloe-dupont": {
@@ -2620,12 +2620,12 @@
    "nation": "CAN",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
-    "1795886100000": 3.9
+    "1795886100000": 4
    }
   },
   "bl-tuuli-tomingas": {
@@ -2646,12 +2646,12 @@
    "nation": "CRO",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795878600000": 3.8
+    "1795878600000": 3.9
    }
   },
   "bl-darya-klimina": {
@@ -2659,12 +2659,12 @@
    "nation": "KAZ",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1795886100000": 3.8
+    "1795886100000": 3.9
    }
   },
   "bl-laura-kinybayeva": {
@@ -2696,11 +2696,11 @@
    "nation": "UKR",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
-    "1795878600000": 3.9
+    "1795878600000": 4
    }
   },
   "bl-milana-geneva": {
