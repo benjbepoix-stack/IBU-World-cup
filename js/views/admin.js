@@ -5,25 +5,119 @@ import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty,
 import { isRelay, legsOf, analyze, relayMembers, sortedTransactions } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
 import { PHOTOS } from '../config/photos.js';
+import { photoFrame, layerStyles, shrinkImage } from '../core/photo-frame.js';
 
-// Cadrage des photos d'onglet : "x% y%"
-const parsePos = s => { const m = /^\s*(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : [50, 50]; };
-function photoPosCard(L) {
-  const cur = L.settings.photoPos || {}, zoom = L.settings.photoZoom || {};
+// Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
+function photoCard(L) {
   const rows = Object.entries(PHOTOS.tabs || {}).map(([k, t]) => {
-    const [x, y] = parsePos(cur[k] || t.pos);
-    const z = Math.round((Number(zoom[k]) || 1) * 100);
-    return `<div class="pp-row" data-k="${k}">
-      <div class="pp-prev" data-k="${k}"><div class="pp-img ${z < 100 ? 'fit' : ''}" style="background-image:url('${esc(t.src)}');background-position:${x}% ${y}%;transform:scale(${z / 100});transform-origin:${x}% ${y}%"></div>
-        <span class="pp-label">${esc(t.label || k)}</span><span class="pp-z" data-z>${z} %</span></div>
-      <input type="hidden" name="${k}-x" value="${x}"><input type="hidden" name="${k}-y" value="${y}"><input type="hidden" name="${k}-z" value="${z}">
-    </div>`;
+    const f = photoFrame(L.settings, k), ls = layerStyles(f);
+    const z = Math.round(f.z * 100);
+    return `<button type="button" class="pp-prev" data-action="photo-edit" data-k="${k}" aria-label="Régler la photo ${esc(t.label || k)}">
+      <div class="pp-bg" style="${ls.bg}"></div><div class="pp-img" style="${ls.img}"></div>
+      <span class="pp-label">${esc(t.label || k)}</span><span class="pp-z">${f.custom ? 'Photo perso · ' : ''}${z} %</span>
+      <span class="pp-edit">${icon('edit', 15)} Régler</span></button>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
-    <p class="muted small">Directement sur l'aperçu : <b>un doigt</b> pour déplacer la photo, <b>deux doigts</b> pour zoomer ou élargir (molette sur ordinateur). En dessous de 100 %, les bords de la photo se fondent dans le fond.</p>
-    <form data-submit="photo-pos" id="photo-pos" class="pp-list">${rows}
-      <div class="row end gap-s"><button type="button" class="btn ghost" data-action="photo-pos-reset">Cadrage d'origine</button><button class="btn primary">Enregistrer</button></div>
-    </form></div>`;
+    <p class="muted small">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
+    <div class="pp-list">${rows}</div></div>`;
+}
+
+// Brouillon du réglage en cours : il vit ici, pas dans la page, pour qu'aucune actualisation ne le remette à zéro.
+let pe = null;
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+function bandRatio(k) {
+  const w = window.innerWidth || 390, h = window.innerHeight || 844;
+  const bandH = k === 'accueil' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
+  return `${Math.round(w)} / ${Math.round(bandH)}`;
+}
+function editorHtml(L) {
+  const t = PHOTOS.tabs[pe.k] || {};
+  return `<div class="pe">
+    <div class="pe-head"><h2>Photo · ${esc(t.label || pe.k)}</h2><p class="muted small">Un doigt : déplacer · deux doigts : zoomer</p></div>
+    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' ? 'home' : ''}"></div>
+      <div class="pe-frame"></div></div>
+    <div class="pe-zoom"><button type="button" class="btn ghost" data-action="pe-z" data-d="-1" aria-label="Élargir">−</button>
+      <input type="range" min="50" max="300" step="1" id="pe-range" aria-label="Zoom"><b id="pe-zv"></b>
+      <button type="button" class="btn ghost" data-action="pe-z" data-d="1" aria-label="Zoomer">+</button></div>
+    <div class="pe-tools">
+      <label class="btn ghost">${icon('upload', 16)} Changer l'image<input type="file" accept="image/*" id="pe-file" hidden></label>
+      <button type="button" class="btn ghost" data-action="pe-reset">Cadrage d'origine</button>
+      <button type="button" class="btn ghost" data-action="pe-orig" id="pe-orig" ${pe.src ? '' : 'hidden'}>Photo d'origine</button>
+    </div>
+    <div class="row end gap-s"><button type="button" class="btn ghost" data-action="modal-close">Annuler</button><button type="button" class="btn primary" data-action="pe-save">Enregistrer</button></div>
+  </div>`;
+}
+function editorMount(wrap, L) {
+  const stage = wrap.querySelector('.pe-stage'), img = wrap.querySelector('.pe-img'), bg = wrap.querySelector('.pe-bg');
+  const range = wrap.querySelector('#pe-range'), zv = wrap.querySelector('#pe-zv');
+  let nat = null; // taille réelle de l'image pour un déplacement au doigt près
+  const loadNat = () => { nat = null; const f = photoFrame(L.settings, pe.k, { draft: pe }); if (!f.src) return; const i = new Image(); i.onload = () => { nat = { w: i.naturalWidth, h: i.naturalHeight }; }; i.src = f.src; };
+  const paint = () => {
+    const ls = layerStyles(photoFrame(L.settings, pe.k, { draft: { ...pe, src: pe.src } }));
+    img.setAttribute('style', ls.img); bg.setAttribute('style', ls.bg);
+    range.value = Math.round(pe.z * 100); zv.textContent = `${Math.round(pe.z * 100)} %`;
+    wrap.querySelector('#pe-orig').hidden = !pe.src;
+  };
+  pe.paint = paint; pe.reload = loadNat;
+  loadNat(); paint();
+  range.addEventListener('input', () => { pe.z = clampN(Number(range.value) / 100, 0.5, 3); paint(); });
+  wrap.querySelector('#pe-file').addEventListener('change', async e => {
+    const file = e.target.files?.[0]; if (!file) return;
+    try { pe.src = await shrinkImage(file); pe.x = 50; pe.y = 50; pe.z = 1; loadNat(); paint(); }
+    catch (err) { alert(err.message); }
+    e.target.value = '';
+  });
+  // Déplacement : la photo suit le doigt (calcul à partir de la taille réelle de l'image)
+  const pts = new Map(); let base = null;
+  const snap = () => {
+    const p = [...pts.values()], r = stage.getBoundingClientRect();
+    base = { x: pe.x, y: pe.y, z: pe.z, r, cx: p.reduce((s, q) => s + q.x, 0) / p.length, cy: p.reduce((s, q) => s + q.y, 0) / p.length,
+      d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 };
+  };
+  const overflow = r => {
+    if (!nat) return { ox: r.width * 0.5, oy: r.height * 0.5 };
+    const s = Math.max(r.width / nat.w, r.height / nat.h);
+    return { ox: nat.w * s - r.width, oy: nat.h * s - r.height };
+  };
+  stage.addEventListener('pointerdown', e => { e.preventDefault(); stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); snap(); stage.classList.add('grab'); });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !base) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = [...pts.values()];
+    const cx = p.reduce((s, q) => s + q.x, 0) / p.length, cy = p.reduce((s, q) => s + q.y, 0) / p.length;
+    if (p.length > 1 && base.d) pe.z = clampN(base.z * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / base.d, 0.5, 3);
+    // Déplacement à l'écran pour 1 % de cadrage : l'image glisse (débord × zoom) et le point d'ancrage du zoom aussi ((zoom − 1) × taille)
+    const { ox, oy } = overflow(base.r);
+    const kx = ((pe.z - 1) * base.r.width + pe.z * ox) / 100, ky = ((pe.z - 1) * base.r.height + pe.z * oy) / 100;
+    if (Math.abs(kx) > 0.05) pe.x = clampN(base.x - (cx - base.cx) / kx, 0, 100);
+    if (Math.abs(ky) > 0.05) pe.y = clampN(base.y - (cy - base.cy) / ky, 0, 100);
+    paint();
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size) snap(); else { base = null; stage.classList.remove('grab'); } };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', e => { e.preventDefault(); pe.z = clampN(pe.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.5, 3); paint(); }, { passive: false });
+}
+function openPhotoEditor(k, c) {
+  const L = c.store.league();
+  const f = photoFrame(L.settings, k);
+  pe = { k, x: f.x, y: f.y, z: f.z, src: L.settings.photoCustom?.[k] || null };
+  c.openModal(editorHtml(L), {
+    mount: wrap => editorMount(wrap, L),
+    actions: {
+      'pe-z': b => { pe.z = clampN(Math.round((pe.z + Number(b.dataset.d) * 0.1) * 100) / 100, 0.5, 3); pe.paint(); },
+      'pe-reset': () => { const d = photoFrame({}, k); pe.x = pe.src ? 50 : d.x; pe.y = pe.src ? 50 : d.y; pe.z = 1; pe.paint(); },
+      'pe-orig': () => { pe.src = null; const d = photoFrame({}, k); pe.x = d.x; pe.y = d.y; pe.z = 1; pe.reload(); pe.paint(); },
+      'pe-save': async (b, cc) => {
+        const { x, y, z, src } = pe;
+        const ok = await cc.run(async () => { await cc.store.admin.saveSettings({
+          [`photoPos/${k}`]: `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`,
+          [`photoZoom/${k}`]: Math.round(z * 100) / 100,
+          [`photoCustom/${k}`]: src || null,
+        }); return true; }, 'Photo enregistrée.', b);
+        if (ok) { pe = null; cc.closeModal(); cc.rerender(); }
+      },
+    },
+  }, { full: true });
 }
 
 
@@ -76,11 +170,15 @@ function tabLigue(L, state) {
       <div class="full row end"><button class="btn primary">Enregistrer</button></div>
     </form>
   </div>
+  <div class="card"><div class="card-head"><h2>Thème Championnats du monde</h2></div>
+    <p class="muted small">Les couleurs passent à l'or et au noir automatiquement pendant l'étape des Mondiaux. Aperçu sur cet appareil uniquement :</p>
+    <button class="btn" data-action="theme-worlds">${(() => { try { return localStorage.getItem('mpb-theme-worlds') === '1'; } catch { return false; } })() ? 'Arrêter l\'aperçu' : 'Voir l\'aperçu'}</button>
+  </div>
   <div class="card"><div class="card-head"><h2>Tir du jour</h2></div>
     <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
     <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
   </div>
-  ${photoPosCard(L)}`;
+  ${photoCard(L)}`;
 }
 
 function tabParticipants(L, state) {
@@ -360,45 +458,6 @@ export default {
       ${body}`;
   },
   mount(root, ctx) {
-    const pp = root.querySelector('#photo-pos');
-    if (pp) {
-      const val = (k, f) => Number(pp.elements[`${k}-${f}`].value);
-      const set = (k, f, v) => { pp.elements[`${k}-${f}`].value = Math.round(v); };
-      const apply = k => {
-        const x = val(k, 'x'), y = val(k, 'y'), z = val(k, 'z');
-        const prev = pp.querySelector(`.pp-prev[data-k="${k}"]`), img = prev.querySelector('.pp-img');
-        img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = `scale(${z / 100})`;
-        img.classList.toggle('fit', z < 100);
-        prev.querySelector('[data-z]').textContent = `${z} %`;
-      };
-      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-      // Un doigt : déplacer (la photo suit le doigt). Deux doigts : pincer pour zoomer.
-      pp.querySelectorAll('.pp-prev').forEach(el => {
-        const k = el.dataset.k, pts = new Map();
-        let base = null;
-        const snap = () => {
-          const p = [...pts.values()], r = el.getBoundingClientRect();
-          base = { x: val(k, 'x'), y: val(k, 'y'), z: val(k, 'z'), r,
-            cx: p.reduce((s, q) => s + q.x, 0) / p.length, cy: p.reduce((s, q) => s + q.y, 0) / p.length,
-            d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 };
-        };
-        el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); snap(); el.classList.add('grab'); });
-        el.addEventListener('pointermove', e => {
-          if (!pts.has(e.pointerId) || !base) return;
-          pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          const p = [...pts.values()];
-          const cx = p.reduce((s, q) => s + q.x, 0) / p.length, cy = p.reduce((s, q) => s + q.y, 0) / p.length;
-          if (p.length > 1 && base.d) set(k, 'z', clamp(base.z * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / base.d, 50, 300));
-          const z = val(k, 'z') / 100;
-          set(k, 'x', clamp(base.x - (cx - base.cx) / base.r.width * 100 / z, 0, 100));
-          set(k, 'y', clamp(base.y - (cy - base.cy) / base.r.height * 100 / z, 0, 100));
-          apply(k);
-        });
-        const up = e => { pts.delete(e.pointerId); if (pts.size) snap(); else { base = null; el.classList.remove('grab'); } };
-        el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-        el.addEventListener('wheel', e => { e.preventDefault(); set(k, 'z', clamp(val(k, 'z') * (e.deltaY < 0 ? 1.08 : 1 / 1.08), 50, 300)); apply(k); }, { passive: false });
-      });
-    }
     const q = root.querySelector('#adm-ath-q');
     if (q) q.addEventListener('input', () => { athQ = q.value; const pos = q.selectionStart; ctx.rerender(); const n = document.querySelector('#adm-ath-q'); n?.focus(); n?.setSelectionRange(pos, pos); });
     const rr = root.querySelector('#res-race');
@@ -418,13 +477,8 @@ export default {
   },
   actions: {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
-    'photo-pos-reset': (el, c) => {
-      const pp = el.closest('form');
-      for (const [k, t] of Object.entries(PHOTOS.tabs || {})) {
-        const [x, y] = parsePos(t.pos); pp.elements[`${k}-x`].value = x; pp.elements[`${k}-y`].value = y; pp.elements[`${k}-z`].value = 100;
-        const prev = pp.querySelector(`.pp-prev[data-k="${k}"]`), img = prev.querySelector('.pp-img'); img.style.backgroundPosition = img.style.transformOrigin = `${x}% ${y}%`; img.style.transform = 'scale(1)'; img.classList.remove('fit'); prev.querySelector('[data-z]').textContent = '100 %';
-      }
-    },
+    'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
+    'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c),
 
     /* Ligue */
     'set-ds': async (el, c) => {
@@ -755,11 +809,6 @@ export default {
       const start = fromLocalInput(fd.get('start')), end = fromLocalInput(fd.get('end'));
       if (!start || !end || end <= start) return c.toast('Dates de période invalides.', 'error');
       c.run(() => c.store.admin.savePeriod(null, { label: fd.get('label').trim() || 'Mercato', start, end }), 'Période ajoutée.', btn);
-    },
-    'photo-pos': (f, fd, btn, c) => {
-      const photoPos = Object.fromEntries(Object.keys(PHOTOS.tabs || {}).map(k => [k, `${Math.round(Number(fd.get(k + '-x')) || 0)}% ${Math.round(Number(fd.get(k + '-y')) || 0)}%`]));
-      const photoZoom = Object.fromEntries(Object.keys(PHOTOS.tabs || {}).map(k => [k, Math.max(0.5, Math.min(3, Math.round(Number(fd.get(k + '-z')) || 100) / 100))]));
-      c.run(() => c.store.admin.saveSettings({ photoPos, photoZoom }), 'Cadrage des photos enregistré.', btn);
     },
     'price-auto': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
       priceAutoEnabled: !!fd.get('priceAutoEnabled'), priceAutoFactor: Number(fd.get('priceAutoFactor')) || 0, priceAutoMaxPct: Number(fd.get('priceAutoMaxPct')) || 0,

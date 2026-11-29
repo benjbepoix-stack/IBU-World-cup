@@ -59,9 +59,6 @@ export default {
       <div class="card"><div class="card-head"><h2>Hommes <span class="muted">${me.men}/${L.settings.maxMen}</span></h2></div><div class="roster">${slot('M', L.settings.maxMen)}</div></div>
       <div class="card"><div class="card-head"><h2>Femmes <span class="muted">${me.women}/${L.settings.maxWomen}</span></h2></div><div class="roster">${slot('F', L.settings.maxWomen)}</div></div>
     </div>
-    <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression des points</h2></div>
-      ${lineChart([{ name: 'Points cumulés', color: SERIES_COLORS[0], points: [{ x: (me.series[0]?.x || L.now) - 1, y: 0 }, ...me.series] }])}
-    </div>
     <div class="card"><div class="card-head"><h2>${icon('wallet')} Historique des transactions</h2></div>
       ${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
         ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}

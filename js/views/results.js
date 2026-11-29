@@ -11,10 +11,15 @@ function listView(L) {
       const s = L.scores[r.id]?.summary;
       const a = s ? null : analyze(r, L.results[r.id], L.athletes);
       const w = s?.winnerId || a?.winnerId;
+      // Meilleurs joueurs de la ligue sur la course (points Fantasy et pronostic)
+      const us = Object.entries(L.scores[r.id]?.users || {}).map(([uid, u]) => ({ p: L.participants.find(x => x.uid === uid), u })).filter(x => x.p);
+      const bestF = us.slice().sort((x, y) => y.u.fantasy - x.u.fantasy)[0];
+      const bestP = us.filter(x => x.u.predMoney > 0).sort((x, y) => y.u.predMoney - x.u.predMoney)[0];
+      const league = bestF && bestF.u.fantasy > 0 ? `<span class="race-best"><span>👑 <b>${esc(bestF.p.name)}</b> ${fmtPts(bestF.u.fantasy)} pts</span>${bestP ? `<span>🎯 <b>${esc(bestP.p.name)}</b> ${fmtM(bestP.u.predMoney, true)}</span>` : ''}</span>` : '';
       return `<a class="race-row" href="#/resultats/${esc(r.id)}">
         <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
         <span class="race-thumb">${raceImg(r)}</span>
-        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span><span class="race-status-m">${raceStatus(r, L.now)}</span></div>
+        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span>${league}<span class="race-status-m">${raceStatus(r, L.now)}</span></div>
         <div class="right">${raceStatus(r, L.now)}</div></a>`;
     }).join('')}</div></div>`;
   const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done, s)).join('')
@@ -80,12 +85,20 @@ function detailView(L, race) {
   let league = '';
   if (score) {
     const users = L.participants.map(p => ({ p, u: score.users?.[p.uid] })).filter(x => x.u).sort((x, y) => y.u.fantasy - x.u.fantasy);
-    league = `<div class="card"><div class="card-head"><h2>${icon('trophy')} Points et gains distribués dans la ligue</h2></div>
+    const best = users[0];
+    const preds = L.predictions?.[race.id] || {};
+    const predRows = L.participants.map(p => ({ p, u: score.users?.[p.uid], pr: preds[p.uid] })).filter(x => x.u?.predicted).sort((x, y) => y.u.predMoney - x.u.predMoney);
+    league = `<div class="card league-race"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2></div>
+      ${best && best.u.fantasy > 0 ? `<div class="race-king"><span class="crown">👑</span><div><span class="muted small">Meilleur joueur de la course</span><b>${esc(best.p.name)}</b></div><b class="pts">${fmtPts(best.u.fantasy)} pts</b></div>` : ''}
       <div class="table-wrap"><table class="table"><thead><tr><th>Participant</th><th class="num">Pts Fantasy</th><th>Biathlètes ayant marqué</th><th class="num">Pronostic</th></tr></thead><tbody>
       ${users.map(({ p, u }) => `<tr class="${p.uid === L.me?.uid ? 'me' : ''}"><td><b>${esc(p.name)}</b></td><td class="num"><b>${fmtPts(u.fantasy)}</b></td>
         <td class="small">${Object.entries(u.owned || {}).filter(([, v]) => v).sort((x, y) => y[1] - x[1]).map(([id, v]) => `${esc(L.athletes[id]?.name || id)} <b>${fmtPts(v)}</b>`).join(', ') || '<span class="muted">—</span>'}</td>
         <td class="num">${u.predicted ? `<span class="${u.predMoney ? 'pos' : 'muted'}">${fmtM(u.predMoney, true)}</span><br><span class="muted small">${u.predHits} bon(s)</span>` : '<span class="muted">—</span>'}</td></tr>`).join('')}
-      </tbody></table></div></div>`;
+      </tbody></table></div>
+      <h3 class="mt">Résultats des pronostics</h3>
+      ${predRows.length ? predRows.map(({ p, u }) => `<details class="calc"><summary><b>${esc(p.name)}</b><span class="${u.predMoney ? 'pos' : 'muted'}">${fmtM(u.predMoney, true)} · ${u.predHits} bon(s)</span></summary>
+        <table class="table"><tbody>${(u.predLines || []).map(x => `<tr><td>${x.ok ? `<span class="pos">${icon('check', 13)}</span>` : `<span class="neg">${icon('close', 13)}</span>`} ${esc(x.l)}</td><td class="num ${x.ok ? 'pos' : 'muted'}">${x.ok ? fmtM(x.m, true) : '0'}</td></tr>`).join('') || '<tr><td class="muted">Aucune ligne évaluée</td></tr>'}</tbody></table></details>`).join('') : '<p class="muted small">Aucun pronostic sur cette course.</p>'}
+    </div>`;
   }
 
   // Détail du calcul pour mes biathlètes
@@ -95,7 +108,7 @@ function detailView(L, race) {
       return `<details class="calc"><summary><b>${athleteName(L, id)}</b><span>${fmtPts(p.total)} pts</span></summary><table class="table"><tbody>${(p.lines || []).map(l => `<tr><td>${esc(l.l)}</td><td class="num">${fmtPts(l.v, true)}</td></tr>`).join('')}<tr><td>Coefficient du format</td><td class="num">× ${p.coef}</td></tr></tbody></table></details>`; }).join('')}
   </div>` : '';
 
-  return header + tiles + table + league + mine;
+  return header + league + tiles + table + mine;
 }
 
 export default {

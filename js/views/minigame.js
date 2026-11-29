@@ -4,7 +4,7 @@
 import { esc, fmtPts } from '../core/utils.js';
 import { icon, raceTitle, stageTitle, countdownEl } from '../ui.js';
 
-const W = 320, H = 150, R = 21, HIT = 20;            // cible noire de 21 px : la croix dedans = touché
+const W = 320, H = 150, R = 18, HIT = 17.5;          // cible noire de 18 px : la croix dedans = touché
 const CX = i => 40 + i * 60, CY = 75;
 const BREATH = 1.5;                                        // durée d'apnée avant tremblement (s)
 
@@ -54,7 +54,7 @@ function runGame(root, onEnd, w) {
   let wind = gust();
   const turb = 1 + w.level * 0.4;
   const amp = () => {
-    const fatigue = (1 + shot * 0.15) * turb;
+    const fatigue = (1 + shot * 0.18) * turb;
     if (!holding) return 26 * fatigue;
     const held = (performance.now() - holdStart) / 1000;
     if (held < 0.45) return (26 - held * 34) * fatigue;          // la respiration se bloque

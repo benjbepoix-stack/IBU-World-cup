@@ -19,4 +19,6 @@ html = html.replace(/href="css\/styles\.css(\?v=[^"]*)?"/, `href="css/styles.css
 html = html.replace(/<script type="module" src="js\/app\.js(\?v=[^"]*)?"><\/script>/,
   `<script type="importmap">${JSON.stringify(map)}</script>\n  <script type="module" src="js/app.js?v=${v}"></script>`);
 writeFileSync('index.html', html);
+// Lu par l'application ouverte pour se mettre à jour toute seule (voir checkUpdate dans js/app.js)
+writeFileSync('version.json', JSON.stringify({ v }) + '\n');
 console.log('Version', v);

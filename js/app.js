@@ -5,7 +5,7 @@ import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml } from './views/minigame.js';
-import { PHOTOS } from './config/photos.js';
+import { photoFrame, layerStyles } from './core/photo-frame.js';
 import home from './views/home.js';
 import team from './views/team.js';
 import mercato from './views/mercato.js';
@@ -69,7 +69,7 @@ export function closeModal() {
   const m = modalStack.pop();
   if (!m) return;
   m.el.remove();
-  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); }
+  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); if (updateTo) setTimeout(applyUpdate, 300); }
 }
 
 export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
@@ -203,7 +203,7 @@ function shell() {
     ['pronostics', 'Pronos', 'target'], ['classement', 'Classement', 'trophy'],
   ];
   return `
-  <div class="page-band" aria-hidden="true"><div class="page-band-img" style="${heroStyle()}"></div></div>
+  <div class="page-band" aria-hidden="true"><div class="page-band-bg" style="display:none"></div><div class="page-band-img"></div></div>
   <header class="topbar" id="topbar">
     <a class="brand" href="#/accueil"><span class="brand-name">Mon Petit Biathlon</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
     <div class="top-actions">
@@ -214,6 +214,7 @@ function shell() {
   </header>
   ${L.isDemo ? `<div class="demo-strip">${icon('info', 15)}<span>Espace <b>démonstration</b> : données fictives, séparées des données officielles.</span></div>` : ''}
   <main id="main" class="main"></main>
+  <button id="update-hint" class="refresh-hint update" hidden data-action="app-update">${icon('refresh', 16)} Nouvelle version — mettre à jour</button>
   <button id="refresh-hint" class="refresh-hint" hidden data-action="force-render">${icon('refresh', 16)} Nouvelles données — actualiser</button>
   <nav class="tabbar" aria-label="Navigation principale">
     ${tabs.map(([id, label, ic]) => `<a href="#/${id}" data-nav="${id}">${icon(ic, 22)}<span>${label}</span></a>`).join('')}
@@ -221,33 +222,25 @@ function shell() {
   </nav>`;
 }
 
-// Fondu des bords quand la photo est plus petite que le bandeau
-const FADE = 'linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)';
-function heroStyle(route) {
-  const tab = PHOTOS.tabs?.[route];
-  let custom = null, zoom = 1; try { const st = store.league().settings; custom = st?.photoPos?.[route] || null; zoom = Number(st?.photoZoom?.[route]) || 1; } catch {}
-  const pos = custom || tab?.pos || 'center';
-  // Zoom : agrandit (> 1) ou élargit (< 1) la photo autour du point de cadrage
-  const z = zoom !== 1 ? `;transform:scale(${zoom});transform-origin:${pos}${zoom < 1 ? `;-webkit-mask-image:${FADE};mask-image:${FADE};-webkit-mask-composite:source-in;mask-composite:intersect` : ''}` : '';
-  if (route === 'accueil') return heroStyleHome(custom) + z;
-  if (tab?.src) return `background-image:url('${tab.src}'), url('assets/illustrations/hero.svg');background-position:${pos}${z}`;
-  return heroStyleHome();
-}
-function heroStyleHome(pos) {
-  const narrow = typeof window !== 'undefined' && window.innerWidth < 900 && PHOTOS.heroMobile;
-  const photo = narrow ? PHOTOS.heroMobile : PHOTOS.hero;
-  const bg = photo ? `url('${photo}'), ` : '';
-  return `background-image:${bg}url('assets/illustrations/hero.svg')${pos ? `;background-position:${pos}` : ''}`;
+// Photo du bandeau : cadrage enregistré par l'administrateur (position, zoom, image personnalisée)
+function bandStyles(route) {
+  let st = {}; try { st = store.league().settings; } catch {}
+  return layerStyles(photoFrame(st, route));
 }
 function updateShell(r) {
   const more = ['calendrier', 'resultats', 'admin'].includes(r.id);
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
+  // Thème Championnats du monde : pendant l'étape (ou en aperçu demandé par l'administrateur)
+  { let worlds = false; try { const L = store.league(), t = L.now; let preview = false; try { preview = localStorage.getItem('mpb-theme-worlds') === '1'; } catch {}
+      worlds = preview || L.stageList.some(st => st.championship && st.first && st.first - 12 * 3600e3 <= t && t <= (st.last || st.first) + 24 * 3600e3); } catch {}
+    document.body.classList.toggle('worlds', worlds); document.querySelector('meta[name=theme-color]')?.setAttribute('content', worlds ? '#17120a' : '#0c1620'); }
   { let gate = false; try { const L = store.league(); gate = !r.admin && (needsOnboarding(L, store.state) || needsTeam(L)); } catch {} document.body.classList.toggle('gated', gate); }
-  const band = document.querySelector('.page-band-img');
-  const bs = heroStyle(r.id);
-  if (band && band.getAttribute('style') !== bs) band.setAttribute('style', bs);
+  const band = document.querySelector('.page-band-img'), bandBg = document.querySelector('.page-band-bg');
+  const bs = bandStyles(r.id);
+  if (band && band.getAttribute('style') !== bs.img) band.setAttribute('style', bs.img);
+  if (bandBg && bandBg.getAttribute('style') !== bs.bg) bandBg.setAttribute('style', bs.bg);
   const pend = !!store.league().pendingPred;
   document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
   const swPend = !!store.league().stageWinner?.pending;
@@ -326,6 +319,7 @@ const globalActions = {
     </div>`, {}, { sheet: true });
   },
   'more-go': el => { closeModal(); location.hash = el.getAttribute('href'); },
+  'app-update': () => { if (updateTo) reloadTo(updateTo); },
   'force-render': () => { document.activeElement?.blur(); document.querySelectorAll('form[data-dirty]').forEach(f => delete f.dataset.dirty); render(); },
   'auth-tab': el => {
     document.querySelectorAll('[data-action="auth-tab"]').forEach(b => b.classList.toggle('active', b === el));
@@ -408,6 +402,38 @@ setInterval(() => {
     el.textContent = target > t ? countdown(target, t) : 'Départ !';
   });
 }, 1000);
+
+// Mise à jour automatique : dès qu'une nouvelle version est publiée, l'application se recharge d'elle-même
+// (navigateur comme icône sur l'écran d'accueil), sans avoir à renvoyer le lien.
+const APP_VERSION = new URL(import.meta.url).searchParams.get('v') || '';
+let updateTo = null;
+async function checkUpdate() {
+  if (!APP_VERSION || !/^https?:/.test(location.protocol)) return;
+  try {
+    const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const v = String((await r.json()).v || '');
+    if (v && v !== APP_VERSION) { updateTo = v; applyUpdate(); }
+  } catch {}
+}
+function applyUpdate() {
+  if (!updateTo) return;
+  // On n'interrompt pas une saisie ni une fenêtre ouverte : le bandeau propose alors d'actualiser.
+  if (isEditing() || modalStack.length) { const h = $('#update-hint'); if (h) h.hidden = false; return; }
+  reloadTo(updateTo);
+}
+function reloadTo(v) {
+  // Paramètre ?v= dans l'adresse : force l'iPhone à ignorer une page d'accueil gardée en cache.
+  let tries = 0; try { tries = Number(sessionStorage.getItem('mpb-upd-' + v)) || 0; sessionStorage.setItem('mpb-upd-' + v, String(tries + 1)); } catch {}
+  if (tries >= 1) return; // déjà essayé : on évite toute boucle de rechargement
+  const u = new URL(location.href); u.searchParams.set('v', v);
+  location.replace(u.toString());
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+window.addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
+window.addEventListener('focus', () => checkUpdate());
+setInterval(checkUpdate, 5 * 60e3);
+setTimeout(checkUpdate, 1500);
 
 window.addEventListener('hashchange', () => { if (!modalStack.length) render(); else { while (modalStack.length) closeModal(); render(); } });
 store.onChange(scheduleRender);

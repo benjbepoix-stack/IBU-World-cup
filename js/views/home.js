@@ -82,13 +82,6 @@ export default {
     <section class="sheet">
       ${onboarding}
       <div class="sheet-head"><h2 class="display">Bonjour ${esc(me?.name || '')}</h2><span class="muted small">${esc(L.settings.leagueName)}</span></div>
-      <div class="kpis">
-        <a class="kpi" href="#/classement"><span class="kpi-label">Classement</span><span class="kpi-value">${me ? me.rank_general : '—'}<small>/${total}</small></span><span class="kpi-sub">${fmtPts(me?.general || 0)} pts au général</span></a>
-        <a class="kpi" href="#/equipe"><span class="kpi-label">Points Fantasy</span><span class="kpi-value">${fmtPts(me?.fantasy || 0)}</span><span class="kpi-sub">${L.validatedRaces.length} course(s) comptée(s)</span></a>
-        <a class="kpi" href="#/mercato"><span class="kpi-label">Budget</span><span class="kpi-value">${fmtM(me?.budget ?? budgetInit)}</span>${meter(me?.budget ?? budgetInit, budgetInit, 'blue')}<span class="kpi-sub">${fmtM(me?.predMoney || 0, true)} en pronostics</span></a>
-        <a class="kpi" href="#/equipe"><span class="kpi-label">Mon équipe</span><span class="kpi-value">${fmtM(me?.teamValue || 0)}</span>${meter(squad, squadMax)}<span class="kpi-sub">${me?.men || 0}/${L.settings.maxMen} H · ${me?.women || 0}/${L.settings.maxWomen} F</span></a>
-      </div>
-
       <div class="mercato-banner ${L.mercato.open ? 'open' : 'closed'}">
         <span class="dot"></span>
         <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, t)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, t)}` : ''}</small></span>
@@ -101,20 +94,16 @@ export default {
       ${L.draft.buy.length + L.draft.sell.length ? `<a class="feature-banner" href="#/mercato"><span class="fb-ico">${icon('market', 22)}</span><span class="grow"><b>Ma sélection : ${L.draft.buy.length + L.draft.sell.length} mouvement(s)</b><small>${L.mercato.open ? 'Le mercato est ouvert : validez-la maintenant' : 'À valider à l\'ouverture du mercato'}</small></span>${icon('arrow', 20)}</a>` : ''}
       ${me && (me.men < L.settings.maxMen || me.women < L.settings.maxWomen) ? `<p class="hint">${icon('info', 15)} Équipe incomplète : ${L.settings.maxMen - me.men} homme(s) et ${L.settings.maxWomen - me.women} femme(s) à recruter.</p>` : ''}
 
+      <div class="card">
+        <div class="card-head"><h2>${icon('news')} Dernières actualités</h2></div>
+        ${news.length ? `<ul class="news">${news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><div><b>${n.link ? `<a href="${n.link}">${esc(n.title)}</a>` : esc(n.title)}</b><p>${n.html}</p></div></li>`).join('')}</ul>` : empty('Pas encore d\'actualité')}
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
+        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
+      </div>
       <div class="section-title-row"><h2 class="display">${icon('ski', 26)} Compétitions à venir</h2><a class="link" href="#/calendrier">Calendrier</a></div>
       ${list}
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
-          ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>${icon('news')} Dernières actualités</h2></div>
-          ${news.length ? `<ul class="news">${news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><div><b>${n.link ? `<a href="${n.link}">${esc(n.title)}</a>` : esc(n.title)}</b><p>${n.html}</p></div></li>`).join('')}</ul>` : empty('Pas encore d\'actualité')}
-        </div>
-      </div>
-      ${me && me.series.length > 1 && me.fantasy ? `<div class="card"><div class="card-head"><h2>${icon('bolt')} Ma progression</h2></div>${lineChart([{ name: me.name, color: SERIES_COLORS[0], points: me.series }])}</div>` : ''}
     </section>`;
   },
   mount(root) {
