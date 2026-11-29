@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
-import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
+import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED } from '../core/defaults.js';
 import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
@@ -15,6 +15,12 @@ function choices(L, race) {
 
 const sel = (name, opts, val, label) => `<label><span>${label}</span><select name="${name}"><option value="">—</option>${opts.map(o => `<option value="${esc(o.v)}" ${o.v === val ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></label>`;
 const pickName = (L, race, id) => !id ? '<span class="muted">—</span>' : isRelay(race) ? teamName(id) : athleteName(L, id);
+
+// Coup de cœur : un biathlète hors des plus chers du marché, qui doit finir dans le top 10
+function coupOptions(L, race) {
+  const same = L.athleteList.filter(a => a.gender === race.gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0));
+  return same.slice(COUP_DE_COEUR_EXCLUDED).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+}
 
 function formHtml(L, race, pred) {
   const o = choices(L, race);
@@ -35,6 +41,8 @@ function formHtml(L, race, pred) {
       ${BEST_SKI_PREDICTION ? sel('bestSki', o, p.bestSki, 'Meilleur temps de ski') : ''}
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
       <label>Français dans le top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
+      ${race.format === 'pursuit' ? sel('bestComeback', o, p.bestComeback, 'Plus grosse remontée') : ''}
+      ${sel('coupDeCoeur', coupOptions(L, race), p.coupDeCoeur, `Coup de cœur dans le top 10 <small class="muted">(hors ${COUP_DE_COEUR_EXCLUDED} plus chers)</small>`)}
     </div>`}
     <div class="row between wrap">
       <span class="muted small">${icon('lock', 14)} Verrouillage au départ : ${esc(fmtDateTime(race.start))}</span>
@@ -53,6 +61,8 @@ function summary(L, race, p) {
     ${PODIUM_ONLY ? '' : item('Top 5', [0, 1, 2, 3, 4].map(i => pickName(L, race, p.top5?.[i])).join(' · ') || '—')}
     ${relay ? '' : (BEST_SKI_PREDICTION ? item('Meilleur skieur', pickName(L, race, p.bestSki)) : '') + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
     ${relay ? '' : item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
+    ${race.format === 'pursuit' ? item('Plus grosse remontée', pickName(L, race, p.bestComeback)) : ''}
+    ${relay ? '' : item('Coup de cœur', pickName(L, race, p.coupDeCoeur))}
   </div>`;
 }
 
@@ -178,7 +188,7 @@ export default {
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
-        ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
+        ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10], ['Poursuite : plus grosse remontée', R.bestComeback], [`Coup de cœur (hors ${COUP_DE_COEUR_EXCLUDED} plus chers) dans le top 10`, R.coupDeCoeur]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table>
       <h3>Gros globe de cristal (top 10, points Fantasy en fin de saison)</h3><table class="table"><tbody>
         ${[['Place exacte au général', c.L.scoring.globeExact], ['Dans le top 10 mais mal placé', c.L.scoring.globePresence], ['Top 3 exact (par classement)', c.L.scoring.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtPts(v)} pts</b></td></tr>`).join('')}
@@ -216,6 +226,8 @@ export default {
       const nOrNull = k => (fd.get(k) === '' || fd.get(k) === null ? null : Number(fd.get(k)));
       const pred = { winner: g('winner'), podium, top5, winnerMisses: nOrNull('winnerMisses') };
       if (fd.has('bestShooter')) Object.assign(pred, { ...(fd.has('bestSki') ? { bestSki: g('bestSki') } : {}), bestShooter: g('bestShooter'), frenchTop10: nOrNull('frenchTop10') });
+      if (fd.has('bestComeback')) pred.bestComeback = g('bestComeback');
+      if (fd.has('coupDeCoeur')) pred.coupDeCoeur = g('coupDeCoeur');
       if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins une place du podium.', 'error'); f.dataset.dirty = '1'; return; }
       // Enregistré : le volet se referme
       Promise.resolve(c.run(() => c.store.savePrediction(raceId, pred).then(() => true), 'Pronostic enregistré.', btn)).then(ok => { if (ok) { openId = ''; c.rerender(); } });

@@ -190,3 +190,8 @@ Onglet « Par course » : points Fantasy de chaque joueur à chaque course. Entr
 
 ### Mot de passe oublié
 En mode local, « Mot de passe oublié ? » permet de choisir un nouveau mot de passe (les comptes sont sur l'appareil). Avec Firebase, un e-mail de réinitialisation est envoyé.
+
+### Pronostics supplémentaires
+- **Plus grosse remontée** (poursuite) : le biathlète qui gagne le plus de places entre son départ (classement du sprint de l'étape) et l'arrivée.
+- **Coup de cœur** (courses individuelles) : un biathlète hors des 15 plus chers du marché ; gagné s'il finit dans le top 10.
+Les positions de départ en poursuite sont déduites du sprint, ce qui active aussi le bonus Fantasy de remontée.

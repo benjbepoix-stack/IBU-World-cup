@@ -9,7 +9,7 @@
 
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
-import { computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
+import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { values, entries, round1 } from './utils.js';
 
@@ -290,8 +290,8 @@ export function league() {
   const athleteList = entries(athletes).map(([id, a]) => ({ id, ...a })).sort((a, b) => (b.price || 0) - (a.price || 0));
   const stages = d.stages || {};
   const stageList = entries(stages).map(([id, s]) => ({ id, ...s }));
-  const races = d.races || {};
   const results = d.results || {};
+  const races = withPursuitStarts(d.races || {}, results);
   const teams = d.teams || {};
   const participantIds = [...entries(state.members).filter(([, m]) => !m.disabled).map(([uid]) => uid), ...Object.keys(d.bots || {})];
   // Points calculés automatiquement dès qu'un résultat est disponible (une validation manuelle les fige).
