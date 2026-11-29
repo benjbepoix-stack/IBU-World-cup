@@ -62,8 +62,20 @@ export function openModal(html, handlers = {}, { wide = false, sheet = false, fu
   document.body.classList.add('no-scroll');
   modalStack.push({ el: wrap, handlers });
   handlers.mount?.(wrap);
+  foldHelp(wrap);
   requestAnimationFrame(() => wrap.classList.add('in'));
   return wrap;
+}
+// Interface épurée : les longs textes explicatifs sont repliés derrière un petit bouton « Aide »
+// (un paragraphe peut être forcé avec la classe "explain", ou laissé visible avec "keep").
+function foldHelp(root) {
+  root.querySelectorAll('p.muted.small, p.explain').forEach(p => {
+    if (p.closest('details.help, .keep') || p.classList.contains('keep')) return;
+    if (!p.classList.contains('explain') && p.textContent.trim().length < 55) return;
+    const d = document.createElement('details'); d.className = 'help';
+    d.innerHTML = `<summary>${icon('info', 14)}<span>Aide</span></summary>`;
+    p.replaceWith(d); d.appendChild(p);
+  });
 }
 export function closeModal() {
   const m = modalStack.pop();
@@ -152,6 +164,7 @@ export function render() {
     else {
       main.innerHTML = r.view.render(ctx(), params);
       r.view.mount?.(main, ctx(), params);
+      foldHelp(main);
     }
   } catch (e) {
     console.error(e);

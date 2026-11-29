@@ -12,7 +12,7 @@ export function stageWinnerCard(L) {
   if (next) {
     const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${next.pick?.[g] === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
     form = `<form data-submit="stage-winner" class="stack"><input type="hidden" name="stageId" value="${esc(next.stage.id)}">
-      <p class="muted small">Prochaine étape : <b>${esc(stageTitle(next.stage))}</b>, verrouillage au premier départ (${countdownEl(next.stage.first, L.now)}).</p>
+      <p class="muted small keep">Prochaine étape : <b>${esc(stageTitle(next.stage))}</b>, verrouillage au premier départ (${countdownEl(next.stage.first, L.now)}).</p>
       <div class="form-grid"><label>Stage winner homme<select name="M"><option value="">—</option>${opts('M')}</select></label>
       <label>Stage winner femme<select name="F"><option value="">—</option>${opts('F')}</select></label></div>
       <button class="btn primary" type="submit">${next.pick ? 'Modifier' : 'Valider mes stage winners'}</button></form>`;
@@ -63,8 +63,8 @@ export default {
       ${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
         ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}
       </tbody></table></div>` : empty('Aucun transfert', 'Les achats et ventes apparaîtront ici après la constitution de votre équipe.')}
-      ${me.minigameWins ? `<p class="muted small">Tir du jour : <b>${me.minigameWins}</b> fois 5/5, soit <b class="pos">+${fmtPts(me.minigamePts)} pts</b></p>` : ''}
-      ${me.predMoney ? `<p class="muted small">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}
+      ${me.minigameWins ? `<p class="muted small keep">Tir du jour : <b>${me.minigameWins}</b> fois 5/5, soit <b class="pos">+${fmtPts(me.minigamePts)} pts</b></p>` : ''}
+      ${me.predMoney ? `<p class="muted small keep">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}
     </div>`;
   },
   actions: tradeActions(),
