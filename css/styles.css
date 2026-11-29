@@ -500,7 +500,7 @@ ul.plain { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-d
 
 /* Écrans plein (connexion, chargement) */
 .center-screen, .auth { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: calc(24px + var(--safe-t)) 16px 32px;
-  background: linear-gradient(180deg, rgba(11, 29, 46, .7), rgba(11, 29, 46, .45) 50%, rgba(11, 29, 46, .85)), url('../assets/illustrations/hero.svg') center / cover no-repeat, var(--navy); color: #fff; }
+  background: linear-gradient(180deg, rgba(11, 29, 46, .7), rgba(11, 29, 46, .45) 50%, rgba(11, 29, 46, .85)), var(--navy); color: #fff; }
 .center-screen .muted { color: rgba(255, 255, 255, .8); }
 .center-screen .card, .auth .card { color: var(--text); }
 .auth { gap: 24px; }
@@ -1006,3 +1006,6 @@ body.worlds .race-thumb .race-emblem, body.worlds .up-img .race-emblem, body.wor
 .center-screen { background: radial-gradient(120% 80% at 50% 0%, #ffffff 0%, #f3f8fb 55%, #e6eff5 100%); color: #0c1620; }
 .center-screen .muted { color: #4a6074; }
 .center-screen .logo-mark { background: #fff; border: 1px solid rgba(12, 22, 32, .08); color: #14304a; box-shadow: 0 6px 20px rgba(20, 48, 74, .12); }
+
+/* Fond uni sous les photos le temps qu'elles chargent */
+.page-band-img, .auth-photo .page-band-img { background-color: #14304a; }

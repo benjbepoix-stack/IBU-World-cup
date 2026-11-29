@@ -4,7 +4,6 @@
 import { PHOTOS } from '../config/photos.js';
 
 export const parsePos = s => { const m = /^\s*(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%\s*$/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : null; };
-const FALLBACK = 'assets/illustrations/hero.svg';
 // Fondu des bords quand la photo est plus petite que le bandeau (zoom < 100 %)
 const FADE = 'linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent)';
 
@@ -28,7 +27,8 @@ export function photoFrame(settings, route, { draft } = {}) {
 export function layerStyles(f) {
   const pos = `${f.x}% ${f.y}%`;
   const usePos = f.hasPos || f.route !== 'accueil';
-  let img = `background-image:${f.src ? `url('${f.src}'), ` : ''}url('${FALLBACK}')${usePos ? `;background-position:${pos}` : ''}`;
+  // Pas d'illustration de secours : fond uni le temps que la photo charge
+  let img = `background-image:${f.src ? `url('${f.src}')` : 'none'}${usePos ? `;background-position:${pos}` : ''}`;
   if (f.z !== 1) img += `;transform:scale(${f.z});transform-origin:${pos}`;
   if (f.z < 1) img += `;-webkit-mask-image:${FADE};mask-image:${FADE};-webkit-mask-composite:source-in;mask-composite:intersect`;
   const bg = f.z < 1 && f.src ? `background-image:url('${f.src}');background-position:${pos}` : 'display:none';
