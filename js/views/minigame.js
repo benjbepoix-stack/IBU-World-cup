@@ -107,9 +107,12 @@ function runGame(root, onEnd, w) {
   return () => { over = true; cancelAnimationFrame(raf); };
 }
 
+// Pronostic à rappeler dans la fenêtre : seulement celui de la prochaine course ; s'il est déjà validé, rien.
+const nextPred = L => L.pendingPred && L.pendingPred.id === L.nextRace?.id ? L.pendingPred : null;
+
 // Fenêtre « Aujourd'hui » affichée à l'ouverture de l'app : rappel de pronostic et tir du jour.
 export function dailySheetHtml(L, isAdmin = false) {
-  const p = L.pendingPred, g = L.minigame;
+  const p = nextPred(L), g = L.minigame;
   const pred = p ? `<a class="feature-banner warn" href="#/pronostics/${esc(p.id)}" data-action="daily-go" data-href="#/pronostics/${esc(p.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(p))}</b><small>Départ dans ${countdownEl(p.start, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
   const game = !g.mine ? `<div class="card tir-card"><div class="row between"><b class="pk-title">${picto('tir', { size: 22 })} Tir du jour</b><span class="badge">+${fmtPts(g.pts)} pts</span></div>
       <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></p>
@@ -126,7 +129,7 @@ export function dailySheetHtml(L, isAdmin = false) {
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
       <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span>${userAvatar(r, 28)}<span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
       ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
-  return `${dailyHero(L, isAdmin)}${recap}${pred}${swHtml}${game}${test}`;
+  return `${dailyHero(L, isAdmin)}${pred}${swHtml}${game}${test}${recap}`;   // ordre voulu par Benjamin : prono, tir, classement
 }
 
 // En-tête photo de la fenêtre « Aujourd'hui » : prochaine étape et compte à rebours jusqu'à sa première course,
@@ -187,7 +190,7 @@ const reglageBtn = (left, again = false) => left
   ? `<button class="btn primary block mt" data-action="tir-reglage-go">${again ? 'Nouvel essai' : 'Prendre le pas de tir'} · ${left} restant${left > 1 ? 's' : ''}</button>`
   : `<p class="muted small keep mt">Plus d'essai de réglage aujourd'hui. Prochains essais demain à partir de 5 h.</p>`;
 
-export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.pendingPred || !!L.stageWinner?.pending || !L.minigame.mine); }
+export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!nextPred(L) || !!L.stageWinner?.pending || !L.minigame.mine); }
 
 // Fin du tir : photo + message (québécois si 5/5), choisis par Benjamin
 const MSG_WIN = [
