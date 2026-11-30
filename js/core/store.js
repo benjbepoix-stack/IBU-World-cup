@@ -320,7 +320,7 @@ export function league() {
   for (const [id, r] of entries(races)) {
     if (scores[id] || !isRealRace(id, r) || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
     try {
-      scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings), stageWinners: state.predictions[SW_PREFIX + r.stageId] }), auto: true };
+      scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings), stageWinners: state.predictions[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
     } catch (e) { console.warn('Calcul impossible pour', id, e); }
   }
   const raceList = entries(races).filter(([id, r]) => isRealRace(id, r)).map(([id, r]) => ({
@@ -468,6 +468,11 @@ export function league() {
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0, record: tirRecord, recordPts: tirRecordPts, seasonOver };
+  // Équipe incomplète : rappel tant qu'il manque un homme ou une femme (sinon 0 point Fantasy à la prochaine course)
+  const taStage = upcoming[0] ? stageList.find(st => st.id === upcoming[0].stageId) || null : null;
+  const teamAlert = me && (me.men < settings.maxMen || me.women < settings.maxWomen) && upcoming[0]
+    ? { race: upcoming[0], stage: taStage, started: !!(taStage?.first && taStage.first <= t), men: me.men, women: me.women }
+    : null;
   // Rappel : prochaine course à venir sans pronostic, sans délai (dès que la précédente est partie)
   const pendingPred = me ? upcoming.find(r => !state.predictions[r.id]?.[me.uid]) || null : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -475,7 +480,7 @@ export function league() {
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, stageWinner, nextStage: nextStage || null, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, stageWinner, nextStage: nextStage || null, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -552,6 +557,19 @@ export async function saveGage(gage) {
   await db().set(`members/${state.user.uid}/gage`, g);
 }
 
+// Prix minimum des places encore vides après l'achat de `a` (biathlètes disponibles les moins chers, par sexe).
+function budgetReserve(L, me, a) {
+  const owned = new Set(me.roster.map(x => x.id).concat(a.id || ''));
+  let total = 0;
+  for (const g of ['M', 'F']) {
+    const left = (g === 'M' ? L.settings.maxMen - me.men : L.settings.maxWomen - me.women) - (a.gender === g ? 1 : 0);
+    if (left <= 0) continue;
+    const prices = L.athleteList.filter(x => x.gender === g && x.active !== false && !owned.has(x.id)).map(x => Number(x.price) || 0).sort((x, y) => x - y);
+    total += prices.slice(0, left).reduce((s2, x) => s2 + x, 0);
+  }
+  return total;
+}
+
 export async function buy(athleteId) {
   const L = league();
   const me = L.me, a = L.athletes[athleteId];
@@ -564,6 +582,9 @@ export async function buy(athleteId) {
   const count = a.gender === 'M' ? me.men : me.women;
   if (count >= max) throw new Error(`Vous avez déjà ${max} ${a.gender === 'M' ? 'hommes' : 'femmes'}. Vendez-en un d'abord.`);
   if (Number(a.price) > me.budget + 1e-9) throw new Error(`Budget insuffisant (${me.budget} M disponibles).`);
+  // Garder de quoi compléter l'équipe : après cet achat, il faut pouvoir payer les places encore vides au moins cher
+  const reserve = budgetReserve(L, me, { ...a, id: athleteId });
+  if (Number(a.price) + reserve > me.budget + 1e-9) throw new Error(`Gardez au moins ${round1(reserve)} M pour compléter votre équipe : il vous resterait ${round1(me.budget - Number(a.price))} M.`);
   const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
   await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'buy', athleteId, price: Number(a.price), at: now() });
 }
@@ -704,7 +725,7 @@ export const admin = {
     if (!race) throw new Error('Course introuvable.');
     if (!values(result?.rows).length) throw new Error('Aucun résultat saisi pour cette course.');
     const preds = state.predictions[raceId] || {};
-    const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings), stageWinners: state.predictions[SW_PREFIX + race.stageId] });
+    const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings), stageWinners: state.predictions[SW_PREFIX + race.stageId], fullTeam: { M: L.settings.maxMen, F: L.settings.maxWomen } });
     const prevAdjusted = (state.data.scores || {})[raceId]?.priceAdjusted;
     const updates = {};
     if (adjustPrices && !prevAdjusted) {

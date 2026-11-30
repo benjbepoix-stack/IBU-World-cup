@@ -73,7 +73,7 @@ export default {
     const nations = [...new Set(L.athleteList.map(a => a.nation))].sort();
     return `
     <section class="page-head"><div><p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1></div></section>
-    ${L.me && L.mercato.open && L.me.firstTeamAt === null && !L.me.hasSold ? `<div class="card first-team"><h2>Bienvenue ! Composez votre équipe</h2>
+    ${L.me && L.mercato.open && L.me.firstTeamAt === null ? `<div class="card first-team"><h2>Bienvenue ! Composez votre équipe</h2>
       <p>Recrutez <b>${L.settings.maxMen} hommes et ${L.settings.maxWomen} femmes</b> avec votre budget pour accéder au reste de l'application.</p>
       <div class="ft-bar"><span style="width:${Math.round((L.me.men + L.me.women) / (L.settings.maxMen + L.settings.maxWomen) * 100)}%"></span></div>
       <p class="muted small keep">${L.me.men}/${L.settings.maxMen} hommes · ${L.me.women}/${L.settings.maxWomen} femmes · budget restant ${fmtM(L.me.budget)}</p></div>` : ''}

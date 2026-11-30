@@ -23,6 +23,11 @@ export const gageText = g => !g ? '' : g.choice === 'other' ? String(g.text || '
 // (Kontiolahti : l'application a été lancée alors que l'étape était déjà en cours).
 export const MERCATO_OPEN_STAGES = ['2026-27-world-cup-kontiolahti'];
 
+// Équipe complète obligatoire : une équipe qui n'a pas ses 5 hommes et 5 femmes au départ d'une course
+// ne marque aucun point Fantasy sur cette course (les gains de pronostics restent acquis).
+// Règle décidée par Benjamin le 30/11/2026, appliquée aux courses qui partent à partir du 1er décembre 2026.
+export const FULL_TEAM_RULE_FROM = Date.parse('2026-12-01T00:00:00+01:00');
+
 export const FORMATS = {
   sprint:          { label: 'Sprint',              short: 'SP',  relay: false },
   pursuit:         { label: 'Poursuite',           short: 'PU',  relay: false },

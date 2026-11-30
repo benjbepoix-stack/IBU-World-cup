@@ -222,3 +222,12 @@ export function swBadge(L, uid, athleteId) {
   }
   return '';
 }
+
+// Alerte « équipe incomplète » (fenêtre Aujourd'hui et accueil) : sans 5 hommes et 5 femmes au départ, aucun point Fantasy.
+export function teamAlertBanner(L, attrs = '') {
+  const a = L.teamAlert;
+  if (!a) return '';
+  const when = a.stage && !a.started ? `avant le début de l'étape ${esc(stageTitle(a.stage))}` : `avant la prochaine course (${esc(raceTitle(a.race))})`;
+  const mercato = L.mercato.open ? '' : L.mercato.nextOpen ? ` Le mercato rouvre dans ${countdownEl(L.mercato.nextOpen, L.now)}.` : ' Le mercato est fermé.';
+  return `<a class="feature-banner warn" href="#/mercato" ${attrs}><span class="fb-ico">${icon('team', 22)}</span><span class="grow"><b>Équipe incomplète · ${a.men}/${L.settings.maxMen} hommes, ${a.women}/${L.settings.maxWomen} femmes</b><small>Tu dois compléter et valider ton équipe ${when}, sinon elle ne marque aucun point.${mercato} Départ dans ${countdownEl(a.race.start, L.now)}.</small></span>${icon('arrow', 20)}</a>`;
+}
