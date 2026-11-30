@@ -11,10 +11,11 @@ import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
+import { stageHistory, computeBadges, weeklySummary } from './league-extras.js';
 import { values, entries, round1 } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
-const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame'];
+const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
 
 export const state = {
   booted: false, bootError: null, mode: null, online: true,
@@ -140,8 +141,11 @@ function subscribeDataset(ds) {
     });
     return;
   }
-  let pending = new Set(PUBLIC_KEYS);
+  // Le fil de discussion ne bloque pas le chargement (si les règles Firebase ne sont pas encore à jour, il reste vide)
+  let pending = new Set(PUBLIC_KEYS.filter(k => k !== 'chat'));
+  if (!subs.has('ds:chat')) subs.set('ds:chat', { off: backend.db.on(`datasets/${ds}/chat`, v => { state.data = { ...state.data, chat: v }; state.chatError = null; emit(); }, e => { state.chatError = e; emit(); }) });
   for (const k of PUBLIC_KEYS) {
+    if (k === 'chat') continue;
     sub('ds:' + k, `datasets/${ds}/${k}`, v => {
       state.data = { ...state.data, [k]: v };
       pending.delete(k);
@@ -403,6 +407,7 @@ export function league() {
     p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney);
     p.teamValue = round1(p.roster.reduce((s, x) => s + (Number(x.athlete?.price) || 0), 0));
     p.general = round1(fantasy + predMoney * Number(settings.generalPredictionWeight || 0));
+    p.stageHistory = stageHistory(p, validatedRaces, scores, stageList);
     p.men = p.roster.filter(x => x.athlete?.gender === 'M').length;
     p.women = p.roster.filter(x => x.athlete?.gender === 'F').length;
   }
@@ -412,6 +417,12 @@ export function league() {
     return sorted;
   };
   const byGeneral = rankBy('general'), byFantasy = rankBy('fantasy'), byPred = rankBy('predMoney'), byBudget = rankBy('budget'), byValue = rankBy('teamValue');
+  // Badges (calculés, rien n'est enregistré) et résumé de la semaine (le lundi)
+  const badges = computeBadges({ participants, validatedRaces, scores, stageList, predictions: state.predictions, minigame: d.minigame });
+  participants.forEach(p => { p.badges = badges[p.uid] || {}; });
+  let weekly = null; try { weekly = weeklySummary({ t, participants, validatedRaces, scores, minigame: d.minigame, athletes, force: weeklyPreview() }); } catch (e) { console.warn('Résumé de la semaine', e); }
+  // Fil de discussion de la ligue : 150 derniers messages
+  const chat = entries(d.chat).map(([id, m]) => ({ id, ...m, author: participants.find(p => p.uid === m.uid) || { name: 'Ancien joueur' } })).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-150);
 
   // Statistiques des biathlètes
   const stats = {};
@@ -480,12 +491,40 @@ export function league() {
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, stageWinner, nextStage: nextStage || null, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
   cacheVersion = version;
   return cache;
+}
+
+// Aperçu du résumé de la semaine un autre jour que le lundi (administrateur, sur cet appareil)
+export const weeklyPreview = () => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } };
+export function toggleWeeklyPreview() { try { localStorage.setItem('lpg-weekly-preview', weeklyPreview() ? '0' : '1'); } catch { /* stockage indisponible */ } version++; emit(); }
+
+/* ------------------------------------------------------- Fil de discussion */
+const chatSeenKey = () => `lpg-chat-seen:${state.ds}:${state.user?.uid}`;
+function chatUnread(chat) {
+  let seen = 0; try { seen = Number(localStorage.getItem(chatSeenKey())) || 0; } catch { /* stockage indisponible */ }
+  return chat.filter(m => m.at > seen && m.uid !== state.user?.uid).length;
+}
+export function markChatSeen() {
+  const last = values(state.data.chat).reduce((mx, m) => Math.max(mx, m?.at || 0), 0);
+  try { if (last > (Number(localStorage.getItem(chatSeenKey())) || 0)) { localStorage.setItem(chatSeenKey(), String(last)); version++; emit(); } } catch { /* stockage indisponible */ }
+}
+export async function postChat(text) {
+  const t = String(text || '').trim().slice(0, 500);
+  if (!t) throw new Error('Écrivez un message.');
+  if (!league().me) throw new Error('Profil introuvable.');
+  const key = db().newKey(dsPath('chat'));
+  await db().set(dsPath(`chat/${key}`), { uid: state.user.uid, text: t, at: now() });
+}
+export async function deleteChat(id) { await db().set(dsPath(`chat/${id}`), null); }
+// Réaction (un emoji par joueur et par message) ; re-cliquer le même emoji l'enlève
+export async function reactChat(id, emoji) {
+  const cur = state.data.chat?.[id]?.r?.[state.user.uid];
+  await db().set(dsPath(`chat/${id}/r/${state.user.uid}`), cur === emoji ? null : emoji);
 }
 
 /* --------------------------------------------------------------- Actions */

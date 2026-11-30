@@ -178,6 +178,10 @@ function tabLigue(L, state) {
     <p class="muted small">Les couleurs passent à l'or et au noir automatiquement pendant l'étape des Mondiaux. Aperçu sur cet appareil uniquement :</p>
     <button class="btn" data-action="theme-worlds">${(() => { try { return localStorage.getItem('mpb-theme-worlds') === '1'; } catch { return false; } })() ? 'Arrêter l\'aperçu' : 'Voir l\'aperçu'}</button>
   </div>
+  <div class="card"><div class="card-head"><h2>Résumé du lundi</h2></div>
+    <p class="muted small keep">« La semaine en bref » s'affiche le lundi dans la fenêtre Aujourd'hui et sur l'accueil. Aperçu un autre jour, sur cet appareil uniquement :</p>
+    <button class="btn" data-action="weekly-preview">${(() => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } })() ? 'Arrêter l\'aperçu' : 'Voir l\'aperçu'}</button>
+  </div>
   <div class="card"><div class="card-head"><h2>Tir du jour</h2></div>
     <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
     <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
@@ -485,6 +489,7 @@ export default {
   },
   actions: {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
+    'weekly-preview': (el, c) => c.store.toggleWeeklyPreview(),
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c),
     'signup-demo': (el, c) => openSignupDemo(c.L),

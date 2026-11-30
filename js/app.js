@@ -14,6 +14,7 @@ import predictions from './views/predictions.js';
 import calendar from './views/calendar.js';
 import results from './views/results.js';
 import standings from './views/standings.js';
+import chat from './views/chat.js';
 import adminView, { openPhotoEditor } from './views/admin.js';
 
 const ROUTES = [
@@ -24,6 +25,7 @@ const ROUTES = [
   { id: 'calendrier', label: 'Calendrier', short: 'Agenda', icon: 'calendar', view: calendar },
   { id: 'resultats', label: 'Résultats', icon: 'results', view: results },
   { id: 'classement', label: 'Classement', short: 'Classt', icon: 'trophy', view: standings },
+  { id: 'discussion', label: 'Discussion', icon: 'chat', view: chat },
   { id: 'admin', label: 'Administration', icon: 'admin', view: adminView, admin: true },
 ];
 
@@ -272,7 +274,8 @@ function bandStyles(route) {
   return layerStyles(photoFrame(st, route));
 }
 function updateShell(r) {
-  const more = ['calendrier', 'resultats', 'admin'].includes(r.id);
+  const more = ['calendrier', 'resultats', 'admin', 'discussion'].includes(r.id);
+  { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
@@ -415,6 +418,7 @@ const globalActions = {
     const me = s.member || {};
     openModal(`<h2>Plus</h2><div class="more-list">
       <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Modifier mon pseudo et ma photo</small></span>${icon('chevron', 18)}</button>
+      ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
       ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
       ${c.L?.me ? `<button class="more-item" data-action="reglage-open">${picto('tir', { size: 22 })}<span><b>Réglage du tir</b><small>${REGLAGE_MAX} essais par jour pour s'entraîner, sans points</small></span>${icon('chevron', 18)}</button>` : ''}

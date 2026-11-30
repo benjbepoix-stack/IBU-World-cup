@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, userAvatar, flag } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
 
@@ -105,7 +105,9 @@ export default {
       const sec = (g, l) => `<h3>${l} <span class="muted small">${by(g).length}/${g === 'M' ? L.settings.maxMen : L.settings.maxWomen}</span></h3>${by(g).length ? `<ol class="leader">${by(g).map(row).join('')}</ol>` : '<p class="muted">Aucun biathlète.</p>'}`;
       c.openModal(`<h2 class="who-av">${userAvatar(p, 40)}<span>Équipe de ${esc(p.name)}</span></h2>
         <div class="pred-summary"><div><span class="muted small">Classement</span><b>${p.rank_general}e · ${fmtPts(p.general)} pts</b></div><div><span class="muted small">Valeur de l'équipe</span><b>${fmtM(p.teamValue)}</b></div></div>
-        ${sec('M', 'Hommes')}${sec('F', 'Femmes')}`);
+        ${Object.keys(p.badges || {}).length ? `<h3>Badges</h3>${badgesHtml(p, { all: false })}` : ''}
+        ${sec('M', 'Hommes')}${sec('F', 'Femmes')}
+        <h3>Étape par étape</h3>${stageHistoryHtml(L, p)}`);
     },
   },
   submits: {

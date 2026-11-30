@@ -107,6 +107,22 @@ function runGame(root, onEnd, w) {
   return () => { over = true; cancelAnimationFrame(raf); };
 }
 
+// Résumé du lundi : la semaine écoulée en quatre lignes
+export function weeklyCardHtml(L) {
+  const w = L.weekly;
+  if (!w) return '';
+  const d = t => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }).format(new Date(t));
+  const row = (pk, title, body) => `<li>${picto(pk, { size: 26, chip: true })}<span class="grow"><small>${title}</small><b>${body}</b></span></li>`;
+  const items = [
+    w.player && row('crown', 'Joueur de la semaine', `${esc(w.player.name)} · ${fmtPts(w.player.pts)} pts${w.podium[1] ? ` <span class="muted">devant ${esc(w.podium[1].name)}</span>` : ''}`),
+    w.pred && row('aim', 'Meilleur pronostic', `${esc(w.pred.name)} · +${String(w.pred.money).replace('.', ',')} M sur ${esc(raceTitle(w.pred.race))}`),
+    w.transfer && row('swap', 'Plus gros transfert', `${esc(w.transfer.name)} recrute ${esc(w.transfer.athlete)} pour ${String(w.transfer.price).replace('.', ',')} M`),
+    w.tir && row('tir', 'Tir le plus rapide', `${esc(w.tir.name)} · 5/5 en ${fmtChrono(w.tir.ms)}`),
+  ].filter(Boolean).join('');
+  return `<div class="card weekly-card"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} La semaine en bref</b><span class="badge">${d(w.from)} – ${d(w.to - 1)}</span></div>
+    <ol class="weekly-list">${items}</ol>${w.races ? `<p class="muted small keep">${w.races} course${w.races > 1 ? 's' : ''} cette semaine.</p>` : ''}</div>`;
+}
+
 // Pronostic à rappeler dans la fenêtre : seulement celui de la prochaine course ; s'il est déjà validé, rien.
 const nextPred = L => L.pendingPred && L.pendingPred.id === L.nextRace?.id ? L.pendingPred : null;
 
@@ -129,7 +145,7 @@ export function dailySheetHtml(L, isAdmin = false) {
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
       <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span>${userAvatar(r, 28)}<span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
       ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
-  return `${dailyHero(L, isAdmin)}${teamAlertBanner(L, 'data-action="daily-go" data-href="#/mercato"')}${pred}${swHtml}${game}${test}${recap}`;   // ordre voulu par Benjamin : prono, tir, classement
+  return `${dailyHero(L, isAdmin)}${teamAlertBanner(L, 'data-action="daily-go" data-href="#/mercato"')}${pred}${swHtml}${game}${test}${recap}${weeklyCardHtml(L)}`;   // ordre voulu par Benjamin : prono, tir, classement
 }
 
 // En-tête photo de la fenêtre « Aujourd'hui » : prochaine étape et compte à rebours jusqu'à sa première course,
@@ -190,7 +206,7 @@ const reglageBtn = (left, again = false) => left
   ? `<button class="btn primary block mt" data-action="tir-reglage-go">${again ? 'Nouvel essai' : 'Prendre le pas de tir'} · ${left} restant${left > 1 ? 's' : ''}</button>`
   : `<p class="muted small keep mt">Plus d'essai de réglage aujourd'hui. Prochains essais demain à partir de 5 h.</p>`;
 
-export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.teamAlert || !!nextPred(L) || !!L.stageWinner?.pending || !L.minigame.mine); }
+export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.weekly || !!L.teamAlert || !!nextPred(L) || !!L.stageWinner?.pending || !L.minigame.mine); }
 
 // Fin du tir : photo + message (québécois si 5/5), choisis par Benjamin
 const MSG_WIN = [

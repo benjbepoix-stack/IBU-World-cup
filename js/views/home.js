@@ -1,6 +1,7 @@
 import { esc, fmtM, fmtPts, fmtDate, fmtHour, clamp } from '../core/utils.js';
 import { icon, raceTitle, raceWhere, formatTag, genderTag, countdownEl, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
+import { weeklyCardHtml } from './minigame.js';
 
 const dateRange = (a, b) => {
   if (!a) return 'Dates à venir';
@@ -87,6 +88,7 @@ export default {
         <a class="btn sm ${L.mercato.open ? 'primary' : 'ghost'}" href="#/mercato">Mercato</a>
       </div>
       ${teamAlertBanner(L)}
+      ${weeklyCardHtml(L)}
       ${L.stageWinner?.next && !L.stageWinner.next.pick && L.me?.roster.length && L.stageWinner.next.stage.first - t < 5 * 86400e3 ? `<a class="feature-banner" href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners : ${esc(stageTitle(L.stageWinner.next.stage))}</b><small>Choisissez un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} sur l'étape · ${countdownEl(L.stageWinner.next.stage.first, t)}</small></span>${icon('arrow', 20)}</a>` : ''}
       ${L.me && !L.minigame.mine ? `<a class="feature-banner" href="#" data-action="open-daily"><span class="fb-ico">${picto('tir', { size: 28 })}</span><span class="grow"><b>Tir du jour</b><small>5 cibles, 1 essai : blanchissez-les toutes pour +${fmtPts(L.minigame.pts)} pts</small></span>${icon('arrow', 20)}</a>` : ''}
       ${L.pendingPred ? `<a class="feature-banner warn" href="#/pronostics/${esc(L.pendingPred.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(L.pendingPred))}</b><small>Départ dans ${countdownEl(L.pendingPred.start, t)}. Remplissez votre podium avant le départ.</small></span>${icon('arrow', 20)}</a>` : ''}
