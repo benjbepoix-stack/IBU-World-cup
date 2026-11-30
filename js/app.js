@@ -2,9 +2,9 @@
 
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
-import { icon, demoBadge, gageFields, gageFromForm, userAvatar } from './ui.js';
+import { icon, demoBadge, gageFields, gageFromForm, userAvatar, picto } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
-import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml } from './views/minigame.js';
+import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import home from './views/home.js';
@@ -404,11 +404,12 @@ const globalActions = {
     const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); setTimeout(refresh, 100); } });
     mo.observe(document.body, { childList: true });
   },
+  'reglage-open': (el, c) => { closeModal(); if (c.L?.me) openModal(reglageSheetHtml(c.L), dailyHandlers(c), { full: true }); },
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
   'retry-admin': (el) => run(() => store.retryAdminProfile(), 'Profil administrateur créé.', el).then(() => { shellKey = null; render(); }),
-  more: () => {
+  more: (el, c) => {
     const s = store.state;
     const item = (href, ic, label, sub) => `<a class="more-item" href="${href}" data-action="more-go">${icon(ic, 22)}<span><b>${label}</b><small>${sub}</small></span>${icon('chevron', 18)}</a>`;
     const me = s.member || {};
@@ -416,6 +417,7 @@ const globalActions = {
       <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Modifier mon pseudo et ma photo</small></span>${icon('chevron', 18)}</button>
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
       ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
+      ${c.L?.me ? `<button class="more-item" data-action="reglage-open">${picto('tir', { size: 22 })}<span><b>Réglage du tir</b><small>5 essais par jour pour s'entraîner, sans points</small></span>${icon('chevron', 18)}</button>` : ''}
       <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>
       ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, biathlètes, résultats, barèmes') : ''}
       <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>

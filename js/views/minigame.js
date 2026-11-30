@@ -26,10 +26,10 @@ export function windOfDay(day) {
   return { speed, dir, level, label, text: `${dir < 0 ? '←' : '→'} ${speed} m/s · ${label}` };
 }
 
-function gameHtml(w) {
+function gameHtml(w, chrono = true) {
   const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R}"/>`).join('');
   return `<div class="tir">
-    <div class="tir-head"><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span><span class="tir-chrono" id="tir-chrono">0,00 s</span><span class="tir-count" id="tir-count">0 / 5</span></div>
+    <div class="tir-head"><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span>${chrono ? '<span class="tir-chrono" id="tir-chrono">0,00 s</span>' : ''}<span class="tir-count" id="tir-count">0 / 5</span></div>
     <div class="tir-range">
       <svg viewBox="0 0 ${W} ${H}" class="tir-plate" aria-hidden="true">
         <rect x="6" y="${CY - 34}" width="${W - 12}" height="68" rx="34" class="plate"/>
@@ -119,7 +119,8 @@ export function dailySheetHtml(L, isAdmin = false) {
     : `<p class="muted small">Tir du jour : ${g.mine.done ? `${g.mine.hits}/5${g.mine.hits === 5 ? ` · +${fmtPts(g.pts)} pts${g.mine.ms ? ` · ${fmtChrono(g.mine.ms)}` : ''}` : ''}` : 'tentative non terminée'}. Prochain tir demain à partir de 5 h.</p>${recordLine(g)}`;
   const sw = L.stageWinner?.pending ? L.stageWinner.next : null;
   const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" data-action="daily-go" data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
-  const test = isAdmin ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-practice">🧪 Tester le tir (admin, sans points)</button>` : '';
+  const left = reglageLeft(L);
+  const test = L.me ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-reglage"${left ? '' : ' disabled'}>🎯 Réglage du tir · ${left ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : 'revenez demain'}</button>` : '';
   const ls = L.lastStage;
   const medal = i => rankBadge(i + 1);
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
@@ -157,6 +158,35 @@ export function practiceSheetHtml() {
     <button class="btn primary block" data-action="tir-practice-go">Prendre le pas de tir</button></div>`;
 }
 
+// Réglage du tir : entraînement ouvert à tous, 5 essais par jour (même journée que le tir du jour, dès 5 h).
+// Même vent que le tir du jour pour régler sa visée. Rien n'est enregistré en ligne, aucun point.
+// Le compteur est gardé sur l'appareil (aucun enjeu : ces essais ne comptent pas).
+export const REGLAGE_MAX = 5;
+const reglageMem = {};
+const reglageKey = L => `mpb-reglage-${L.me?.uid || 'x'}-${L.minigame.day}`;
+function reglageUsed(L) {
+  const k = reglageKey(L);
+  try { const v = Number(localStorage.getItem(k)); if (v) reglageMem[k] = Math.max(reglageMem[k] || 0, v); } catch {}
+  return reglageMem[k] || 0;
+}
+function reglageUse(L) {
+  const k = reglageKey(L), n = reglageUsed(L) + 1;
+  reglageMem[k] = n;
+  try { localStorage.setItem(k, String(n)); } catch {}
+  return n;
+}
+export const reglageLeft = L => Math.max(0, REGLAGE_MAX - reglageUsed(L));
+export function reglageSheetHtml(L) {
+  const left = reglageLeft(L);
+  return `<h2>Réglage du tir</h2><div class="card tir-card practice"><div class="row between"><b class="pk-title">${picto('tir', { size: 22 })} Entraînement</b><span class="badge">0 pt</span></div>
+    <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(L.minigame.day).text)}</b></p>
+    <p class="muted small keep">${REGLAGE_MAX} essais par jour pour régler votre visée, avec le vent du jour. Ils ne rapportent aucun point et ne comptent pas pour le tir du jour.</p>
+    ${reglageBtn(left)}</div>`;
+}
+const reglageBtn = (left, again = false) => left
+  ? `<button class="btn primary block mt" data-action="tir-reglage-go">${again ? 'Nouvel essai' : 'Prendre le pas de tir'} · ${left} restant${left > 1 ? 's' : ''}</button>`
+  : `<p class="muted small keep mt">Plus d'essai de réglage aujourd'hui. Prochains essais demain à partir de 5 h.</p>`;
+
 export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.pendingPred || !!L.stageWinner?.pending || !L.minigame.mine); }
 
 // Fin du tir : photo + message (québécois si 5/5), choisis par Benjamin
@@ -181,7 +211,20 @@ export function dailyHandlers(c) {
   let stop = null;
   return {
     actions: {
-      'tir-practice': () => { stop?.(); c.closeModal(); c.openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
+      'tir-reglage': () => { stop?.(); c.closeModal(); c.openModal(reglageSheetHtml(c.L), dailyHandlers(c), { full: true }); },
+      'tir-reglage-go': el => {
+        const L = c.L;
+        if (!L.me || !reglageLeft(L)) return;
+        reglageUse(L);
+        const card = el.closest('.tir-card') || el.parentElement;
+        const w = windOfDay(L.minigame.day);
+        card.innerHTML = gameHtml(w, false);                 // réglage : pas de chrono, le temps ne compte pas
+        stop = runGame(card, (hits, shots) => {
+          const win = hits === 5;
+          card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Réglage sans points ni chrono · vent ${esc(w.text)}.`,
+            reglageBtn(reglageLeft(L), true));
+        }, w);
+      },
       'tir-practice-go': el => {
         if (!c.state.isAdmin) return;
         const card = el.closest('.tir-card') || el.parentElement;
