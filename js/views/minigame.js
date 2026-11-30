@@ -158,10 +158,10 @@ export function practiceSheetHtml() {
     <button class="btn primary block" data-action="tir-practice-go">Prendre le pas de tir</button></div>`;
 }
 
-// Réglage du tir : entraînement ouvert à tous, 5 essais par jour (même journée que le tir du jour, dès 5 h).
+// Réglage du tir : entraînement ouvert à tous, 3 essais par jour (même journée que le tir du jour, dès 5 h).
 // Même vent que le tir du jour pour régler sa visée. Rien n'est enregistré en ligne, aucun point.
 // Le compteur est gardé sur l'appareil (aucun enjeu : ces essais ne comptent pas).
-export const REGLAGE_MAX = 5;
+export const REGLAGE_MAX = 3;
 const reglageMem = {};
 const reglageKey = L => `mpb-reglage-${L.me?.uid || 'x'}-${L.minigame.day}`;
 function reglageUsed(L) {
