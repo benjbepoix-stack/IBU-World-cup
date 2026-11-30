@@ -3,7 +3,7 @@
 // Retenir trop longtemps fait trembler. La fatigue augmente à chaque tir.
 import { esc, fmtPts } from '../core/utils.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
-import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge } from '../ui.js';
+import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar } from '../ui.js';
 
 const W = 320, H = 150, R = 18, HIT = 17.5;          // cible noire de 18 px : la croix dedans = touché
 const CX = i => 40 + i * 60, CY = 75;
@@ -123,7 +123,7 @@ export function dailySheetHtml(L, isAdmin = false) {
   const ls = L.lastStage;
   const medal = i => rankBadge(i + 1);
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
-      <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span><span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
+      <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span>${userAvatar(r, 28)}<span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
       ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
   return `${dailyHero(L)}${recap}${pred}${swHtml}${game}${test}`;
 }

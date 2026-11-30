@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate, fmtHour, clamp } from '../core/utils.js';
-import { icon, raceTitle, raceWhere, formatTag, genderTag, countdownEl, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto } from '../ui.js';
+import { icon, raceTitle, raceWhere, formatTag, genderTag, countdownEl, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
 const dateRange = (a, b) => {
@@ -99,7 +99,7 @@ export default {
       </div>
       <div class="card">
         <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
-        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
+        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
       </div>
       <div class="section-title-row"><h2 class="display">${icon('ski', 26)} Compétitions à venir</h2><a class="link" href="#/calendrier">Calendrier</a></div>
       ${list}

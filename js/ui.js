@@ -87,6 +87,12 @@ export function avatar(a, size = 40) {
   return `<span class="${cls}" style="--s:${size}px"><b>${esc(initials(a.name))}</b></span>`;
 }
 
+// Avatar d'un joueur de la ligue : sa photo de profil, sinon ses initiales
+export function userAvatar(p, size = 32) {
+  const ini = `<b>${esc(initials(p?.name || '?'))}</b>`;
+  return `<span class="avatar u" style="--s:${size}px">${ini}${p?.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+}
+
 export const genderTag = g => `<span class="tag g-${esc(g)}">${esc(g === 'M' ? 'H' : g === 'F' ? 'F' : 'Mixte')}</span>`;
 export const formatTag = r => `<span class="tag fmt">${formatIcon(r.format, 14)}${esc(FORMATS[r.format]?.label || r.format || '—')}</span>${r.championship ? ' <span class="badge champ">Mondiaux</span>' : ''}`;
 export const raceTitle = r => `${FORMATS[r.format]?.label || r.format || 'Course'} ${GENDERS[r.gender] ? (r.gender === 'X' ? '' : (r.gender === 'M' ? 'hommes' : 'femmes')) : ''}`.trim();

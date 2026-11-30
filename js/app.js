@@ -2,10 +2,10 @@
 
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
-import { icon, demoBadge, gageFields, gageFromForm } from './ui.js';
+import { icon, demoBadge, gageFields, gageFromForm, userAvatar } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml } from './views/minigame.js';
-import { photoFrame, layerStyles } from './core/photo-frame.js';
+import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -360,6 +360,39 @@ function pendingScreen() {
   </div></div>`;
 }
 
+// Mon profil : pseudo et photo, visibles par tous les joueurs (classements, équipes)
+function openProfile() {
+  const me = store.state.member || {};
+  let photo; // undefined : inchangée, null : retirée, sinon nouvelle image
+  const cur = () => (photo === undefined ? me.photo : photo) || null;
+  const paint = wrap => {
+    const name = wrap.querySelector('[name=name]').value.trim() || me.name;
+    wrap.querySelector('.pf-av').innerHTML = userAvatar({ name, photo: cur() }, 112);
+    wrap.querySelector('[data-action="pf-remove"]').hidden = !cur();
+    wrap.querySelector('.pf-pick span').textContent = cur() ? 'Changer la photo' : 'Ajouter une photo';
+  };
+  openModal(`<h2>Mon profil</h2>
+    <form data-submit="profile" class="stack">
+      <div class="profile-edit"><div class="pf-av"></div>
+        <div class="row gap-s"><label class="btn ghost pf-pick">${icon('upload', 16)} <span>Ajouter une photo</span><input type="file" accept="image/*" id="pf-file" hidden></label>
+        <button type="button" class="btn ghost" data-action="pf-remove" hidden>Retirer la photo</button></div></div>
+      <label>Pseudo<input name="name" maxlength="40" required autocomplete="nickname" value="${esc(me.name || '')}"></label>
+      <p class="keep muted small">Votre pseudo et votre photo sont visibles par les joueurs de la ligue.</p>
+      <button class="btn primary block">Enregistrer</button>
+    </form>`, {
+    mount: wrap => {
+      paint(wrap);
+      wrap.querySelector('[name=name]').addEventListener('input', () => paint(wrap));
+      wrap.querySelector('#pf-file').addEventListener('change', async e => {
+        const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+        try { photo = await squareThumb(file); paint(wrap); } catch (err) { toast(err.message, 'error'); }
+      });
+    },
+    actions: { 'pf-remove': el => { photo = null; paint(el.closest('.modal-wrap')); } },
+    submits: { profile: (f, fd, btn) => run(async () => { await store.saveProfile({ name: fd.get('name'), photo }); closeModal(); }, 'Profil enregistré.', btn) },
+  }, { sheet: true });
+}
+
 const globalActions = {
   'open-daily': (el, c) => openModal(dailySheetHtml(c.L, c.state.isAdmin), dailyHandlers(c), { sheet: true }),
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
@@ -369,7 +402,9 @@ const globalActions = {
   more: () => {
     const s = store.state;
     const item = (href, ic, label, sub) => `<a class="more-item" href="${href}" data-action="more-go">${icon(ic, 22)}<span><b>${label}</b><small>${sub}</small></span>${icon('chevron', 18)}</a>`;
+    const me = s.member || {};
     openModal(`<h2>Plus</h2><div class="more-list">
+      <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Modifier mon pseudo et ma photo</small></span>${icon('chevron', 18)}</button>
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
       ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
       <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>
@@ -377,6 +412,7 @@ const globalActions = {
       <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>
     </div>`, {}, { sheet: true });
   },
+  'profile-open': () => { closeModal(); openProfile(); },
   'tuto-next': el => { const root = el.closest('.tuto'); if (!tutoGo(root, Number(root.dataset.i) + 1)) tutoFinish(); },
   'tuto-done': () => tutoFinish(),
   'tuto-replay': () => { closeModal(); tutoReplay = true; render(); },

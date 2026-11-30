@@ -332,6 +332,13 @@ details summary { cursor: pointer; font-weight: 600; }
 .avatar.m { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(34, 137, 209, .55); }
 .avatar.f { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(215, 38, 61, .5); }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar.u { box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(11, 29, 46, .14); }
+.who-av { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.podium-step .avatar { margin-bottom: 2px; }
+.profile-edit { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 6px 0 14px; }
+.profile-edit .row { flex-wrap: wrap; justify-content: center; }
+.profile-edit .pf-pick { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+.more-item .avatar.u { flex: none; margin: -4px 0; }
 .avatar.dashed { background: transparent; border: 1.5px dashed #b9c7d3; color: var(--muted); box-shadow: none; }
 .cell-ath { display: inline-flex; align-items: center; gap: 10px; }
 

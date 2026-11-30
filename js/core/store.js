@@ -344,7 +344,7 @@ export function league() {
   const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, standingsMid, preds: state.predictions[GLOBES_ID] || {} } : null;
 
   const participants = [];
-  entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });
+  entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', photo: m.photo || null, isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });
   entries(d.bots).forEach(([uid, b]) => participants.push({ uid, name: b.name, isBot: true }));
 
   // Record de la saison au tir du jour (meilleur chrono sur un 5/5) : bonus attribué en fin de saison
@@ -456,7 +456,7 @@ export function league() {
       if (ids.size) {
         const ranking = participants.map(p => {
           let pts = 0, pred = 0; for (const x of p.raceScores) if (ids.has(x.raceId)) { pts += x.fantasy; pred += x.predMoney; }
-          return { uid: p.uid, name: p.name, pts: Math.round(pts * 10) / 10, pred: Math.round(pred * 10) / 10 };
+          return { uid: p.uid, name: p.name, photo: p.photo || null, pts: Math.round(pts * 10) / 10, pred: Math.round(pred * 10) / 10 };
         }).sort((a, b) => b.pts - a.pts);
         lastStage = { stage: done, races: ids.size, ranking };
       }
@@ -533,6 +533,16 @@ export async function joinLeague(name, code, gage) {
 export async function markTutoSeen() {
   if (!state.user || state.member?.tutoSeen) return;
   await db().set(`members/${state.user.uid}/tutoSeen`, now());
+}
+
+// Profil du joueur : pseudo et photo (photo = undefined : inchangée, null : retirée)
+export async function saveProfile({ name, photo }) {
+  const n = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!n) throw new Error('Choisissez un pseudo.');
+  if (n.length > 40) throw new Error('Pseudo trop long (40 caractères maximum).');
+  const uid = state.user.uid, u = { [`members/${uid}/name`]: n };
+  if (photo !== undefined) u[`members/${uid}/photo`] = photo || null;
+  await db().update(u);
 }
 
 export async function saveGage(gage) {
