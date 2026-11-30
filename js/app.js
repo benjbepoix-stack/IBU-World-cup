@@ -14,7 +14,7 @@ import predictions from './views/predictions.js';
 import calendar from './views/calendar.js';
 import results from './views/results.js';
 import standings from './views/standings.js';
-import adminView from './views/admin.js';
+import adminView, { openPhotoEditor } from './views/admin.js';
 
 const ROUTES = [
   { id: 'accueil', label: 'Accueil', icon: 'home', view: home },
@@ -395,6 +395,15 @@ function openProfile() {
 
 const globalActions = {
   'open-daily': (el, c) => openModal(dailySheetHtml(c.L, c.state.isAdmin), dailyHandlers(c), { sheet: true }),
+  // Photo de la fenêtre « Aujourd'hui » réglable depuis la fenêtre elle-même ; l'en-tête est rafraîchi après l'enregistrement
+  'daily-photo-edit': (el, c) => {
+    if (!c.state.isAdmin) return;
+    const refresh = () => { const h = document.querySelector('.daily-hero'); if (!h) return; const t = document.createElement('div'); t.innerHTML = dailySheetHtml(store.league(), true); const n = t.querySelector('.daily-hero'); if (n) h.replaceWith(n); };
+    const depth = modalStack.length;
+    openPhotoEditor('aujourdhui', c);
+    const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); setTimeout(refresh, 100); } });
+    mo.observe(document.body, { childList: true });
+  },
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),

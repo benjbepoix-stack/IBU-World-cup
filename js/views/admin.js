@@ -28,6 +28,7 @@ let pe = null;
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function bandRatio(k) {
   const w = window.innerWidth || 390, h = window.innerHeight || 844;
+  if (k === 'aujourdhui') { const r = document.querySelector('.daily-hero')?.getBoundingClientRect(); return r?.width ? `${Math.round(r.width)} / ${Math.round(r.height)}` : `${Math.round(Math.min(w, 560) - 32)} / 210`; }
   const bandH = k === 'accueil' || k === 'connexion' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
   return `${Math.round(w)} / ${Math.round(bandH)}`;
 }
@@ -98,7 +99,7 @@ function editorMount(wrap, L) {
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
   stage.addEventListener('wheel', e => { e.preventDefault(); pe.z = clampN(pe.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.5, 3); paint(); }, { passive: false });
 }
-function openPhotoEditor(k, c) {
+export function openPhotoEditor(k, c) {
   const L = c.store.league();
   const f = photoFrame(L.settings, k);
   pe = { k, x: f.x, y: f.y, z: f.z, src: L.settings.photoCustom?.[k] || null };
