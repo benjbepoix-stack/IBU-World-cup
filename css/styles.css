@@ -1076,3 +1076,29 @@ html { background: #f3f8fb; }
 /* Bouton de fermeture au-dessus de la photo de la fenêtre « Aujourd'hui » */
 .modal:has(.daily-hero) .modal-close { z-index: 5; background: rgba(12, 22, 32, .38); color: #fff; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .modal.sheet:has(.daily-hero) .modal-close { top: 30px; right: 22px; }
+
+/* Démo d'inscription (administration) : plein écran, barre de démo en haut, rien n'est enregistré */
+.sd { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #f3f8fb; color: var(--text); }
+.sd-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-t, 0px)) 12px 8px; background: #0c1620; color: #fff; }
+.sd-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.sd-title b { font-size: 15px; }
+.sd-title small { flex-basis: 100%; font-size: 12px; color: rgba(255, 255, 255, .7); }
+.sd-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 10px; border-radius: 18px; border: 0; background: rgba(255, 255, 255, .12); color: #fff; font: 600 14px var(--font); cursor: pointer; }
+.sd-btn:disabled { opacity: .35; cursor: default; }
+.sd-btn[data-sd="prev"] .ico { transform: rotate(180deg); }
+.sd-skip { background: var(--accent); }
+.sd-dots { display: flex; gap: 6px; justify-content: center; padding: 8px 0; background: #0c1620; }
+.sd-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(255, 255, 255, .25); cursor: pointer; transition: width .3s; }
+.sd-dots button.past { background: rgba(255, 255, 255, .6); }
+.sd-dots button.on { width: 22px; background: #fff; }
+.sd-body { position: relative; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.sd[data-step="tuto"] .sd-body { overflow: hidden; padding: 0; }
+.sd .tuto { position: absolute; z-index: auto; }
+.sd .sd-auth { min-height: 100%; }
+.sd .onboard { padding-top: 16px; }
+.sd .onboard .seg.sm { margin: 16px 0 8px; }
+.sd-end .card { text-align: center; align-items: center; margin-top: 8vh; }
+.sd-end .logo-mark { margin: 0 auto; background: var(--accent); color: #fff; }
+.sd .onboard .page-head, .sd .onboard .page-head h1, .sd .onboard .page-head .eyebrow { color: var(--text); text-shadow: none; }
+.sd .onboard .page-head .eyebrow { color: #4a6074; }
+.sd-end .row { justify-content: center; }
