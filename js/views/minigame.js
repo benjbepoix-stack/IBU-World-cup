@@ -125,13 +125,13 @@ export function dailySheetHtml(L, isAdmin = false) {
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
       <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span>${userAvatar(r, 28)}<span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
       ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
-  return `${dailyHero(L)}${recap}${pred}${swHtml}${game}${test}`;
+  return `${dailyHero(L, isAdmin)}${recap}${pred}${swHtml}${game}${test}`;
 }
 
-// En-tête photo de la fenêtre « Aujourd'hui » : date, salutation et situation du joueur
-function dailyHero(L) {
+// En-tête photo de la fenêtre « Aujourd'hui » : prochaine étape et compte à rebours jusqu'à sa première course,
+// puis la situation du joueur. L'administrateur peut changer la photo directement depuis la fenêtre.
+function dailyHero(L, isAdmin = false) {
   const me = L.me, ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
-  const date = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(L.now));
   const n = (L.participants || []).length;
   const rank = me?.rank_general;
   const stats = me ? `<div class="dh-stats">
@@ -139,10 +139,14 @@ function dailyHero(L) {
       <span><b>${fmtPts(me.general)}</b><small>points</small></span>
       <span><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></span>
     </div>` : '';
-  const nr = !L.pendingPred && L.nextRace ? `<p class="dh-next">${icon('clock', 14)} ${esc(raceTitle(L.nextRace))} · dans ${countdownEl(L.nextRace.start, L.now)}</p>` : '';
+  const st = L.nextStage;
+  const text = st
+    ? `<p class="dh-date">Prochaine étape</p><h2>${esc(stageTitle(st))}</h2><p class="dh-next">${icon('clock', 14)} Départ dans ${countdownEl(st.first, L.now)}</p>`
+    : `<p class="dh-date">${esc(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(L.now)))}</p><h2>Aujourd'hui</h2>`;
+  const edit = isAdmin ? `<button type="button" class="dh-edit" data-action="daily-photo-edit" aria-label="Changer la photo">${icon('edit', 16)}<span>Photo</span></button>` : '';
   return `<div class="daily-hero">
     <div class="dh-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>
-    <div class="dh-text"><p class="dh-date">${esc(date)}</p><h2>Aujourd\'hui</h2>${nr}</div>
+    ${edit}<div class="dh-text">${text}</div>
   </div>${stats}`;
 }
 
