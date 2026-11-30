@@ -45,25 +45,10 @@ function listHtml(L) {
   }).join('')}</div>`;
 }
 
-// Sélection préparée pendant la fermeture du mercato
+// Mercato fermé : on ne prépare plus de sélection, on attend la réouverture.
 function selectionCard(L) {
-  const me = L.me, d = L.draft;
-  if (!me || (!d.buy.length && !d.sell.length)) return L.mercato.open || !me ? '' : `<p class="hint">${icon('info', 15)} Mercato fermé : sélectionnez dès maintenant les biathlètes à recruter ou à vendre. Vous validerez votre sélection à l'ouverture du mercato.</p>`;
-  const A = id => L.athletes[id] ? { id, ...L.athletes[id] } : null;
-  const buys = d.buy.map(A).filter(Boolean), sells = d.sell.map(A).filter(Boolean);
-  const budget = me.budget + sells.reduce((s, a) => s + Number(a.price), 0) - buys.reduce((s, a) => s + Number(a.price), 0);
-  const count = g => me.roster.filter(x => x.athlete?.gender === g && !d.sell.includes(x.id)).length + buys.filter(a => a.gender === g).length;
-  const men = count('M'), women = count('F');
-  const problems = [budget < -1e-9 && 'budget dépassé', men > L.settings.maxMen && `${men} hommes`, women > L.settings.maxWomen && `${women} femmes`].filter(Boolean);
-  const line = (a, kind) => `<li><span class="grow">${kind === 'buy' ? '<span class="pos">+</span>' : '<span class="neg">−</span>'} ${esc(a.name)} <span class="muted small">${flag(a.nation)}</span></span><b>${fmtM(a.price)}</b><button class="icon-btn sm" data-action="${kind === 'buy' ? 'draft-buy' : 'draft-sell'}" data-id="${esc(a.id)}" aria-label="Retirer">${icon('close', 16)}</button></li>`;
-  return `<div class="card selection-card">
-    <div class="card-head"><h2>Ma sélection</h2><button class="link" data-action="draft-clear">Tout effacer</button></div>
-    <ul class="sel-list">${sells.map(a => line(a, 'sell')).join('')}${buys.map(a => line(a, 'buy')).join('')}</ul>
-    <div class="mini-stats"><span>Budget après <b class="${budget < 0 ? 'neg' : ''}">${fmtM(budget)}</b></span><span>Hommes <b>${men}/${L.settings.maxMen}</b></span><span>Femmes <b>${women}/${L.settings.maxWomen}</b></span></div>
-    ${problems.length ? `<p class="hint warn">${icon('info', 15)} À ajuster : ${problems.join(', ')}.</p>` : ''}
-    <button class="btn primary block" data-action="draft-commit" ${L.mercato.open ? '' : 'disabled'}>${L.mercato.open ? 'Valider ma sélection' : `Validation à l'ouverture du mercato${L.mercato.nextOpen ? ` · ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}`}</button>
-    <p class="muted small">Prix indicatifs : la validation se fait aux prix du moment.</p>
-  </div>`;
+  if (L.mercato.open || !L.me) return '';
+  return `<p class="hint">${icon('info', 15)} Mercato fermé : les achats et les ventes reprendront à l'ouverture${L.mercato.nextOpen ? ` (dans ${countdownEl(L.mercato.nextOpen, L.now)})` : ''}.</p>`;
 }
 
 export default {
@@ -107,12 +92,5 @@ export default {
   actions: {
     ...tradeActions(),
     'm-gender': (el, c) => { F.gender = el.dataset.v; c.rerender(); },
-    'draft-clear': (el, c) => c.store.clearDraft(),
-    'draft-commit': async (el, c) => {
-      el.disabled = true;
-      const { done, failed } = await c.store.commitDraft();
-      if (failed.length) c.toast(`${done.length} opération(s) validée(s). Refusé : ${failed.map(f => `${c.L.athletes[f.id]?.name || f.id} (${f.msg})`).join(', ')}`, 'error');
-      else c.toast(`Sélection validée : ${done.length} opération(s).`);
-    },
   },
 };
