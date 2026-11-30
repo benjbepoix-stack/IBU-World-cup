@@ -54,3 +54,20 @@ export async function shrinkImage(file, { max = 1600, budget = 520e3 } = {}) {
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
+
+// Photo de profil : carré recadré au centre, petit (≈ 10 Ko) car lu par tous les joueurs de la ligue
+export async function squareThumb(file, size = 192) {
+  if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('Choisissez une image (JPEG, PNG, WebP ou HEIC).');
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Image illisible sur cet appareil.')); i.src = url; });
+    const side = Math.min(im.naturalWidth, im.naturalHeight);
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    let out = '';
+    for (const q of [0.82, 0.7, 0.55]) { out = c.toDataURL('image/jpeg', q); if (out.length < 45000) break; }
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}

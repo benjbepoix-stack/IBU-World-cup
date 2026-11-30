@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, flag } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, userAvatar, flag } from '../ui.js';
 
 let tab = 'general';
 
@@ -23,7 +23,7 @@ function worlds(L) {
 const list3 = (L, t) => t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' ? fmtM(p[KEY[t]], true) : fmtPts(p[KEY[t]]) + ' pts' }));
 function podium(top, medals = false) {
   if (top.length < 2) return '';
-  const step = (x, n) => x ? `<div class="podium-step p${n}"><span class="who">${picto((medals ? 'medal' : 'bib') + n, { size: 22 })} ${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
+  const step = (x, n) => x ? `<div class="podium-step p${n}">${userAvatar(x.p, n === 1 ? 52 : 44)}<span class="who">${picto((medals ? 'medal' : 'bib') + n, { size: 22 })} ${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
   return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
 }
 
@@ -46,7 +46,7 @@ export default {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
     const table = (list, cols) => list.length ? `<div class="table-wrap"><table class="table standings"><thead><tr><th>#</th><th>Participant</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>
-      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><b>${esc(p.name)}</b>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}<span class="muted small see-team">Voir l'équipe ›</span></button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
+      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><span class="who-av">${userAvatar(p, 28)}<b>${esc(p.name)}</b></span>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}<span class="muted small see-team">Voir l'équipe ›</span></button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>` : empty('Aucun participant');
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
@@ -84,7 +84,7 @@ export default {
     <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
     <div class="grid-2">
       <div class="card"><div class="card-head"><h2>Meilleures équipes</h2><span class="muted small">par valeur marchande</span></div>
-        ${bestTeams.length ? `<ol class="leader">${bestTeams.map((p, i) => `<li>${rankBadge(i + 1)}<span class="grow">${esc(p.name)}</span><b>${fmtM(p.teamValue)}</b></li>`).join('')}</ol>` : empty('Aucune équipe')}</div>
+        ${bestTeams.length ? `<ol class="leader">${bestTeams.map((p, i) => `<li>${rankBadge(i + 1)}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtM(p.teamValue)}</b></li>`).join('')}</ol>` : empty('Aucune équipe')}</div>
       <div class="card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
         ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
     </div>
@@ -92,7 +92,7 @@ export default {
       <div class="card"><div class="card-head"><h2>Meilleures performances individuelles</h2></div>
         ${perfs.length ? `<ol class="leader">${perfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}<span class="grow">${athleteName(L, x.id)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
       <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">participants</span></div>
-        ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
+        ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
     </div>`;
   },
   actions: {
@@ -103,7 +103,7 @@ export default {
       const row = x => { const a = L.athletes[x.id] ? { id: x.id, ...L.athletes[x.id] } : null; return `<li class="tm-row">${avatar(a, 34)}<span class="grow"><b>${esc(a?.name || x.id)}</b>${swBadge(L, p.uid, x.id)}<br><span class="muted small">${flag(a?.nation)} ${esc(a?.nation || '')} · ${fmtPts(p.athletePts[x.id] || 0)} pts pour ${esc(p.name)}</span></span><b>${fmtM(a?.price)}</b></li>`; };
       const by = g => p.roster.filter(x => L.athletes[x.id]?.gender === g);
       const sec = (g, l) => `<h3>${l} <span class="muted small">${by(g).length}/${g === 'M' ? L.settings.maxMen : L.settings.maxWomen}</span></h3>${by(g).length ? `<ol class="leader">${by(g).map(row).join('')}</ol>` : '<p class="muted">Aucun biathlète.</p>'}`;
-      c.openModal(`<h2>Équipe de ${esc(p.name)}</h2>
+      c.openModal(`<h2 class="who-av">${userAvatar(p, 40)}<span>Équipe de ${esc(p.name)}</span></h2>
         <div class="pred-summary"><div><span class="muted small">Classement</span><b>${p.rank_general}e · ${fmtPts(p.general)} pts</b></div><div><span class="muted small">Valeur de l'équipe</span><b>${fmtM(p.teamValue)}</b></div></div>
         ${sec('M', 'Hommes')}${sec('F', 'Femmes')}`);
     },
