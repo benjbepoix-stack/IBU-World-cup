@@ -462,9 +462,9 @@ export function league() {
       }
     }
   }
-  // Rappel : entre deux étapes (ou à moins de 5 jours de la suivante), stage winners pas encore choisis
+  // Rappel : entre deux étapes (ou à moins de 5 jours de la suivante), tant que l'homme ET la femme ne sont pas choisis
   const nx = stageWinner.next;
-  stageWinner.pending = !!(me && nx && !nx.pick && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
+  stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0, record: tirRecord, recordPts: tirRecordPts, seasonOver };
