@@ -108,3 +108,41 @@ export function weeklySummary({ t, participants, validatedRaces, scores, minigam
   if (!player && !pred && !transfer && !tir) return null;
   return { from, to, races: races.length, player, podium: totals.filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 3), pred, transfer, tir };
 }
+
+// Tableau des médailles d'une étape (Championnats du monde) : nations classées au total, puis à l'or, puis à l'argent.
+export function medalTable(races, results, athletes) {
+  const t = {};
+  for (const r of races) for (const row of values(results[r.id]?.rows)) {
+    const rk = Number(row.rank);
+    if (!(rk >= 1 && rk <= 3)) continue;
+    const n = row.nation || athletes[row.athleteId]?.nation;
+    if (!n) continue;
+    const x = (t[n] ||= { nation: n, g: 0, s: 0, b: 0, total: 0 });
+    x[['g', 's', 'b'][rk - 1]]++; x.total++;
+  }
+  return Object.values(t).sort((a, b) => b.total - a.total || b.g - a.g || b.s - a.s);
+}
+
+// Pronostic du tableau des médailles : 3 nations dans l'ordre
+export function evaluateWorlds(pred, table, scoring) {
+  const lines = [];
+  const top = table.slice(0, 3).map(x => x.nation);
+  (pred?.N || []).slice(0, 3).forEach((n, i) => {
+    if (!n) return;
+    const exact = top[i] === n, inTop = top.includes(n);
+    lines.push({ l: `${i + 1}${i ? 'e' : 're'} nation : ${n}`, ok: inTop, v: exact ? Number(scoring.worldsMedalExact) || 0 : inTop ? Number(scoring.worldsMedalPresence) || 0 : 0 });
+  });
+  return { pts: round1(lines.reduce((s, x) => s + x.v, 0)), lines };
+}
+
+// Gain réalisé au mercato : plus-values sur les ventes + plus-values latentes de l'effectif actuel
+export function marketGain(txs, athletes) {
+  const bought = {};
+  let gain = 0;
+  for (const x of txs) {
+    if (x.type === 'buy') bought[x.athleteId] = Number(x.price) || 0;
+    else if (x.type === 'sell' && x.athleteId in bought) { gain += (Number(x.price) || 0) - bought[x.athleteId]; delete bought[x.athleteId]; }
+  }
+  for (const [id, pr] of Object.entries(bought)) gain += (Number(athletes[id]?.price) || pr) - pr;
+  return round1(gain);
+}

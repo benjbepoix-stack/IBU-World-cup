@@ -1154,3 +1154,29 @@ html { background: #f3f8fb; }
 .count-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 2px; }
 .tabbar [data-nav="plus"] { position: relative; }
 .tabbar [data-nav="plus"].has-dot::after { content: ''; position: absolute; top: 6px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--surface); }
+
+/* ---------- Dernière minute : pronostic manquant à moins d'une heure du départ ---------- */
+.urgent-strip { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 30; display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; padding: 11px 14px; border-radius: 14px; background: var(--red); color: #fff; font-size: 14px; box-shadow: 0 8px 22px rgba(215, 38, 61, .35); animation: urgent-pulse 1.6s ease-in-out infinite; }
+.urgent-strip[hidden] { display: none; }
+.urgent-strip .grow { min-width: 0; }
+.urgent-strip .countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
+@keyframes urgent-pulse { 50% { box-shadow: 0 8px 30px rgba(215, 38, 61, .6); } }
+@media (prefers-reduced-motion: reduce) { .urgent-strip { animation: none; } }
+.feature-banner.warn.urgent { background: linear-gradient(135deg, #ffe8eb, #ffd3d9); }
+.feature-banner.warn.urgent .fb-ico { color: var(--red); background: var(--red-soft); }
+.feature-banner.warn.urgent small .countdown { color: var(--red); font-weight: 700; }
+
+/* ---------- Trophées ---------- */
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.trophy { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 12px; min-width: 0; }
+.trophy.me { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.trophy.last { background: linear-gradient(160deg, #fff, #fdeff1); }
+.trophy-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.trophy-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trophy small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+
+/* ---------- Médailles des Mondiaux ---------- */
+.form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 480px) { .form-grid.three { grid-template-columns: 1fr; } }
+.medal-table tr.exact td { background: var(--green-soft); }
+.medal-table tr.near td { background: var(--amber-soft); }

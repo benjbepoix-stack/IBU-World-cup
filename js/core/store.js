@@ -11,7 +11,7 @@ import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
-import { stageHistory, computeBadges, weeklySummary } from './league-extras.js';
+import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
 import { values, entries, round1 } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
@@ -251,6 +251,10 @@ async function mirrorRaces() {
   const firstByStage = {};
   for (const [id, r] of Object.entries({ ...(state.ibu.races || {}), ...db })) if (isRealRace(id, r) && r.stageId && r.start && r.status !== 'cancelled') firstByStage[r.stageId] = Math.min(firstByStage[r.stageId] || Infinity, r.start);
   for (const [sid, start] of Object.entries(firstByStage)) { const k = SW_PREFIX + sid; if (db[k]?.start !== start) updates[`datasets/official/races/${k}`] = { kind: 'stageWinner', stageId: sid, start, status: 'scheduled', source: 'ibu' }; }
+  // Pseudo-course du tableau des médailles : verrouillée au premier départ des Championnats du monde
+  const allStages = { ...(state.ibu.stages || {}), ...(state.data.stages || {}) };
+  const champ = Object.entries(allStages).find(([, st]) => isChampionship(st));
+  if (champ && firstByStage[champ[0]] && db[WORLDS_ID]?.start !== firstByStage[champ[0]]) updates[`datasets/official/races/${WORLDS_ID}`] = { kind: 'worldsMedals', stageId: champ[0], start: firstByStage[champ[0]], status: 'scheduled', source: 'ibu' };
   if (!Object.keys(updates).length) return;
   mirroring = true;
   try { await backend.db.update(updates); } catch (e) { reportError('mirror', e); } finally { mirroring = false; }
@@ -260,8 +264,9 @@ async function mirrorRaces() {
 // Fait en rejoignant la ligue, définitif pour la saison. Possible jusqu'au départ de la dernière course.
 
 export const GLOBES_ID = 'globes';
+export const WORLDS_ID = 'worlds-medals';   // pseudo-course : pronostic du tableau des médailles des Mondiaux
 export const SW_PREFIX = 'sw-';
-const isRealRace = (id, r) => id !== GLOBES_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
+const isRealRace = (id, r) => id !== GLOBES_ID && id !== WORLDS_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
 const raceBoost = (stage, settings) => isChampionship(stage) ? { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 } : null;
 export function globesWindow(raceArr) {
   const starts = raceArr.map(r => r?.start).filter(Boolean).sort((a, b) => a - b);
@@ -365,6 +370,17 @@ export function league() {
   }
   const tirRecordPts = Number(scoringIn.minigameRecord) || 0;
 
+  // Mondiaux : pronostic du tableau des médailles (3 nations), points attribués à la fin des Championnats
+  let worlds = null;
+  { const champ = stageList.find(st => isChampionship(st));
+    const champRaces = champ ? raceList.filter(r => isRealRace(r.id, r) && r.stageId === champ.id && r.status !== 'cancelled') : [];
+    if (champRaces.length) {
+      const first = Math.min(...champRaces.map(r => r.start)), last = Math.max(...champRaces.map(r => r.start));
+      const start = races[WORLDS_ID]?.start || first;
+      worlds = { id: WORLDS_ID, stage: champ, start, locked: t >= start, open: !!races[WORLDS_ID] && t < start, preds: state.predictions[WORLDS_ID] || {},
+        table: medalTable(champRaces.filter(r => r.validated), results, athletes), done: champRaces.every(r => r.validated) && t > last + 6 * 3600e3, races: champRaces.length };
+    } }
+
   for (const p of participants) {
     const team = teams[p.uid];
     const txs = sortedTransactions(team);
@@ -393,6 +409,9 @@ export function league() {
     p.globes = { pts: 0, lines: [] };
     if (globes?.standings?.final) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standings, scoringIn, 'Fin de saison · '); p.globes.final = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
     fantasy += p.globes.pts;
+    p.worlds = worlds?.done ? evaluateWorlds(worlds.preds[p.uid], worlds.table, scoringIn) : null;
+    if (p.worlds) fantasy += p.worlds.pts;
+    p.marketGain = marketGain(txs, athletes);
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
     p.minigamePts = p.minigameWins * (Number(scoringIn.minigameWin) || 0);
     p.minigameBest = Math.min(...values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5 && Number(x.ms) >= 1000).map(x => Number(x.ms)), Infinity);
@@ -486,12 +505,14 @@ export function league() {
     : null;
   // Rappel : prochaine course à venir sans pronostic, sans délai (dès que la précédente est partie)
   const pendingPred = me ? upcoming.find(r => !state.predictions[r.id]?.[me.uid]) || null : null;
+  // Dernière minute : la prochaine course part dans moins d'une heure et son pronostic manque
+  const urgentPred = pendingPred && pendingPred.id === upcoming[0]?.id && pendingPred.start - t <= 3600e3 ? pendingPred : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
 
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -670,6 +691,14 @@ export async function saveStageWinner(stageId, pick) {
   for (const g of ['M', 'F']) if (pick[g] && (!mine.has(pick[g]) || L.athletes[pick[g]]?.gender !== g)) throw new Error('Choisissez un biathlète de votre équipe.');
   if (!pick.M && !pick.F) throw new Error('Choisissez au moins un biathlète.');
   await db().set(dsPath(`predictions/${SW_PREFIX + stageId}/${state.user.uid}`), { M: pick.M || '', F: pick.F || '', updatedAt: now() });
+}
+
+export async function saveWorldsMedals(list) {
+  const w = league().worlds;
+  if (!w || !w.open) throw new Error(w?.locked ? 'Le pronostic des médailles est verrouillé.' : 'Le pronostic des médailles n\'est pas encore ouvert.');
+  const N = (list || []).map(x => String(x || '').trim()).filter(Boolean);
+  if (N.length !== 3 || new Set(N).size !== 3) throw new Error('Choisissez 3 nations différentes.');
+  await db().set(dsPath(`predictions/${WORLDS_ID}/${state.user.uid}`), { N, updatedAt: now() });
 }
 
 export async function savePrediction(raceId, pred) {

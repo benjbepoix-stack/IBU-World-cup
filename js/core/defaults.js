@@ -90,6 +90,8 @@ export const DEFAULT_SCORING = {
   globeExact: 150,       // Gros globe (top 10, fin de saison) : place exacte au général (50 → 150)
   globePresence: 40,     // dans le top 10 mais mal placé (20 → 40)
   globePerfect: 300,     // top 3 exact (par classement) (100 → 300)
+  worldsMedalExact: 30,  // Mondiaux : nation à la bonne place du tableau des médailles (top 3)
+  worldsMedalPresence: 10, // Mondiaux : nation dans le top 3 du tableau mais mal placée
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   minigameRecord: 200,  // Tir du jour : meilleur chrono de la saison sur un 5/5, attribué en fin de saison
@@ -122,6 +124,7 @@ export const SCORING_LABELS = {
   pursuitGainThreshold: 'Places gagnées requises (poursuite)', penaltyDNF: 'Abandon / disqualification', penaltyDNS: 'Non partant',
   relayBonusClean: 'Relais : 0 tour de pénalité', relayPenaltyLoop: 'Relais : par tour de pénalité', relayPenaltySpare: 'Relais : par balle de pioche',
   globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 10 mais mal placé (pts)', globePerfect: 'Globes : top 3 exact (pts)',
+  worldsMedalExact: 'Mondiaux : nation bien placée au tableau des médailles (pts)', worldsMedalPresence: 'Mondiaux : nation dans le top 3 mais mal placée (pts)',
   stageWinnerCoef: 'Stage winner : coefficient des points',
   minigameWin: 'Tir du jour : points pour 5/5',
   minigameRecord: 'Tir du jour : record de la saison (meilleur chrono)',
