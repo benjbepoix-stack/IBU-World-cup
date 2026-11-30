@@ -26,10 +26,10 @@ export function windOfDay(day) {
   return { speed, dir, level, label, text: `${dir < 0 ? '←' : '→'} ${speed} m/s · ${label}` };
 }
 
-function gameHtml(w) {
+function gameHtml(w, chrono = true) {
   const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R}"/>`).join('');
   return `<div class="tir">
-    <div class="tir-head"><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span><span class="tir-chrono" id="tir-chrono">0,00 s</span><span class="tir-count" id="tir-count">0 / 5</span></div>
+    <div class="tir-head"><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span>${chrono ? '<span class="tir-chrono" id="tir-chrono">0,00 s</span>' : ''}<span class="tir-count" id="tir-count">0 / 5</span></div>
     <div class="tir-range">
       <svg viewBox="0 0 ${W} ${H}" class="tir-plate" aria-hidden="true">
         <rect x="6" y="${CY - 34}" width="${W - 12}" height="68" rx="34" class="plate"/>
@@ -218,11 +218,11 @@ export function dailyHandlers(c) {
         reglageUse(L);
         const card = el.closest('.tir-card') || el.parentElement;
         const w = windOfDay(L.minigame.day);
-        card.innerHTML = gameHtml(w);
-        stop = runGame(card, (hits, shots, ms) => {
+        card.innerHTML = gameHtml(w, false);                 // réglage : pas de chrono, le temps ne compte pas
+        stop = runGame(card, (hits, shots) => {
           const win = hits === 5;
-          card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Réglage sans points · vent ${esc(w.text)}.`,
-            reglageBtn(reglageLeft(L), true), ms);
+          card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Réglage sans points ni chrono · vent ${esc(w.text)}.`,
+            reglageBtn(reglageLeft(L), true));
         }, w);
       },
       'tir-practice-go': el => {
