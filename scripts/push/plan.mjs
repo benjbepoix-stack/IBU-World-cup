@@ -234,7 +234,7 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
   }
 
   // Tout premier passage : rien n'est envoyé (pas de rafale de notifications anciennes), tout est marqué comme traité
-  if (!memo.ready) { upd.ready = now; return { msgs: [], memo: upd }; }
+  if (!memo.ready) { upd.ready = now; return { msgs: msgs.filter(m => m.type === 'test'), memo: upd }; }
 
   // Ménage : on oublie les envois de plus de 15 jours
   for (const [k, t] of Object.entries(sent)) if (now - t > 15 * D) upd['sent/' + k] = null;
