@@ -1,8 +1,8 @@
 // Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
 import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1 } from '../core/utils.js';
-import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, DEFAULT_SETTINGS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
-import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge, athleteName } from '../ui.js';
-import { isRelay, legsOf, analyze, relayMembers, sortedTransactions } from '../core/scoring.js';
+import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
+import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge } from '../ui.js';
+import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
 import { PHOTOS } from '../config/photos.js';
 import { photoFrame, layerStyles, shrinkImage } from '../core/photo-frame.js';

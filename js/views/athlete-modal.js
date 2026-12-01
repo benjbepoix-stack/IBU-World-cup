@@ -20,7 +20,6 @@ export function athleteModalHtml(L, id) {
   if (!a) return '<p>Biathlète introuvable.</p>';
   const s = L.stats[id] || {};
   const me = L.me;
-  const owned = me?.roster.some(x => x.id === id);
   const history = priceSeries(a.history);
   const rows = (s.last || []).map(x => {
     const r = L.races[x.raceId];

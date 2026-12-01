@@ -222,12 +222,15 @@ async function main() {
     const cachedRaces = Object.entries(cache?.races || {}).filter(([, r]) => r.stageId === ev.id);
     const stageDone = cachedStage?.endDate && cachedStage.endDate < now - 86400e3 &&
       cachedRaces.length && cachedRaces.every(([id]) => cache.results?.[id]?.official);
+    const fromCache = () => ({ ...cachedStage, races: cachedRaces.map(([id, r]) => ({ slug: id.slice(ev.id.length + 1), start: r.start, title: r.label })) });
     let info;
-    if (stageDone) info = { ...cachedStage, races: cachedRaces.map(([id, r]) => ({ slug: id.slice(ev.id.length + 1), start: r.start, title: r.label })) };
+    if (stageDone) info = fromCache();
     else {
       const html = await page(`/en/events/${ev.id}`);
-      if (!html) continue;
-      info = parseEvent(html, ev.id);
+      // Page momentanément introuvable : on garde l'étape déjà connue plutôt que de la faire disparaître
+      if (!html) { if (cachedStage) info = fromCache(); else continue; }
+      else info = parseEvent(html, ev.id);
+      if (!info.races.length && cachedRaces.length) info = { ...fromCache(), ...Object.fromEntries(Object.entries(info).filter(([k, v]) => k !== 'races' && v)) };
     }
     stages[ev.id] = {
       name: info.name || `Coupe du monde ${ev.name}`,
@@ -252,7 +255,9 @@ async function main() {
     const cached = cache?.results?.[raceId];
     if (cached?.official) { results[raceId] = cached; race.status = 'finished'; continue; }
     const html = await page(`/en/events/${race.stageId}/races/${race.slug}`);
-    if (!html) continue;
+    // Résultat déjà connu (provisoire) : conservé si la page est momentanément indisponible ou illisible
+    const keepCached = () => { if (cached) { results[raceId] = cached; race.status = 'finished'; } };
+    if (!html) { keepCached(); continue; }
     const badge = raceBadge(html);
     const official = /official/i.test(badge) && !/unofficial/i.test(badge);
     let rows = [];
@@ -272,7 +277,7 @@ async function main() {
         rows.push({ rank: r.rank, athleteId: id, nation: r.nation, time: r.time, skiTime: r.skiTime, misses: r.misses, status: r.status });
       }
     }
-    if (!rows.some(r => r.status === 'OK' && r.rank)) continue; // pas encore de classement
+    if (!rows.some(r => r.status === 'OK' && r.rank)) { keepCached(); continue; } // pas encore de classement
     results[raceId] = { rows, source: 'ibu', provider: 'biathlon.live', official, ibuStatus: badge };
     race.status = 'finished';
   }
@@ -326,24 +331,22 @@ async function main() {
   // 5. Classement général de la saison en cours (top 10 par sexe), relu quand un nouveau résultat
   //    arrive ; "final" une fois la saison terminée. Sert au pronostic des globes de cristal.
   const newResults = Object.keys(results).filter(id => JSON.stringify(results[id]) !== JSON.stringify(cache?.results?.[id]));
+  //    Le site peut mettre à jour le classement après les résultats : on le relit aussi pendant les
+  //    3 jours qui suivent une course, et après la dernière course jusqu'à la mention « final ».
   let standings = cache?.standings || null;
-  if (!standings?.final && (newResults.length || !standings) && Object.keys(results).length) {
+  const lastResultAt = Math.max(0, ...Object.keys(results).map(id => races[id]?.start || 0));
+  const seasonDone = Object.values(races).every(r => !r.start || r.start <= now);
+  if (!standings?.final && Object.keys(results).length && (newResults.length || !standings || now - lastResultAt < 3 * 86400e3 || seasonDone)) {
     const st = { season: SEASON, final: true, M: [], F: [] };
     for (const [g, path] of [['M', 'total-men'], ['F', 'total-women']]) {
       const html = await page(`/en/rankings/${SEASON}/world-cup/${path}`);
-      if (!html) { st.final = false; continue; }
-      if (!/final standings/i.test(text(html))) st.final = false;
-      st[g] = parseRanking(html).slice(0, 10).map(r => seen(r.name, r.nation, g));
+      const top = html ? parseRanking(html).slice(0, 10).map(r => seen(r.name, r.nation, g)) : [];
+      if (!html || !/final standings/i.test(text(html))) st.final = false;
+      // Page indisponible ou illisible : on garde le classement déjà connu pour ce sexe
+      st[g] = top.length ? top : (standings?.[g] || []);
+      if (!top.length) st.final = false;
     }
     if (st.M.length || st.F.length) standings = st;
-  }
-  // Classement de mi-saison : figé une fois toutes les courses de l'année civile (jusqu'au
-  // Grand-Bornand, dernière étape avant 2027) officialisées. Sert au pronostic des globes.
-  let standingsMid = cache?.standingsMid || null;
-  if (!standingsMid && standings) {
-    const newYear = Date.UTC(2027, 0, 1);
-    const firstHalf = Object.entries(races).filter(([, r]) => r.start < newYear && r.status !== 'cancelled');
-    if (firstHalf.length && firstHalf.every(([id]) => results[id]?.official)) standingsMid = { ...standings, final: false, mid: true, at: Date.now() };
   }
 
   // Marché : seuls les biathlètes ayant pris part à une course de la saison sont proposés
@@ -356,9 +359,9 @@ async function main() {
   for (const [id, a] of Object.entries(athletes)) a.active = raced.has(id);
 
   // 6. Écriture si changement
-  const payload = { athletes, stages, races, results, prevRanking, standings, standingsMid };
+  const payload = { athletes, stages, races, results, prevRanking, standings };
   const body = JSON.stringify(payload);
-  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings, standingsMid: previous.standingsMid }) : null;
+  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings }) : null;
   log(`${requests} page(s) lue(s)`);
   if (prevBody === body) { log('aucun changement'); return; }
   const doc = { meta: { kind: 'official', provider: 'biathlon.live', source: 'Résultats officiels IBU, via biathlon.live', season: SEASON, generatedAt: new Date().toISOString() }, ...payload };

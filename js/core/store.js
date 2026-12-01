@@ -179,7 +179,7 @@ function syncPredictionSubs() {
 
 /* ------------------------------------------------- Flux automatique IBU */
 
-// Fichier produit par le robot GitHub Actions (scripts/ibu-sync.mjs). On essaie d'abord la copie
+// Fichier produit par le robot GitHub Actions (scripts/biathlonlive-sync.mjs). On essaie d'abord la copie
 // la plus fraîche sur raw.githubusercontent.com, puis la copie publiée avec le site.
 function feedUrls() {
   const urls = [];
@@ -284,31 +284,6 @@ export function globesWindow(raceArr) {
   return { opens: 0, lock: starts[starts.length - 1] };
 }
 
-/* ------------------------------------------------- Sélection préparée hors mercato */
-// Stockée dans ce navigateur : liste d'achats et de ventes à exécuter à l'ouverture du mercato.
-const draftKey = () => `fb-selection:${state.ds}:${state.user?.uid}`;
-export function getDraft() {
-  try { const d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); return { buy: d?.buy || [], sell: d?.sell || [] }; } catch { return { buy: [], sell: [] }; }
-}
-function setDraft(d) { try { localStorage.setItem(draftKey(), JSON.stringify(d)); } catch { /* stockage indisponible */ } version++; emit(); }
-export function toggleDraft(kind, athleteId) {
-  const d = getDraft();
-  const other = kind === 'buy' ? 'sell' : 'buy';
-  d[other] = d[other].filter(x => x !== athleteId);
-  d[kind] = d[kind].includes(athleteId) ? d[kind].filter(x => x !== athleteId) : [...d[kind], athleteId];
-  setDraft(d);
-}
-export function clearDraft() { setDraft({ buy: [], sell: [] }); }
-// Valide la sélection : ventes d'abord, puis achats aux prix du moment.
-export async function commitDraft() {
-  const d = getDraft();
-  const done = [], failed = [];
-  for (const id of d.sell) { try { await sell(id); done.push(id); } catch (e) { failed.push({ id, msg: e.message }); } }
-  for (const id of d.buy) { try { await buy(id); done.push(id); } catch (e) { failed.push({ id, msg: e.message }); } }
-  setDraft({ buy: d.buy.filter(id => failed.some(f => f.id === id)), sell: d.sell.filter(id => failed.some(f => f.id === id)) });
-  return { done, failed };
-}
-
 /* ----------------------------------------------------------- Vue dérivée */
 
 function gageInfo(participants, settings) {
@@ -322,7 +297,12 @@ export function league() {
   const d = mergeFeed(state.data || {});
   const t = now();
   const settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
-  { const lp = state.loginPhoto; if (lp) settings.photoPos = { ...settings.photoPos, connexion: lp.pos }, settings.photoZoom = { ...settings.photoZoom, connexion: lp.zoom }, settings.photoCustom = { ...settings.photoCustom, connexion: lp.custom || null }; }
+  const lp = state.loginPhoto;
+  if (lp) {
+    settings.photoPos = { ...settings.photoPos, connexion: lp.pos };
+    settings.photoZoom = { ...settings.photoZoom, connexion: lp.zoom };
+    settings.photoCustom = { ...settings.photoCustom, connexion: lp.custom || null };
+  }
   const scoring = mergeScoring(d.scoring);
   const rewards = mergeRewards(d.rewards);
   const athletes = d.athletes || {};
@@ -360,8 +340,7 @@ export function league() {
   // Pronostic des globes de cristal
   const gw = globesWindow(raceList);
   const standings = state.ds === 'official' ? state.ibu?.standings || null : d.standings || null;
-  const standingsMid = state.ds === 'official' ? state.ibu?.standingsMid || null : d.standingsMid || null;
-  const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, standingsMid, preds: state.predictions[GLOBES_ID] || {} } : null;
+  const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, preds: state.predictions[GLOBES_ID] || {} } : null;
 
   const participants = [];
   entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', photo: m.photo || null, isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });
@@ -527,7 +506,7 @@ export function league() {
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -608,7 +587,6 @@ export async function joinLeague(name, code, gage) {
   throw new Error('Code d\'invitation incorrect. Vérifiez-le auprès de l\'organisateur de la ligue.');
 }
 
-// Proposition de gage du joueur (modifiable tant que l'administrateur n'a pas arrêté le choix final)
 // Visite guidée vue (une fois par compte)
 export async function markTutoSeen() {
   if (!state.user || state.member?.tutoSeen) return;
@@ -625,6 +603,7 @@ export async function saveProfile({ name, photo }) {
   await db().update(u);
 }
 
+// Proposition de gage du joueur (modifiable tant que l'administrateur n'a pas arrêté le choix final)
 export async function saveGage(gage) {
   const g = cleanGage(gage);
   if (!g || (g.choice === 'other' && !g.text)) throw new Error('Choisissez un gage ou écrivez le vôtre.');

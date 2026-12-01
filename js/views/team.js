@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, lineChart, SERIES_COLORS, empty, trend, lastResultsMini, demoBadge, picto, badgesHtml, stageHistoryHtml } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, lastResultsMini, demoBadge, picto, badgesHtml, stageHistoryHtml } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winner : un homme et une femme de son équipe dont les points sont multipliés sur l'étape

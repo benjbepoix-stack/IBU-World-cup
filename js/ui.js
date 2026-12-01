@@ -7,8 +7,6 @@ import { picto } from './core/pictos.js';
 import { BADGES } from './core/league-extras.js';
 export { picto };
 
-const ILLUSTRATION = { sprint: 'track', pursuit: 'forest', individual: 'range', shortIndividual: 'range', mass: 'stadium', relay: 'stadium', mixedRelay: 'range', singleMixed: 'track' };
-export const raceImageUrl = r => PHOTOS[r?.format] || `assets/illustrations/${ILLUSTRATION[r?.format] || 'stadium'}.svg`;
 // Emblème de chaque format de course (dessin original, trait fin)
 // Emblèmes originaux par format (grille 32 px, trait 2,2 px, quelques aplats).
 const FORMAT_ICONS = {
@@ -37,7 +35,6 @@ export const raceImg = (r, cls = '') => PHOTOS[r?.format]
 // Nom court d'une étape (« Kontiolahti ») et type d'épreuve
 export const stageTitle = s => s ? (s.location || String(s.name || '').replace(/^.*?(world cup|world championships|coupe du monde)\s*(biathlon)?\s*/i, '') || s.name || 'Étape') : 'Étape';
 export const stageKind = s => s?.championship ? 'Championnats du monde' : 'Coupe du monde';
-export const champBadge = r => r?.championship || r?.stage?.championship ? '<span class="badge champ">Mondiaux</span>' : '';
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
@@ -80,7 +77,6 @@ export function icon(name, size = 20) {
 }
 
 export const flag = code => `<span class="flag" title="${esc(NATIONS[code] || code || '')}">${flagEmoji(code)}</span>`;
-export const nationLabel = code => `${flag(code)} <span class="nat-code">${esc(code || '—')}</span>`;
 
 export function avatar(a, size = 40) {
   if (!a) return `<span class="avatar" style="--s:${size}px">?</span>`;

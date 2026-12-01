@@ -5,15 +5,18 @@ name: Synchronisation des résultats
 # data/ibu/season.json, lu par l'application. Le fichier n'est réécrit que s'il change.
 on:
   schedule:
-    # GitHub saute souvent les lancements programmés : chaque lancement tourne donc ~5 h 40
-    # et synchronise toutes les 10 minutes. Il suffit qu'un lancement par demi-journée passe.
+    # GitHub saute souvent les lancements programmés : chaque lancement synchronise toutes les 10 minutes
+    # pendant environ 5 h 20, puis relance lui-même le passage suivant. Le cron ne sert qu'à redémarrer
+    # la chaîne si elle s'interrompt.
     - cron: '7 * * * *'
   workflow_dispatch: {}       # lancement manuel : onglet Actions › Synchronisation des résultats › Run workflow
   push:
+    branches: [main]          # une branche de travail ne doit pas recevoir de commits de résultats
     paths: ['scripts/biathlonlive-sync.mjs', '.github/workflows/ibu-sync.yml']
 
 permissions:
   contents: write
+  actions: write     # relance du passage suivant (workflow_dispatch)
 
 concurrency:
   group: results-sync
@@ -28,17 +31,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Synchroniser toutes les 10 minutes (environ 5 h 40)
+      - name: Synchroniser toutes les 10 minutes (environ 5 h 20)
         run: |
           git config user.name "results-sync[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ROUNDS=34; [ "${{ github.event_name }}" = "push" ] && ROUNDS=1
-          for i in $(seq 1 $ROUNDS); do
+          # Arrêt au temps écoulé (et non au nombre de tours) : reste sous la limite timeout-minutes
+          END=$((SECONDS + 320 * 60)); [ "${{ github.event_name }}" = "push" ] && END=0
+          while true; do
             node scripts/biathlonlive-sync.mjs || echo "Échec de la synchronisation, nouvel essai dans 10 min"
             if git diff --quiet -- data/ibu && [ -z "$(git ls-files --others -- data/ibu)" ]; then echo "Aucun changement"
             else
               git add data/ibu && git commit -q -m "Résultats mis à jour"
               git pull --rebase -q && git push -q || echo "Envoi impossible, nouvel essai au prochain tour"
             fi
-            if [ "$i" -lt "$ROUNDS" ]; then sleep 600; fi
+            [ $((SECONDS + 600)) -lt "$END" ] || break
+            sleep 600
           done
+      - name: Relancer le passage suivant
+        if: ${{ !cancelled() && github.event_name != 'push' }}   # un passage annulé ne se relance pas (le cron reprend)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run ibu-sync.yml --repo "${{ github.repository }}" --ref main || echo "Relance impossible, le prochain lancement programmé prendra le relais"

@@ -1,4 +1,4 @@
-import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, fmtSeconds, values } from '../core/utils.js';
+import { esc, fmtDate, fmtDateTime, fmtM, fmtPts } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
 import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, rankBadge, stat, raceImg, stageTitle, stageKind, picto } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
