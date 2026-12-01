@@ -1,0 +1,48 @@
+name: Notifications push
+
+# Robot des notifications : suit la ligue en temps réel dans Firebase et envoie les notifications push
+# (prono à faire, résultats, discussion…). Chaque passage dure environ 5 h 40, puis relance le suivant.
+# Le cron ne sert qu'à redémarrer la chaîne si elle s'interrompt.
+# Nécessite le secret FIREBASE_SERVICE_ACCOUNT (Settings › Secrets and variables › Actions) : sans lui, rien n'est envoyé.
+# Pour tout arrêter : onglet Actions › Notifications push › « Disable workflow ».
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['scripts/push/**', '.github/workflows/push.yml']
+
+permissions:
+  contents: read
+  actions: write     # relance du passage suivant (workflow_dispatch)
+
+concurrency:
+  group: push-notifications
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer
+        run: npm ci --prefix scripts/push --no-audit --no-fund
+      - name: Envoyer les notifications (environ 5 h 40)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PUSH_MINUTES: ${{ github.event_name == 'push' && '3' || '340' }}
+        run: node --no-warnings scripts/push/robot.mjs
+      - name: Relancer le passage suivant
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_SECRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          # Sans secret, on ne boucle pas : le cron horaire réessaiera
+          [ "$HAS_SECRET" = "true" ] || exit 0
+          gh workflow run push.yml --repo "${{ github.repository }}" --ref main || echo "Relance impossible, le prochain lancement programmé prendra le relais"

@@ -1,0 +1,9 @@
+{
+  "name": "le-petit-globe-push",
+  "private": true,
+  "type": "module",
+  "description": "Robot d'envoi des notifications push (GitHub Actions)",
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
