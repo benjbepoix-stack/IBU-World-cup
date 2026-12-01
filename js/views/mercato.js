@@ -3,7 +3,7 @@ import { NATIONS } from '../core/defaults.js';
 import { icon, avatar, flag, empty, trend, lastResultsMini, countdownEl, demoBadge } from '../ui.js';
 import { tradeActions, tradeButton } from './athlete-modal.js';
 
-const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc' };
+const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc', mine: false };
 
 function filtered(L) {
   const q = normName(F.q);
@@ -12,6 +12,7 @@ function filtered(L) {
     (!F.gender || a.gender === F.gender) &&
     (!F.nation || a.nation === F.nation) &&
     (!F.maxPrice || Number(a.price) <= Number(F.maxPrice)) &&
+    (!F.mine || L.me?.roster.some(x => x.id === a.id)) &&
     (a.active !== false || L.me?.roster.some(x => x.id === a.id)));
   const s = L.stats;
   const sorters = {
@@ -28,7 +29,7 @@ function listHtml(L) {
   const list = filtered(L);
   const me = L.me;
   if (!L.athleteList.length) return empty('Aucun biathlète', 'L\'administrateur doit d\'abord saisir les biathlètes de la saison.');
-  if (!list.length) return empty('Aucun résultat', 'Modifiez vos filtres de recherche.');
+  if (!list.length) return F.mine && !me?.roster.length ? empty('Aucun biathlète acheté', 'Votre équipe est encore vide.') : empty('Aucun résultat', 'Modifiez vos filtres de recherche.');
   return `<p class="muted small">${list.length} biathlète(s)</p><div class="ath-list">${list.map(a => {
     const st = L.stats[a.id] || {};
     const owned = me?.roster.some(x => x.id === a.id);
@@ -57,6 +58,7 @@ function squadDock(L) {
   return `<div class="squad-dock" role="status" aria-live="polite">
     ${cell('Hommes', me.men, S.maxMen)}${cell('Femmes', me.women, S.maxWomen)}
     <span class="budget ${me.budget < 0 ? 'neg' : ''}"><small>Budget</small><b>${fmtM(me.budget)}</b></span>
+    <button type="button" class="mine-toggle ${F.mine ? 'on' : ''}" data-action="m-mine" aria-pressed="${F.mine}">${icon('team', 18)}<small>${F.mine ? 'Tous' : 'Mon équipe'}</small></button>
   </div>`;
 }
 
@@ -102,5 +104,10 @@ export default {
   actions: {
     ...tradeActions(),
     'm-gender': (el, c) => { F.gender = el.dataset.v; c.rerender(); },
+    'm-mine': (el, c) => {
+      F.mine = !F.mine; c.rerender();
+      const list = document.querySelector('#mlist');
+      if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView({ block: 'start' });
+    },
   },
 };
