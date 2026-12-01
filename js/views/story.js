@@ -2,7 +2,7 @@
 // bouton « Suivant » ou balayage. Pages : 1 prochaine course · 2 tir du jour · 3 à faire · 4 étape précédente.
 // - Tir du jour : page absente une fois le tir du jour fait.
 // - À faire : page absente s'il n'y a aucune alerte.
-// - Étape précédente : vue une seule fois (mémorisé sur l'appareil, par joueur et par étape).
+// - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
 import { esc, fmtPts, fmtDate, fmtHour } from '../core/utils.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
@@ -22,7 +22,7 @@ function markSeen(L, kind, id) {
   seenMem[k] = String(id);
   try { localStorage.setItem(k, String(id)); } catch {}
 }
-const recapId = L => L.lastStage?.stage?.id || null;
+export const RECAP_DAYS = 3;
 const weeklyId = L => L.weekly ? String(L.weekly.from) : null;
 
 /* ---------- Pages ---------- */
@@ -95,7 +95,8 @@ function pageAlerts(L) {
 
 function pageRecap(L, { force = false } = {}) {
   const ls = L.lastStage;
-  const showRecap = ls && (force || !seen(L, 'etape', recapId(L)));
+  // Bilan visible à chaque lancement pendant 3 jours après la fin de l'étape (bilan disponible 6 h après la dernière course)
+  const showRecap = ls && (force || L.now < (ls.stage.last || 0) + 6 * 3600e3 + RECAP_DAYS * 86400e3);
   const showWeekly = L.weekly && (force || !seen(L, 'semaine', weeklyId(L)));
   if (!showRecap && !showWeekly) return null;
   let body = '';
@@ -109,7 +110,7 @@ function pageRecap(L, { force = false } = {}) {
   }
   if (showWeekly) body += `<div class="sty-weekly">${weeklyCardHtml(L)}</div>`;
   return { key: 'bilan', label: showRecap ? '🏁 Étape précédente' : '🗓️ La semaine', html: `<div class="sty-center top">${body}</div>`,
-    onShow: () => { if (showRecap) markSeen(L, 'etape', recapId(L)); if (showWeekly) markSeen(L, 'semaine', weeklyId(L)); } };
+    onShow: () => { if (showWeekly) markSeen(L, 'semaine', weeklyId(L)); } };
 }
 
 // manual = ouverte depuis l'accueil : le bilan reste visible même déjà vu
