@@ -19,6 +19,8 @@ export const PHOTOS = {
     calendrier: { src: 'assets/photos/tab-calendrier.webp', pos: '50% 22%', label: 'Calendrier' },
     resultats:  { src: 'assets/photos/tab-resultats.webp',  pos: '50% 50%', label: 'Résultats' },
     classement: { src: 'assets/photos/tab-classement.webp', pos: '50% 55%', label: 'Classement' },
+    discussion: { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 60%', label: 'Discussion' },
+    trophees:   { src: 'assets/photos/tab-equipe.webp',     pos: '50% 30%', label: 'Trophées' },
     aujourdhui: { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 40%', label: 'Fenêtre « Aujourd\'hui »' },
     admin:      { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 40%', label: 'Administration' },
     // Page de connexion : visible avant de se connecter, donc enregistrée dans public/loginPhoto (lisible par tous)
