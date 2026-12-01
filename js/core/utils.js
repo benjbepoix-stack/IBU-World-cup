@@ -1,5 +1,10 @@
 // Petits utilitaires partagés (formatage, échappement, temps).
 
+// Événements spéciaux (étape à domicile, Mondiaux, finale) : annoncés pendant les 7 jours avant la 1re course
+// de l'étape, puis jusqu'à sa dernière course. Même règle pour la pop-up (story) et les alertes de l'accueil.
+export const EVENT_ANNOUNCE_DAYS = 7;
+export const eventAnnounced = (s, t) => !!(s?.first && s.last && s.last > t && s.first - t <= EVENT_ANNOUNCE_DAYS * 86400e3);
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

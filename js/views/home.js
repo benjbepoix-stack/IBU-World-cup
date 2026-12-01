@@ -1,4 +1,4 @@
-import { esc, fmtPts, fmtDate, fmtHour } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
 import { icon, raceTitle, raceWhere, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
@@ -87,7 +87,7 @@ export default {
       ${L.stageWinner?.next && !L.stageWinner.next.pick && L.me?.roster.length && L.stageWinner.next.stage.first - t < 5 * 86400e3 ? `<a class="feature-banner" href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners : ${esc(stageTitle(L.stageWinner.next.stage))}</b><small>Choisissez un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} sur l'étape · ${countdownEl(L.stageWinner.next.stage.first, t)}</small></span>${icon('arrow', 20)}</a>` : ''}
       ${L.me && !L.minigame.mine ? `<a class="feature-banner" href="#" data-action="open-daily"><span class="fb-ico">${picto('tir', { size: 28 })}</span><span class="grow"><b>${L.minigame.special ? `⭐ Tir spécial · ${esc(L.minigame.special)}` : 'Tir du jour'}</b><small>5 cibles${L.minigame.special ? ' plus petites' : ''}, 1 essai : blanchissez-les toutes pour +${fmtPts(L.minigame.pts)} pts</small></span>${icon('arrow', 20)}</a>` : ''}
       ${L.pendingPred && L.pendingPred.id === L.nextRace?.id ? `<a class="feature-banner warn ${L.urgentPred ? 'urgent' : ''}" href="#/pronostics/${esc(L.pendingPred.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(L.pendingPred))}</b><small>Départ dans ${countdownEl(L.pendingPred.start, t)}. Remplissez votre podium avant le départ.</small></span>${icon('arrow', 20)}</a>` : ''}
-      ${L.championshipRaces.some(r => r.start > t) ? (() => { const s = L.stageList.find(x => x.championship); return `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">${picto('trophy', { size: 26 })}</span><span class="grow"><b>Championnats du monde${s ? ' · ' + esc(stageTitle(s)) : ''}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })() : ''}
+      ${(() => { const s = L.stageList.find(x => x.championship && eventAnnounced(x, t)); return !s ? '' : `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">${picto('trophy', { size: 26 })}</span><span class="grow"><b>Championnats du monde · ${esc(stageTitle(s))}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })()}
       ${eventBanners(L, t)}
       ${me && (me.men < L.settings.maxMen || me.women < L.settings.maxWomen) ? `<p class="hint">${icon('info', 15)} Équipe incomplète : ${L.settings.maxMen - me.men} homme(s) et ${L.settings.maxWomen - me.women} femme(s) à recruter.</p>` : ''}
 
@@ -111,11 +111,10 @@ export default {
 };
 
 // Événements spéciaux : étape à domicile (Grand-Bornand) et finale de saison (Holmenkollen),
-// annoncés 10 jours avant la première course et jusqu'à la dernière.
+// annoncés en même temps que la pop-up : 7 jours avant la première course et jusqu'à la dernière.
 function eventBanners(L, t) {
-  const soon = s => s?.first && s.last && s.last > t && s.first - t < 10 * 86400e3;
-  const home = L.stageList.find(s => s.home && soon(s));
-  const fin = L.stageList.find(s => s.finale && soon(s));
+  const home = L.stageList.find(s => s.home && eventAnnounced(s, t));
+  const fin = L.stageList.find(s => s.finale && eventAnnounced(s, t));
   let out = '';
   if (home) out += `<a class="feature-banner gold" href="#/mercato"><span class="fb-ico">${flag(home.country || 'FRA')}</span><span class="grow"><b>Étape à domicile · ${esc(stageTitle(home))}</b><small>Points Fantasy des biathlètes français ×${esc(L.settings.homeStageCoef)} sur toute l'étape. C'est le moment d'avoir des Bleus dans l'équipe !</small></span>${icon('arrow', 20)}</a>`;
   if (fin) out += `<a class="feature-banner gold" href="#/classement"><span class="fb-ico">${picto('globe', { size: 26 })}</span><span class="grow"><b>Finale de la saison · ${esc(stageTitle(fin))}</b><small>Gains de pronostics ×${esc(L.settings.finalePredCoef)} sur toutes les courses, puis la révélation des globes en direct dans Classements.</small></span>${icon('arrow', 20)}</a>`;

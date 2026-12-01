@@ -4,7 +4,7 @@
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
-import { esc, fmtPts, fmtDate, fmtHour } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag } from '../ui.js';
 import { globesLiveHtml } from './globes-live.js';
@@ -119,7 +119,7 @@ function pageRecap(L, { force = false } = {}) {
 // Vu une seule fois par événement (mémorisé sur l'appareil).
 export function upcomingEvent(L) {
   const t = L.now;
-  const st = L.stageList.find(s => (s.home || s.finale || s.championship) && s.first && s.last && s.last > t && s.first - t <= 7 * 86400e3);
+  const st = L.stageList.find(s => (s.home || s.finale || s.championship) && eventAnnounced(s, t));
   if (!st) return null;
   const S = L.settings;
   if (st.championship) return { id: 'mondiaux-' + st.id, stage: st, pk: 'trophy', kicker: 'Événement spécial', title: 'Les Mondiaux arrivent',
