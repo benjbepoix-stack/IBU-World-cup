@@ -23,4 +23,4 @@ export const firebaseConfig = {
 
 // Notifications push : clé publique « Certificats Web Push » (console Firebase › Paramètres du projet ›
 // Cloud Messaging › Configuration Web). Elle n'est pas secrète. Vide : les notifications restent désactivées.
-export const vapidKey = "";
+export const vapidKey = "BIqWH3_YiK0yNSreKCpVL2roTeIx9gtOLwJIWmTtBJ0qHQJL472-jT3zKoOKghwxibw78uAkqCZyMGZdQfi88mk";
