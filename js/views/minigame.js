@@ -101,10 +101,16 @@ function runGame(root, onEnd, w) {
   };
   btn.addEventListener('pointerdown', press);
   btn.addEventListener('pointerup', release);
+  // iPhone : le « clic » qui suit le relâchement tombe là où est le doigt, après le changement de mise en page ;
+  // on l'ignore pour qu'il n'active pas un autre bouton (ex. « Réglage du tir ») passé sous le doigt.
+  let lastRelease = 0;
+  btn.addEventListener('pointerup', () => { lastRelease = performance.now(); });
+  const swallow = e => { if (performance.now() - lastRelease < 600 && !btn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } };
+  document.addEventListener('click', swallow, true);
   btn.addEventListener('pointercancel', release);
   btn.addEventListener('pointerleave', e => { if (holding) release(e); });
   btn.addEventListener('contextmenu', e => e.preventDefault());
-  return () => { over = true; cancelAnimationFrame(raf); };
+  return () => { over = true; cancelAnimationFrame(raf); document.removeEventListener('click', swallow, true); };
 }
 
 // Résumé du lundi : la semaine écoulée en quatre lignes
@@ -139,7 +145,8 @@ export function dailySheetHtml(L, isAdmin = false) {
   const sw = L.stageWinner?.pending ? L.stageWinner.next : null;
   const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" data-action="daily-go" data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
   const left = reglageLeft(L);
-  const test = L.me ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-reglage"${left ? '' : ' disabled'}>🎯 Réglage du tir · ${left ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : 'revenez demain'}</button>` : '';
+  // Réglage proposé seulement avant le tir du jour (ensuite il reste dans le menu Plus)
+  const test = L.me && !g.mine ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-reglage"${left ? '' : ' disabled'}>🎯 Réglage du tir · ${left ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : 'revenez demain'}</button>` : '';
   const ls = L.lastStage;
   const medal = i => rankBadge(i + 1);
   const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
@@ -259,6 +266,7 @@ export function dailyHandlers(c) {
       'tir-start': async el => {
         const card = el.closest('.tir-card') || el.parentElement;
         try { await c.store.startMinigame(); } catch (e) { c.toast(e.message, 'error'); return; }
+        card.closest('.modal')?.querySelector('.tir-test-btn')?.remove();   // tir du jour choisi : plus de réglage dans cette fenêtre
         const w = windOfDay(c.L.minigame.day);
         card.innerHTML = gameHtml(w);
         stop = runGame(card, async (hits, shots, ms) => {
