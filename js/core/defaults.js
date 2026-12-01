@@ -115,6 +115,9 @@ export const DEFAULT_REWARDS = {
 };
 export const COUP_DE_COEUR_EXCLUDED = 15;   // les 15 biathlètes les plus chers (par sexe) ne peuvent pas être « coup de cœur »
 export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus de points Fantasy cette saison
+// Revérifié au départ de la course : s'il est entré dans ces listes entre-temps, le choix reste mais ne rapporte rien.
+// Appliqué aux courses qui partent à partir du 1er décembre 2026 (décision de Benjamin du 01/12/2026).
+export const COUP_DE_COEUR_RECHECK_FROM = Date.parse('2026-12-01T00:00:00+01:00');
 
 export const SCORING_LABELS = {
   bonusWin: 'Bonus victoire', bonusPodium: 'Bonus podium (2e-3e)', bonusTop10: 'Bonus top 10', bonusTop20: 'Bonus top 20',

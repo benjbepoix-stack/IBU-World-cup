@@ -17,12 +17,17 @@ const sel = (name, opts, val, label) => `<label><span>${label}</span><select nam
 const pickName = (L, race, id) => !id ? '<span class="muted">—</span>' : isRelay(race) ? teamName(id) : athleteName(L, id);
 
 // Coup de cœur : un biathlète hors des plus chers du marché, qui doit finir dans le top 10
-function coupOptions(L, race) {
+function coupOptions(L, race, current = null) {
   const same = L.athleteList.filter(a => a.gender === race.gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0));
   const pts = a => Number(L.stats?.[a.id]?.points) || 0;
   const perf = new Set(same.slice().sort((x, y) => pts(y) - pts(x)).filter(a => pts(a) > 0).slice(0, COUP_DE_COEUR_TOP_PERF).map(a => a.id));
-  return same.slice(COUP_DE_COEUR_EXCLUDED).filter(a => !perf.has(a.id)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  const opts = same.slice(COUP_DE_COEUR_EXCLUDED).filter(a => !perf.has(a.id)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  // Un choix déjà fait reste affiché (et conservé) même s'il n'est plus éligible : il ne rapportera rien
+  if (current && !opts.some(o => o.v === current) && L.athletes[current]) opts.unshift({ v: current, l: `${L.athletes[current].name} (plus éligible : aucun gain)` });
+  return opts;
 }
+// Le coup de cœur choisi est-il encore éligible aujourd'hui ? (revérifié au départ de la course)
+const coupStillOk = (L, race, id) => !id || coupOptions(L, race).some(o => o.v === id);
 
 function formHtml(L, race, pred) {
   const o = choices(L, race);
@@ -44,7 +49,7 @@ function formHtml(L, race, pred) {
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
       <label>Français dans le top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
       ${race.format === 'pursuit' ? sel('bestComeback', o, p.bestComeback, 'Plus grosse remontée') : ''}
-      ${sel('coupDeCoeur', coupOptions(L, race), p.coupDeCoeur, `Coup de cœur dans le top 10 <small class="muted">(hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison)</small>`)}
+      ${sel('coupDeCoeur', coupOptions(L, race, p.coupDeCoeur), p.coupDeCoeur, `Coup de cœur dans le top 10 <small class="muted">(hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison)</small>`)}
     </div>`}
     <div class="row between wrap">
       <span class="muted small">${icon('lock', 14)} Verrouillage au départ : ${esc(fmtDateTime(race.start))}</span>
@@ -64,7 +69,7 @@ function summary(L, race, p) {
     ${relay ? '' : (BEST_SKI_PREDICTION ? item('Meilleur skieur', pickName(L, race, p.bestSki)) : '') + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
     ${relay ? '' : item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
     ${race.format === 'pursuit' ? item('Plus grosse remontée', pickName(L, race, p.bestComeback)) : ''}
-    ${relay ? '' : item('Coup de cœur', pickName(L, race, p.coupDeCoeur))}
+    ${relay ? '' : item('Coup de cœur', pickName(L, race, p.coupDeCoeur) + (!race.locked && !coupStillOk(L, race, p.coupDeCoeur) ? ' <span class="badge warn">plus éligible : aucun gain</span>' : ''))}
   </div>`;
 }
 

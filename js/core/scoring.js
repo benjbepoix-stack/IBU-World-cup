@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -134,8 +134,24 @@ export function athletePoints(race, analysis, scoringIn) {
   return out;
 }
 
+// Prix d'un biathlète à l'instant t (historique des prix), sinon son prix actuel
+export function priceAt(ath, t) {
+  let best = null;
+  for (const [k, v] of Object.entries(ath?.history || {})) { const ts = Number(k); if (ts <= t && (!best || ts > best[0])) best = [ts, Number(v)]; }
+  return best ? best[1] : Number(ath?.price) || 0;
+}
+// Coup de cœur : biathlètes exclus au départ de la course (15 plus chers et 10 meilleurs de la saison, même sexe).
+// pointsBefore : points Fantasy de la saison avant cette course, par biathlète.
+export function coupExcludedAt(race, athletes, pointsBefore) {
+  if (!race || (race.start || 0) < COUP_DE_COEUR_RECHECK_FROM || !['M', 'F'].includes(race.gender)) return null;
+  const same = Object.entries(athletes || {}).filter(([, a]) => a.gender === race.gender && a.active !== false).map(([id, a]) => ({ id, price: priceAt(a, race.start), pts: Number(pointsBefore?.[id]) || 0 }));
+  const out = new Set(same.slice().sort((x, y) => y.price - x.price).slice(0, COUP_DE_COEUR_EXCLUDED).map(x => x.id));
+  same.filter(x => x.pts > 0).sort((x, y) => y.pts - x.pts).slice(0, COUP_DE_COEUR_TOP_PERF).forEach(x => out.add(x.id));
+  return out;
+}
+
 // Évaluation d'un pronostic -> gains de budget (millions).
-export function evaluatePrediction(race, a, pred, rewardsIn) {
+export function evaluatePrediction(race, a, pred, rewardsIn, coupExcluded = null) {
   const R = mergeRewards(rewardsIn);
   const lines = [];
   const add = (label, ok, m) => lines.push({ l: label, ok, m: ok ? Number(m) || 0 : 0 });
@@ -163,7 +179,10 @@ export function evaluatePrediction(race, a, pred, rewardsIn) {
     if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
       add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);
     if (pred.bestComeback && a.bestComebackId) add('Plus grosse remontée', pred.bestComeback === a.bestComebackId, R.bestComeback);
-    if (pred.coupDeCoeur) add('Coup de cœur dans le top 10', a.top10Ids.includes(pred.coupDeCoeur), R.coupDeCoeur);
+    if (pred.coupDeCoeur) {
+      if (coupExcluded?.has(pred.coupDeCoeur)) lines.push({ l: 'Coup de cœur : plus éligible au départ (15 plus chers ou 10 meilleurs), pas de gain', ok: false, m: 0, void: true });
+      else add('Coup de cœur dans le top 10', a.top10Ids.includes(pred.coupDeCoeur), R.coupDeCoeur);
+    }
   }
   if (!a.relay && pred.winnerMisses !== undefined && pred.winnerMisses !== null && pred.winnerMisses !== '')   // pas en relais
     add('Fautes du vainqueur', a.winnerMisses !== null && Number(pred.winnerMisses) === a.winnerMisses, R.winnerMisses);
@@ -217,7 +236,7 @@ export function teamComplete(owned, athletes, full = { M: 5, F: 5 }) {
   return m >= (Number(full.M) || 0) && f >= (Number(full.F) || 0);
 }
 
-export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now, boost, stageWinners, fullTeam }) {
+export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now, boost, stageWinners, fullTeam, coupExcluded }) {
   const kF = Number(boost?.fantasy) || 1, kP = Number(boost?.pred) || 1;
   const a = analyze(race, result, athletes);
   const ap = athletePoints(race, a, scoring);
@@ -234,7 +253,7 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     const incomplete = (race.start || 0) >= FULL_TEAM_RULE_FROM && owned.size > 0 && !teamComplete(owned, athletes, fullTeam);
     if (incomplete) { fantasy = 0; for (const id in ownedPts) ownedPts[id] = 0; }
     const pred = predictions?.[uid];
-    const ev = pred ? evaluatePrediction(race, a, pred, rewards) : null;
+    const ev = pred ? evaluatePrediction(race, a, pred, rewards, coupExcluded) : null;
     users[uid] = {
       fantasy: round1(fantasy * kF),
       owned: Object.keys(ownedPts).length ? ownedPts : null,
