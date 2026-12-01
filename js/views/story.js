@@ -1,0 +1,195 @@
+// Fenêtre de lancement en mode « story » : une information par page, barres de progression en haut,
+// bouton « Suivant » ou balayage. Pages : 1 prochaine course · 2 tir du jour · 3 à faire · 4 étape précédente.
+// - Tir du jour : page absente une fois le tir du jour fait.
+// - À faire : page absente s'il n'y a aucune alerte.
+// - Étape précédente : vue une seule fois (mémorisé sur l'appareil, par joueur et par étape).
+// Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
+import { esc, fmtPts, fmtDate, fmtHour } from '../core/utils.js';
+import { photoFrame, layerStyles } from '../core/photo-frame.js';
+import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag } from '../ui.js';
+import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine } from './minigame.js';
+
+/* ---------- « Vu une fois » : bilan de l'étape précédente et résumé de la semaine ---------- */
+const seenKey = (L, kind) => `mpb-seen-${kind}-${L.me?.uid || 'x'}`;
+const seenMem = {};
+function seen(L, kind, id) {
+  const k = seenKey(L, kind);
+  try { const v = localStorage.getItem(k); if (v) seenMem[k] = v; } catch {}
+  return seenMem[k] === String(id);
+}
+function markSeen(L, kind, id) {
+  const k = seenKey(L, kind);
+  seenMem[k] = String(id);
+  try { localStorage.setItem(k, String(id)); } catch {}
+}
+const recapId = L => L.lastStage?.stage?.id || null;
+const weeklyId = L => L.weekly ? String(L.weekly.from) : null;
+
+/* ---------- Pages ---------- */
+function pageRace(L, isAdmin) {
+  const me = L.me, r = L.nextRace, st = r?.stage || L.nextStage;
+  const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
+  const n = (L.participants || []).length;
+  const rank = me?.rank_general;
+  const edit = isAdmin ? `<button type="button" class="dh-edit" data-action="daily-photo-edit" aria-label="Changer la photo">${icon('edit', 16)}<span>Photo</span></button>` : '';
+  const head = r
+    ? `<p class="sty-eyebrow">Prochaine course${r.championship ? ' · Mondiaux' : ''}</p><h1>${esc(raceTitle(r))}</h1>
+       <p class="sty-where">${st ? `${esc(stageTitle(st))}${st.country ? ' ' + flag(st.country) : ''} · ` : ''}${esc(fmtDate(r.start, { weekday: 'long', day: 'numeric', month: 'short' }))} · ${esc(fmtHour(r.start))}</p>
+       <span class="sty-count">${icon('clock', 15)} Départ dans ${countdownEl(r.start, L.now)}</span>`
+    : `<p class="sty-eyebrow">${esc(fmtDate(L.now, { weekday: 'long', day: 'numeric', month: 'long' }))}</p><h1>${L.seasonOver ? 'Saison terminée' : 'Aujourd\'hui'}</h1>`;
+  // Quelques chiffres du joueur
+  let rows = '';
+  if (me) {
+    const full = me.men >= L.settings.maxMen && me.women >= L.settings.maxWomen;
+    const leader = (L.participants || []).reduce((a, p) => (!a || (p.general || 0) > (a.general || 0) ? p : a), null);
+    const second = (L.participants || []).filter(p => p.uid !== me.uid).reduce((a, p) => (!a || (p.general || 0) > (a.general || 0) ? p : a), null);
+    const gap = rank === 1 ? (second ? me.general - (second.general || 0) : null) : leader ? (leader.general || 0) - me.general : null;
+    const inStage = r?.stageId ? L.raceList.filter(x => x.stageId === r.stageId && x.status !== 'cancelled').length : 0;
+    rows = `<div class="sty-mini">
+      <div><span>Ton équipe</span><b class="${full ? '' : 'bad'}">${me.men} H · ${me.women} F${full ? ' ✓' : ''}</b></div>
+      ${inStage ? `<div><span>Courses dans l'étape</span><b>${inStage}</b></div>` : ''}
+      ${gap !== null && n > 1 ? `<div><span>${rank === 1 ? 'Avance sur le 2<sup>e</sup>' : 'Retard sur le 1<sup>er</sup>'}</span><b>${rank === 1 ? '+' : '−'}${fmtPts(Math.abs(gap))} pts</b></div>` : ''}
+    </div>`;
+  }
+  const stats = me ? `<div class="sty-stats">
+      <div><b>${rank ? `${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup>` : '–'}</b><small>sur ${n}</small></div>
+      <div><b>${fmtPts(me.general)}</b><small>points</small></div>
+      <div><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></div>
+    </div>` : '';
+  return { key: 'course', label: 'Le Petit Globe', dark: true, html: `
+    <div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}
+    <div class="sty-race">${head}</div>
+    <div class="sty-sheet">${stats}${rows}</div>` };
+}
+
+function pageTir(L) {
+  const g = L.minigame;
+  return { key: 'tir', label: `${picto('tir', { size: 18 })} Tir du jour`, html: `
+    <div class="sty-center tir-card">
+      ${picto('tir', { size: 64, chip: true, cls: 'tuto-pk' })}
+      <h1>Le tir du jour</h1>
+      <p class="sty-lead">5 cibles, un seul essai. Blanchis les 5 et gagne ${fmtPts(g.pts)} points.</p>
+      <span class="sty-wind">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></span>
+      ${recordLine(g)}
+      <button class="btn primary block sty-tir-btn" data-action="tir-start">Prendre le pas de tir</button>
+    </div>` };
+}
+
+function pageAlerts(L) {
+  const p = nextPred(L);
+  const go = 'data-action="daily-go"';
+  const pred = p ? `<a class="feature-banner warn ${L.urgentPred ? 'urgent' : ''}" href="#/pronostics/${esc(p.id)}" ${go} data-href="#/pronostics/${esc(p.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(p))}</b><small>Départ dans ${countdownEl(p.start, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
+  const sw = L.stageWinner?.pending ? L.stageWinner.next : null;
+  const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" ${go} data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de ton équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
+  const team = teamAlertBanner(L, `${go} data-href="#/mercato"`);
+  const n = [team, pred, swHtml].filter(Boolean).length;
+  if (!n) return null;
+  return { key: 'alertes', label: '🔔 À faire', html: `
+    <div class="sty-center top">
+      ${picto('flag', { size: 56, chip: true, cls: 'tuto-pk' })}
+      <h1>${n === 1 ? 'Une chose à faire' : `${n} choses à faire`}</h1>
+      <p class="sty-lead">Touche une ligne pour t'en occuper.</p>
+      <div class="sty-alerts">${team}${pred}${swHtml}</div>
+    </div>` };
+}
+
+function pageRecap(L, { force = false } = {}) {
+  const ls = L.lastStage;
+  const showRecap = ls && (force || !seen(L, 'etape', recapId(L)));
+  const showWeekly = L.weekly && (force || !seen(L, 'semaine', weeklyId(L)));
+  if (!showRecap && !showWeekly) return null;
+  let body = '';
+  if (showRecap) {
+    const R = ls.ranking, top = R.slice(0, 3);
+    const step = (x, i) => x ? `<div class="p p${i + 1}${x.uid === L.me?.uid ? ' me' : ''}">${i === 0 && x.pts > 0 ? '<span class="crown">👑</span>' : ''}${userAvatar(x, i === 0 ? 62 : 50)}<span class="nm">${esc(x.name)}</span><div class="step"><span class="rk">${i + 1}</span><span class="pt">${fmtPts(x.pts)} pts</span></div></div>` : '<div></div>';
+    body += `<h1>Bilan de ${esc(stageTitle(ls.stage))}</h1>
+      <p class="sty-lead">${ls.races} course${ls.races > 1 ? 's' : ''}.${R[0]?.pts ? ` Meilleur joueur : <b>${esc(R[0].name)}</b>, ${fmtPts(R[0].pts)} points.` : ''}</p>
+      ${top.length >= 2 ? `<div class="sty-podium">${step(top[1], 1)}${step(top[0], 0)}${step(top[2], 2)}</div>` : ''}
+      <ol class="sty-rest">${R.slice(top.length >= 2 ? 3 : 0).map((x, k) => { const i = k + (top.length >= 2 ? 3 : 0); return `<li class="${x.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${rankBadge(i + 1)}</span>${userAvatar(x, 28)}<span class="grow">${esc(x.name)}</span><b>${fmtPts(x.pts)} pts</b></li>`; }).join('')}</ol>`;
+  }
+  if (showWeekly) body += `<div class="sty-weekly">${weeklyCardHtml(L)}</div>`;
+  return { key: 'bilan', label: showRecap ? '🏁 Étape précédente' : '🗓️ La semaine', html: `<div class="sty-center top">${body}</div>`,
+    onShow: () => { if (showRecap) markSeen(L, 'etape', recapId(L)); if (showWeekly) markSeen(L, 'semaine', weeklyId(L)); } };
+}
+
+// manual = ouverte depuis l'accueil : le bilan reste visible même déjà vu
+function pages(L, isAdmin, manual = false) {
+  return [
+    pageRace(L, isAdmin),
+    L.me && !L.minigame.mine ? pageTir(L) : null,
+    pageAlerts(L),
+    pageRecap(L, { force: manual }),
+  ].filter(Boolean);
+}
+
+export const shouldShowStory = L => !!L.me;
+
+export function storyHtml(L, isAdmin = false, manual = false) {
+  const P = pages(L, isAdmin, manual);
+  return { P, html: `<div class="sty" data-i="0" data-n="${P.length}">
+    <div class="sty-top"><div class="sty-bars">${P.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+      <div class="sty-head"><span class="sty-label">${P[0].label}</span></div></div>
+    <div class="sty-track">${P.map((p, i) => `<section class="sty-page sty-${p.key}${p.dark ? ' dark' : ''}${i ? '' : ' on'}" aria-hidden="${i ? 'true' : 'false'}" data-label="${esc(p.label)}">${p.html}</section>`).join('')}</div>
+    <div class="sty-foot"><button class="btn primary block sty-next" data-action="sty-next">${P.length > 1 ? 'Suivant' : 'C\'est parti'}</button></div>
+  </div>` };
+}
+
+// Va à la page i ; renvoie false au-delà de la dernière.
+function go(root, P, i) {
+  const n = P.length;
+  if (i < 0) i = 0;
+  if (i >= n) return false;
+  root.dataset.i = String(i);
+  root.querySelectorAll('.sty-page').forEach((el, k) => { el.classList.toggle('on', k === i); el.classList.toggle('past', k < i); el.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+  root.querySelectorAll('.sty-bars i').forEach((el, k) => { el.classList.toggle('done', k < i); el.classList.toggle('on', k === i); });
+  const page = root.querySelectorAll('.sty-page')[i];
+  root.querySelector('.sty-label').innerHTML = page.dataset.label;
+  root.classList.toggle('dark', page.classList.contains('dark'));
+  root.closest('.modal')?.classList.toggle('sty-dark', page.classList.contains('dark'));
+  root.querySelector('.sty-next').textContent = i === n - 1 ? 'C\'est parti' : 'Suivant';
+  page.scrollTop = 0;
+  try { P[i].onShow?.(); } catch (e) { console.warn(e); }
+  return true;
+}
+
+export function openStory(c, { manual = false, start = null } = {}) {
+  const { P, html } = storyHtml(c.L, c.state.isAdmin, manual);
+  const base = dailyHandlers(c);
+  let root = null;
+  const locked = () => root?.classList.contains('locked');
+  const next = d => { if (!root || locked()) return; if (!go(root, P, Number(root.dataset.i) + d) && d > 0) c.closeModal(); };
+  c.openModal(html, {
+    ...base,
+    actions: {
+      ...base.actions,
+      'sty-next': () => next(1),
+      // Pendant le tir du jour : pas de navigation (ni bouton, ni balayage) pour ne rien déclencher par erreur
+      'tir-start': async el => {
+        root?.classList.add('locked');
+        await base.actions['tir-start'](el);
+        if (!root?.querySelector('.tir, .tir-end')) root?.classList.remove('locked');   // le tir n'a pas pu démarrer
+      },
+    },
+    mount: wrap => {
+      root = wrap.querySelector('.sty');
+      wrap.querySelector('.modal').classList.add('story', 'sty-dark');
+      root.classList.add('dark');
+      go(root, P, Math.max(0, P.findIndex(p => p.key === start)));
+      root.addEventListener('tir-end', () => root.classList.remove('locked'));
+      let x0 = null, y0 = 0;
+      root.addEventListener('touchstart', e => { x0 = locked() || e.target.closest('.tir') ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+      root.addEventListener('touchend', e => {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+        if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return;
+        if (dx < 0) next(1); else go(root, P, Number(root.dataset.i) - 1);
+      }, { passive: true });
+    },
+  }, { full: true });
+}
+
+// En-tête photo rafraîchi après un changement de photo par l'administrateur
+export function storyPhotoHtml(L) {
+  const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
+  return `<div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>`;
+}

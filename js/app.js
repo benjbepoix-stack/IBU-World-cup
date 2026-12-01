@@ -4,7 +4,8 @@ import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
-import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml, reglageSheetHtml, REGLAGE_MAX } from './views/minigame.js';
+import { dailyHandlers, practiceSheetHtml, reglageSheetHtml, REGLAGE_MAX } from './views/minigame.js';
+import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import home from './views/home.js';
@@ -190,18 +191,27 @@ export function render() {
   showRefreshHint(false);
 }
 
-// Fenêtre « Aujourd'hui » à l'ouverture de l'app (et au retour après plus d'une heure en arrière-plan)
+// Story de lancement : seulement au lancement de l'app (pas à chaque actualisation de la page),
+// et de nouveau au retour après plus d'une heure en arrière-plan.
+// sessionStorage survit à l'actualisation et à la mise à jour automatique, mais pas à la fermeture de l'app.
+const STORY_KEY = 'mpb-story-shown';
 let dailyShownAt = 0;
+try { dailyShownAt = Number(sessionStorage.getItem(STORY_KEY)) || 0; } catch {}
 function maybeShowDaily(r) {
   // On attend la vérification de version : sinon la fenêtre s'ouvre, puis l'app se met à jour et en rouvre une seconde.
   if (!updateChecked || updateTo || dailyShownAt || modalStack.length || r.admin) return;
   const L = store.league();
-  if (needsTuto(store.state) || needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowDaily(L)) return;
+  if (needsTuto(store.state) || needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowStory(L)) return;
   dailyShownAt = Date.now();
-  setTimeout(() => { if (!modalStack.length) openModal(dailySheetHtml(store.league(), store.state.isAdmin), dailyHandlers(ctx()), { full: true }); }, 400);
+  try { sessionStorage.setItem(STORY_KEY, String(dailyShownAt)); } catch {}
+  setTimeout(() => { if (!modalStack.length) openStory(ctx()); }, 400);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) { dailyShownAt = 0; render(); }
+  if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) {
+    dailyShownAt = 0;
+    try { sessionStorage.removeItem(STORY_KEY); } catch {}
+    render();
+  }
 });
 
 // Visite guidée : à la création du compte, puis à la demande depuis « Plus »
@@ -405,11 +415,11 @@ function openProfile() {
 }
 
 const globalActions = {
-  'open-daily': (el, c) => openModal(dailySheetHtml(c.L, c.state.isAdmin), dailyHandlers(c), { sheet: true }),
+  'open-daily': (el, c) => openStory(c, { start: 'tir' }),
   // Photo de la fenêtre « Aujourd'hui » réglable depuis la fenêtre elle-même ; l'en-tête est rafraîchi après l'enregistrement
   'daily-photo-edit': (el, c) => {
     if (!c.state.isAdmin) return;
-    const refresh = () => { const h = document.querySelector('.daily-hero'); if (!h) return; const t = document.createElement('div'); t.innerHTML = dailySheetHtml(store.league(), true); const n = t.querySelector('.daily-hero'); if (n) h.replaceWith(n); };
+    const refresh = () => { const h = document.querySelector('.sty-photo'); if (!h) return; const t = document.createElement('div'); t.innerHTML = storyPhotoHtml(store.league()); h.replaceWith(t.firstElementChild); };
     const depth = modalStack.length;
     openPhotoEditor('aujourdhui', c);
     const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); setTimeout(refresh, 100); } });
