@@ -38,6 +38,23 @@
       }
     },
 
+    "push": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists()",
+        "tokens": {
+          "$tid": {
+            ".validate": "$tid.matches(/^[0-9a-f]{24}$/) && newData.hasChildren(['token', 'at']) && newData.child('token').isString() && newData.child('token').val().length < 1000 && newData.child('at').isNumber()"
+          }
+        },
+        "prefs": {
+          "$k": { ".validate": "($k === 'tirMode' && (newData.val() === 'daily' || newData.val() === 'special')) || ($k !== 'tirMode' && $k.matches(/^[a-zA-Z]{2,20}$/) && newData.isBoolean())" }
+        },
+        "test": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "$other": { ".validate": false }
+      }
+    },
+
     "datasets": {
       "$ds": {
         ".validate": "$ds === 'official' || $ds === 'demo'",

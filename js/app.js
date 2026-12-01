@@ -8,6 +8,8 @@ import { dailyHandlers, practiceSheetHtml, reglageSheetHtml, REGLAGE_MAX } from 
 import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
+import { openNotifications, openPushPrompt, notifStatusText } from './views/notifications.js';
+import { refreshPush, pushAsked } from './core/push.js';
 import home from './views/home.js';
 import team from './views/team.js';
 import mercato from './views/mercato.js';
@@ -88,7 +90,7 @@ export function closeModal() {
   if (!m) return;
   m.el.remove();
   try { m.handlers.onClose?.(); } catch (e) { console.warn(e); }
-  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); if (updateTo) setTimeout(applyUpdate, 300); }
+  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); if (updateTo) setTimeout(applyUpdate, 300); maybePushPrompt(); }
 }
 
 export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
@@ -187,6 +189,8 @@ export function render() {
   }
   main.dataset.route = location.hash;
   maybeShowDaily(r);
+  maybePushPrompt(r);
+  if (!pushRefreshed) { pushRefreshed = true; refreshPush(); }
   if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
   showRefreshHint(false);
 }
@@ -206,6 +210,25 @@ function maybeShowDaily(r) {
   try { sessionStorage.setItem(STORY_KEY, String(dailyShownAt)); } catch {}
   setTimeout(() => { if (!modalStack.length) openStory(ctx()); }, 400);
 }
+// Notifications : proposition d'activation, une fois par appareil, quand aucune fenêtre n'est ouverte (donc après la story)
+let pushRefreshed = false, pushPromptTimer = null;
+function maybePushPrompt(r = route().r) {
+  if (pushAsked() || r.admin) return;
+  clearTimeout(pushPromptTimer);
+  pushPromptTimer = setTimeout(() => {
+    const s = store.state;
+    if (pushAsked() || modalStack.length || !updateChecked || updateTo || !s.member || !s.dataLoaded) return;
+    const L = store.league();
+    if (needsTuto(s) || needsOnboarding(L, s) || needsTeam(L) || route().r.admin) return;
+    if (!dailyShownAt && shouldShowStory(L)) return;   // la story passe d'abord
+    openPushPrompt(ctx());
+  }, 1500);
+}
+// Toucher une notification quand l'app est déjà ouverte : le service worker demande d'aller à l'écran concerné
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (e.data?.type !== 'open') return;
+  try { const u = new URL(e.data.url); while (modalStack.length) closeModal(); if (u.hash && u.hash !== location.hash) location.hash = u.hash; else render(); } catch { /* adresse invalide */ }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && dailyShownAt && Date.now() - dailyShownAt > 3600e3) {
     dailyShownAt = 0;
@@ -399,6 +422,7 @@ function openProfile() {
         <button type="button" class="btn ghost" data-action="pf-remove" hidden>Retirer la photo</button></div></div>
       <label>Pseudo<input name="name" maxlength="40" required autocomplete="nickname" value="${esc(me.name || '')}"></label>
       <p class="keep muted small">Votre pseudo et votre photo sont visibles par les joueurs de la ligue.</p>
+      <button type="button" class="more-item ntf-entry" data-action="notif-open">${icon('bell', 22)}<span><b>Notifications</b><small>${esc(notifStatusText())}</small></span>${icon('chevron', 18)}</button>
       <button class="btn primary block">Enregistrer</button>
     </form>`, {
     mount: wrap => {
@@ -435,7 +459,7 @@ const globalActions = {
     const item = (href, ic, label, sub) => `<a class="more-item" href="${href}" data-action="more-go">${icon(ic, 22)}<span><b>${label}</b><small>${sub}</small></span>${icon('chevron', 18)}</a>`;
     const me = s.member || {};
     openModal(`<h2>Plus</h2><div class="more-list">
-      <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Modifier mon pseudo et ma photo</small></span>${icon('chevron', 18)}</button>
+      <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Pseudo, photo et notifications</small></span>${icon('chevron', 18)}</button>
       ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
       ${item('#/trophees', 'trophy', 'Trophées', 'Le palmarès de la saison')}
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
@@ -447,6 +471,7 @@ const globalActions = {
     </div>`, {}, { sheet: true });
   },
   'profile-open': () => { closeModal(); openProfile(); },
+  'notif-open': (el, c) => { closeModal(); openNotifications(c); },
   'tuto-next': el => { const root = el.closest('.tuto'); if (!tutoGo(root, Number(root.dataset.i) + 1)) tutoFinish(); },
   'tuto-done': () => tutoFinish(),
   'tuto-replay': () => { closeModal(); tutoReplay = true; render(); },

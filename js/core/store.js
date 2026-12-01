@@ -40,6 +40,8 @@ function emit() {
   queueMicrotask(() => { emitQueued = false; listeners.forEach(f => f()); });
 }
 export const now = () => (backend ? backend.now() : Date.now());
+// Robot des notifications (Node) : force le recalcul de league() après avoir modifié state à la main
+export function invalidate() { version++; }
 
 function reportError(where, e) {
   console.error(where, e);

@@ -98,6 +98,15 @@ Si l'IBU vous accorde une clé d'accès officielle, l'ancien robot (données bia
 
 En secours : **Administration › Résultats › Coller un classement**, puis collez le tableau copié depuis la page de résultats.
 
+## 4 ter. Notifications push
+
+Les joueurs activent les notifications dans **Plus › Mon profil › Notifications** (sur iPhone : app ajoutée à l'écran d'accueil, iOS 16.4 ou plus récent) et choisissent les types qu'ils veulent recevoir : prono à faire (2 h avant), stage winners et équipe incomplète (la veille de l'étape), mercato (ouverture, 3 h avant la fermeture), résultats d'une course, bilan d'étape, « quelqu'un te double », tir du jour (chaque matin ou tirs spéciaux seulement), Discussion, événements spéciaux (une semaine avant). Rien entre 22 h et 8 h, sauf le rappel de prono.
+
+- **Envoi** : le robot `.github/workflows/push.yml` (`scripts/push/robot.mjs`) suit la ligue en temps réel et envoie via Firebase Cloud Messaging. Les règles d'envoi sont dans `scripts/push/plan.mjs` ; simulation sans envoi : `node scripts/push/test-plan.mjs`.
+- **Mise en place** (une fois) : clé « Certificats Web Push » dans `vapidKey` (`js/config/firebase-config.js`) et secret GitHub `FIREBASE_SERVICE_ACCOUNT` (contenu du fichier .json du compte de service Firebase). Sans ce secret, le robot ne fait rien.
+- **Données** : `push/{uid}` (jetons des appareils, préférences, demande de test), lisible par le joueur seul ; mémoire du robot dans `private/push`.
+- **Arrêter** : onglet Actions › Notifications push › « Disable workflow ».
+
 ## 5. Règles du jeu (paramétrables)
 
 - **Budget** : 100 M au départ. Budget disponible = budget initial − achats + ventes + gains de pronostics.
