@@ -1,5 +1,5 @@
 // Fenêtre de lancement en mode « story » : une information par page, barres de progression en haut,
-// bouton « Suivant » ou balayage. Pages : 1 prochaine course · 2 tir du jour · 3 à faire · 4 étape précédente.
+// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · 2 tir du jour · 3 à faire · (globes pendant la finale) · 4 étape précédente.
 // - Tir du jour : page absente une fois le tir du jour fait.
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : vue une seule fois (mémorisé sur l'appareil, par joueur et par étape).
@@ -7,7 +7,8 @@
 import { esc, fmtPts, fmtDate, fmtHour } from '../core/utils.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag } from '../ui.js';
-import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine } from './minigame.js';
+import { globesLiveHtml } from './globes-live.js';
+import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine, specialLine } from './minigame.js';
 
 /* ---------- « Vu une fois » : bilan de l'étape précédente et résumé de la semaine ---------- */
 const seenKey = (L, kind) => `mpb-seen-${kind}-${L.me?.uid || 'x'}`;
@@ -62,13 +63,14 @@ function pageRace(L, isAdmin) {
     <div class="sty-sheet">${stats}${rows}</div>` };
 }
 
-function pageTir(L) {
+export function pageTir(L) {
   const g = L.minigame;
   return { key: 'tir', label: `${picto('tir', { size: 18 })} Tir du jour`, html: `
     <div class="sty-center tir-card">
       ${picto('tir', { size: 64, chip: true, cls: 'tuto-pk' })}
-      <h1>Le tir du jour</h1>
-      <p class="sty-lead">5 cibles, un seul essai. Blanchis les 5 et gagne ${fmtPts(g.pts)} points.</p>
+      <h1>${g.special ? 'Le tir spécial' : 'Le tir du jour'}</h1>
+      <p class="sty-lead">5 cibles${g.special ? ' plus petites' : ''}, un seul essai. Blanchis les 5 et gagne ${fmtPts(g.pts)} points.</p>
+      ${specialLine(g)}
       <span class="sty-wind">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></span>
       ${recordLine(g)}
       <button class="btn primary block sty-tir-btn" data-action="tir-start">Prendre le pas de tir</button>
@@ -112,12 +114,61 @@ function pageRecap(L, { force = false } = {}) {
     onShow: () => { if (showRecap) markSeen(L, 'etape', recapId(L)); if (showWeekly) markSeen(L, 'semaine', weeklyId(L)); } };
 }
 
+// Événements spéciaux : annoncés dans les 7 jours avant la 1re course de l'étape (ou pendant l'étape si on l'a manqué).
+// Vu une seule fois par événement (mémorisé sur l'appareil).
+export function upcomingEvent(L) {
+  const t = L.now;
+  const st = L.stageList.find(s => (s.home || s.finale || s.championship) && s.first && s.last && s.last > t && s.first - t <= 7 * 86400e3);
+  if (!st) return null;
+  const S = L.settings;
+  if (st.championship) return { id: 'mondiaux-' + st.id, stage: st, pk: 'trophy', kicker: 'Événement spécial', title: 'Les Mondiaux arrivent',
+    lead: `Les Championnats du monde, le grand tournant de la saison.`,
+    rules: [[`Points Fantasy ×${S.championshipCoef}`, 'sur toutes les courses des Mondiaux'], [`Pronostics ×${S.championshipPredCoef}`, 'tous les gains doublés'], ['Tableau des médailles', 'pronostic des 3 meilleures nations']], cls: 'worlds' };
+  if (st.home) return { id: 'domicile-' + st.id, stage: st, pk: 'flag', kicker: 'Étape à domicile', title: `${esc(st.location || 'Le Grand-Bornand')}, on est chez nous !`,
+    lead: `Sur toute l'étape, les biathlètes français rapportent deux fois plus. Pense à recruter des Bleus avant la fermeture du mercato.`,
+    rules: [[`Français ×${S.homeStageCoef}`, 'points Fantasy de chaque biathlète français'], ['Tir spécial', `le ${fmtDate(st.first, { weekday: 'long', day: 'numeric', month: 'long' })} : cibles plus petites, points ×2`]], cls: 'home', cta: ['#/mercato', 'Aller au mercato'] };
+  return { id: 'finale-' + st.id, stage: st, pk: 'globe', kicker: 'Finale de la saison', title: `${esc(st.location || 'Holmenkollen')}, la dernière étape`,
+    lead: `Tout se joue maintenant : les pronostics comptent double et les globes sont révélés en direct.`,
+    rules: [[`Pronostics ×${S.finalePredCoef}`, 'sur toutes les courses de la finale'], ['Globes en direct', 'ton classement projeté avec les globes, dans Classements'], ['Tir spécial', 'le dernier jour : cibles plus petites, points ×2']], cls: 'finale', cta: ['#/pronostics', 'Faire mes pronostics'] };
+}
+export function pageEvent(L, { force = false } = {}) {
+  const e = upcomingEvent(L);
+  if (!e || (!force && seen(L, 'evenement', e.id))) return null;
+  const st = e.stage, t = L.now;
+  const when = st.first > t ? `Premier départ dans ${countdownEl(st.first, t)}` : 'C\'est en ce moment';
+  return { key: 'evenement', label: `${picto(e.pk, { size: 18 })} ${e.kicker}`, html: `
+    <div class="sty-center sty-event ${e.cls}">
+      ${picto(e.pk, { size: 64, chip: true, cls: 'tuto-pk' })}
+      <p class="sty-eyebrow">${e.kicker}${st.country ? ' ' + flag(st.country) : ''}</p>
+      <h1>${e.title}</h1>
+      <p class="sty-lead">${e.lead}</p>
+      <ul class="sty-rules">${e.rules.map(([b, s]) => `<li><b>${b}</b><small>${esc(s)}</small></li>`).join('')}</ul>
+      <span class="sty-count">${icon('clock', 15)} ${when}</span>
+      ${e.cta ? `<a class="btn primary block" href="${e.cta[0]}" data-action="daily-go" data-href="${e.cta[0]}">${e.cta[1]}</a>` : ''}
+    </div>`,
+    onShow: () => markSeen(L, 'evenement', e.id) };
+}
+
+// Finale de saison : globes en direct pendant l'étape finale ; la révélation finale n'est montrée qu'une fois
+export function pageGlobes(L, { force = false } = {}) {
+  const G = L.globesLive;
+  if (!G || (G.phase === 'final' && !force && seen(L, 'globes', 'final'))) return null;
+  return { key: 'globes', label: `${picto('globe', { size: 18 })} Globes de cristal`, html: `
+    <div class="sty-center top">
+      <h1>${G.phase === 'final' ? 'La révélation des globes' : 'Les globes en direct'}</h1>
+      ${globesLiveHtml(L, { compact: true })}
+    </div>`,
+    onShow: () => { if (G.phase === 'final') markSeen(L, 'globes', 'final'); } };
+}
+
 // manual = ouverte depuis l'accueil : le bilan reste visible même déjà vu
 function pages(L, isAdmin, manual = false) {
   return [
     pageRace(L, isAdmin),
+    pageEvent(L, { force: manual }),
     L.me && !L.minigame.mine ? pageTir(L) : null,
     pageAlerts(L),
+    pageGlobes(L, { force: manual }),
     pageRecap(L, { force: manual }),
   ].filter(Boolean);
 }

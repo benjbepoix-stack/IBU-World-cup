@@ -1266,3 +1266,30 @@ html { background: #f3f8fb; }
 .sty-rest .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sty-weekly { width: 100%; text-align: left; margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .sty-page { transition: opacity .2s; transform: none !important; } }
+
+/* Événements spéciaux de la saison : tir spécial, globes en direct */
+.badge.gold { background: var(--gold-soft); color: var(--gold); }
+.tir-special { display: inline-block; margin: 8px 0 4px; padding: 6px 12px; border-radius: 99px; background: var(--gold-soft); color: #7a5a14; font-size: 13.5px; font-weight: 600; }
+.globes-live .gl-tops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.globes-live .gl-top { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 13px; min-width: 0; }
+.globes-live .gl-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globes-live .gl-top small { color: var(--muted); font-weight: 600; }
+.globes-live .gl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.globes-live .gl-list li { display: flex; align-items: center; gap: 10px; }
+.globes-live .gl-list li.me { font-weight: 600; }
+.globes-live .gl-up { color: var(--green); font-size: 12px; font-weight: 700; }
+.globes-live .gl-down { color: var(--red); font-size: 12px; font-weight: 700; }
+.globes-live .gl-mine { font-size: 16px; margin: 4px 0; }
+.globes-live.final { box-shadow: 0 0 0 1.5px rgba(184, 137, 43, .45), var(--shadow); }
+.sty .globes-live { text-align: left; width: 100%; }
+/* Story : page « événement spécial » (la semaine avant l'étape) */
+.sty-event .sty-eyebrow { color: #8a6418; opacity: 1; }
+.sty-event .sty-count { align-self: center; background: var(--gold-soft); color: #6b4c10; }
+.sty-rules { list-style: none; margin: 6px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.sty-rules li { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(184, 137, 43, .25), 0 6px 18px rgba(12, 32, 51, .06); }
+.sty-rules b { font: 700 17px/1.2 var(--display); color: #0c2033; }
+.sty-rules small { font-size: 13.5px; color: #5a6c7d; }
+.sty-event .btn { max-width: 360px; margin-top: 6px; }
+.modal.full .sty .globes-live .card-head h2 { color: var(--text); font-size: 19px; text-transform: none; padding-right: 0; margin: 0; display: flex; align-items: center; gap: 8px; }
+.sty .globes-live { padding: 16px; }
+.sty .globes-live .gl-list li { font-size: 14.5px; }

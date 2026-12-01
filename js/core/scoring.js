@@ -208,6 +208,9 @@ export function ownershipAt(team, t = Infinity) {
 // Championnats du monde : étape repérée par son nom (ou cochée par l'administrateur).
 export const isChampionship = stage => !!(stage && (stage.championship || /world championships|championnats? du monde|mondiaux/i.test(stage.name || '')));
 
+// Étape à domicile : étape organisée dans le pays de la ligue (Le Grand-Bornand pour la France).
+export const isHomeStage = (stage, nation) => !!(stage && nation && (stage.home || stage.country === nation));
+
 // Pronostic des globes de cristal : top 3 final du classement général, par sexe.
 // Globes de cristal : comparé au classement général (mi-saison ou final). Rapporte des points Fantasy.
 export function evaluateGlobes(pred, standings, scoringIn, tag = '') {
@@ -237,7 +240,7 @@ export function teamComplete(owned, athletes, full = { M: 5, F: 5 }) {
 }
 
 export function computeRaceScores({ race, result, athletes, teams, predictions, scoring, rewards, participantIds, now, boost, stageWinners, fullTeam, coupExcluded }) {
-  const kF = Number(boost?.fantasy) || 1, kP = Number(boost?.pred) || 1;
+  const kF = Number(boost?.fantasy) || 1, kP = Number(boost?.pred) || 1, home = boost?.home || null;
   const a = analyze(race, result, athletes);
   const ap = athletePoints(race, a, scoring);
   const uids = new Set([...(participantIds || []), ...Object.keys(teams || {}), ...Object.keys(predictions || {})]);
@@ -248,7 +251,9 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     let fantasy = 0;
     // Stage winner : points du biathlète choisi pour l'étape multipliés (s'il est dans l'équipe au départ)
     const sw = stageWinners?.[uid], kSW = Number(mergeScoring(scoring).stageWinnerCoef) || 1;
-    for (const id of owned.keys()) { const p = (ap[id]?.total || 0) * (sw && (sw.M === id || sw.F === id) ? kSW : 1); ownedPts[id] = round1(p * kF); fantasy += p; }
+    // Étape à domicile : points des biathlètes de la nation hôte multipliés
+    const kHome = id => home && athletes?.[id]?.nation === home.nation ? Number(home.coef) || 1 : 1;
+    for (const id of owned.keys()) { const p = (ap[id]?.total || 0) * (sw && (sw.M === id || sw.F === id) ? kSW : 1) * kHome(id); ownedPts[id] = round1(p * kF); fantasy += p; }
     // Équipe incomplète au départ : aucun point Fantasy sur la course (règle en vigueur depuis FULL_TEAM_RULE_FROM)
     const incomplete = (race.start || 0) >= FULL_TEAM_RULE_FROM && owned.size > 0 && !teamComplete(owned, athletes, fullTeam);
     if (incomplete) { fantasy = 0; for (const id in ownedPts) ownedPts[id] = 0; }
@@ -268,7 +273,7 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     computedAt: now || Date.now(),
     athletes: ap,
     users,
-    boost: kF !== 1 || kP !== 1 ? { fantasy: kF, pred: kP } : null,
+    boost: kF !== 1 || kP !== 1 || home ? { fantasy: kF, pred: kP, ...(home ? { home } : {}) } : null,
     summary: { winnerId: a.winnerId, podium: a.podium, bestSkiId: a.bestSkiId, bestShooterId: a.bestShooterId, winnerMisses: a.winnerMisses, frenchTop10: a.frenchTop10 },
   };
 }

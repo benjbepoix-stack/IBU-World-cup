@@ -179,7 +179,7 @@ export default {
       const open = openId === r.id;
       return `<div class="acc ${open ? 'open' : ''}">
         <button class="acc-head" data-action="toggle" data-id="${esc(r.id)}">
-          <span class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">${raceWhere(r)} · ${esc(fmtDateTime(r.start))}</span></span>
+          <span class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}${r.finale ? ` <span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span>` : ''}</span><b>${esc(raceTitle(r))}</b><span class="muted small">${raceWhere(r)} · ${esc(fmtDateTime(r.start))}</span></span>
           <span class="right">${p ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>'}<span class="small muted">${countdownEl(r.start, L.now)}</span></span>
         </button>
         ${open ? `<div class="acc-body">${formHtml(L, r, p)}</div>` : ''}
@@ -223,7 +223,7 @@ export default {
         ${[['Place exacte au général', c.L.scoring.globeExact], ['Dans le top 10 mais mal placé', c.L.scoring.globePresence], ['Top 3 exact (par classement)', c.L.scoring.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtPts(v)} pts</b></td></tr>`).join('')}
       </tbody></table>
       <h3>Stage winners</h3><p class="muted small">Avant chaque étape, un homme et une femme de votre équipe : leurs points Fantasy sont multipliés par ${esc(c.L.scoring.stageWinnerCoef)} sur toute l'étape (onglet Équipe).</p>
-      <p class="muted small">Championnats du monde : gains multipliés par ${esc(c.L.settings.championshipPredCoef)}.</p>
+      <p class="muted small">Championnats du monde : gains multipliés par ${esc(c.L.settings.championshipPredCoef)}. Finale de la saison (Holmenkollen) : gains multipliés par ${esc(c.L.settings.finalePredCoef)}.</p>
       <p class="muted small">Les gains s'ajoutent à votre budget de recrutement dès la validation des résultats. Pour les relais, les pronostics portent sur les nations (podium uniquement).</p>`);
     },
     others: (el, c) => {
