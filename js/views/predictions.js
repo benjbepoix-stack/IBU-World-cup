@@ -94,7 +94,7 @@ let globesOpen = false;
 // Mondiaux : pronostic du tableau des médailles (3 nations dans l'ordre du total de médailles)
 function worldsCard(L, uid) {
   const w = L.worlds;
-  if (!w || (w.done && !w.preds[uid])) return '';
+  if (!w || !w.visible || (w.done && !w.preds[uid])) return '';   // visible le lendemain de la dernière course de l'étape précédente
   const mine = w.preds[uid]?.N || [];
   const S = L.scoring;
   const nat = n => n ? `${flag(n)} ${esc(NATIONS[n] || n)}` : '<span class="muted">—</span>';

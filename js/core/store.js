@@ -377,7 +377,11 @@ export function league() {
     if (champRaces.length) {
       const first = Math.min(...champRaces.map(r => r.start)), last = Math.max(...champRaces.map(r => r.start));
       const start = races[WORLDS_ID]?.start || first;
-      worlds = { id: WORLDS_ID, stage: champ, start, locked: t >= start, open: !!races[WORLDS_ID] && t < start, preds: state.predictions[WORLDS_ID] || {},
+      // Visible à partir du lendemain (0 h, heure de Paris) de la dernière course de l'étape qui précède les Mondiaux
+      const before = raceList.filter(r => isRealRace(r.id, r) && r.stageId !== champ.id && r.status !== 'cancelled' && r.start < first);
+      const prevLast = before.length ? Math.max(...before.map(r => r.start)) : null;
+      const visibleFrom = prevLast ? nextParisMidnight(prevLast) : 0;
+      worlds = { id: WORLDS_ID, stage: champ, start, visibleFrom, visible: t >= visibleFrom, locked: t >= start, open: !!races[WORLDS_ID] && t >= visibleFrom && t < start, preds: state.predictions[WORLDS_ID] || {},
         table: medalTable(champRaces.filter(r => r.validated), results, athletes), done: champRaces.every(r => r.validated) && t > last + 6 * 3600e3, races: champRaces.length };
     } }
 
@@ -691,6 +695,15 @@ export async function saveStageWinner(stageId, pick) {
   for (const g of ['M', 'F']) if (pick[g] && (!mine.has(pick[g]) || L.athletes[pick[g]]?.gender !== g)) throw new Error('Choisissez un biathlète de votre équipe.');
   if (!pick.M && !pick.F) throw new Error('Choisissez au moins un biathlète.');
   await db().set(dsPath(`predictions/${SW_PREFIX + stageId}/${state.user.uid}`), { M: pick.M || '', F: pick.F || '', updatedAt: now() });
+}
+
+// Minuit (heure de Paris) qui suit l'instant t
+function nextParisMidnight(t) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+  let m = Date.parse(`${day}T00:00:00Z`) + 86400e3;
+  // Décalage Paris (1 ou 2 h) : on recule jusqu'à tomber sur 0 h à Paris
+  for (const off of [1, 2]) { const c = m - off * 3600e3; if (new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(c)) === '00') return c; }
+  return m - 3600e3;
 }
 
 export async function saveWorldsMedals(list) {
