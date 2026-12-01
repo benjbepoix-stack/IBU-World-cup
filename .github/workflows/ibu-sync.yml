@@ -11,6 +11,7 @@ on:
     - cron: '7 * * * *'
   workflow_dispatch: {}       # lancement manuel : onglet Actions › Synchronisation des résultats › Run workflow
   push:
+    branches: [main]          # une branche de travail ne doit pas recevoir de commits de résultats
     paths: ['scripts/biathlonlive-sync.mjs', '.github/workflows/ibu-sync.yml']
 
 permissions:
