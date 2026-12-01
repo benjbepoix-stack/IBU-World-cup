@@ -1337,3 +1337,21 @@ input[type=checkbox].switch:checked::after { content: ''; transform: translateX(
 .ntf-status .ntf-steps div { background: var(--surface); }
 .ntf-ic { display: inline-flex; vertical-align: -4px; }
 .ntf-ic.blue { color: var(--accent); }
+
+/* Mercato : compteur hommes / femmes / budget fixé au-dessus de la barre d'onglets */
+.squad-dock {
+  position: fixed; z-index: 29; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + var(--safe-b) + 18px);
+  width: min(calc(100% - 32px), 420px); display: grid; grid-template-columns: 1fr 1fr 1.3fr; padding: 7px 6px;
+  background: rgba(11, 29, 46, .9); color: #fff; border-radius: 18px;
+  backdrop-filter: saturate(150%) blur(16px); -webkit-backdrop-filter: saturate(150%) blur(16px);
+  box-shadow: 0 8px 24px rgba(6, 20, 34, .28);
+}
+.squad-dock span { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.squad-dock span + span { border-left: 1px solid rgba(255, 255, 255, .14); }
+.squad-dock small { font-size: 11px; opacity: .7; }
+.squad-dock b { font-family: var(--display); font-size: 20px; font-weight: 600; letter-spacing: .02em; }
+.squad-dock .done b { color: #6fe0b8; }
+.squad-dock .budget.neg b { color: #ff8a98; }
+body[data-route="mercato"] .main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 96px); }
+body[data-route="mercato"] .refresh-hint { bottom: calc(var(--nav-h) + var(--safe-b) + 84px); }
+@media (prefers-reduced-transparency: reduce) { .squad-dock { backdrop-filter: none; -webkit-backdrop-filter: none; background: #0b1d2e; } }
