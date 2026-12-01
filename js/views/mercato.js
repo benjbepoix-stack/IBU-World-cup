@@ -50,6 +50,16 @@ function selectionCard(L) {
   return `<p class="hint">${icon('info', 15)} Mercato fermé : les achats et les ventes reprendront à l'ouverture${L.mercato.nextOpen ? ` (dans ${countdownEl(L.mercato.nextOpen, L.now)})` : ''}.</p>`;
 }
 
+// Compteur toujours visible pendant le défilement de la liste : hommes, femmes et budget restant.
+function squadDock(L) {
+  const me = L.me, S = L.settings;
+  const cell = (label, n, max) => `<span class="${n >= max ? 'done' : ''}"><small>${label}</small><b>${n}/${max}</b></span>`;
+  return `<div class="squad-dock" role="status" aria-live="polite">
+    ${cell('Hommes', me.men, S.maxMen)}${cell('Femmes', me.women, S.maxWomen)}
+    <span class="budget ${me.budget < 0 ? 'neg' : ''}"><small>Budget</small><b>${fmtM(me.budget)}</b></span>
+  </div>`;
+}
+
 export default {
   render({ L }, params) {
     if (params.query?.g && !F._fromQuery) { F.gender = params.query.g; F._fromQuery = true; }
@@ -81,7 +91,8 @@ export default {
         </select>
       </div>
     </form>
-    <div id="mlist">${listHtml(L)}</div>`;
+    <div id="mlist">${listHtml(L)}</div>
+    ${me ? squadDock(L) : ''}`;
   },
   mount(root, ctx) {
     const form = root.querySelector('#mercato-filters');
