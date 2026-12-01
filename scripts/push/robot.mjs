@@ -31,6 +31,7 @@ const messaging = getMessaging();
 // Données suivies en temps réel
 const live = { config: undefined, members: undefined, admins: undefined, push: undefined, data: undefined, ds: null };
 let memo = null;
+let busy = false, timer = null;   // déclarés avant les écoutes Firebase, qui peuvent appeler soon() tout de suite
 let ibu = null;
 const follow = (key, path) => db.ref(path).on('value', s => { live[key] = s.val() || {}; if (key === 'push' || key === 'data') soon(); }, e => log('Lecture impossible', path, e.message));
 follow('config', 'config');
@@ -66,7 +67,6 @@ setInterval(loadFeed, 5 * 60e3);
 const applyMemo = upd => { for (const [k, v] of Object.entries(upd)) { const parts = k.split('/'); let o = memo; while (parts.length > 1) { const p = parts.shift(); o = o[p] ||= {}; } if (v === null) delete o[parts[0]]; else o[parts[0]] = v; } };
 const BAD_TOKEN = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument']);
 
-let busy = false, timer = null;
 function soon() { clearTimeout(timer); timer = setTimeout(tick, 16e3); }   // Discussion, notification test : 16 s après le changement
 
 async function tick() {
