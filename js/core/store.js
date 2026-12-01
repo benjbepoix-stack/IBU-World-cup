@@ -11,10 +11,11 @@ import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
+import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
 import { values, entries, round1 } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
-const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame'];
+const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
 
 export const state = {
   booted: false, bootError: null, mode: null, online: true,
@@ -140,8 +141,11 @@ function subscribeDataset(ds) {
     });
     return;
   }
-  let pending = new Set(PUBLIC_KEYS);
+  // Le fil de discussion ne bloque pas le chargement (si les règles Firebase ne sont pas encore à jour, il reste vide)
+  let pending = new Set(PUBLIC_KEYS.filter(k => k !== 'chat'));
+  if (!subs.has('ds:chat')) subs.set('ds:chat', { off: backend.db.on(`datasets/${ds}/chat`, v => { state.data = { ...state.data, chat: v }; state.chatError = null; emit(); }, e => { state.chatError = e; emit(); }) });
   for (const k of PUBLIC_KEYS) {
+    if (k === 'chat') continue;
     sub('ds:' + k, `datasets/${ds}/${k}`, v => {
       state.data = { ...state.data, [k]: v };
       pending.delete(k);
@@ -247,6 +251,10 @@ async function mirrorRaces() {
   const firstByStage = {};
   for (const [id, r] of Object.entries({ ...(state.ibu.races || {}), ...db })) if (isRealRace(id, r) && r.stageId && r.start && r.status !== 'cancelled') firstByStage[r.stageId] = Math.min(firstByStage[r.stageId] || Infinity, r.start);
   for (const [sid, start] of Object.entries(firstByStage)) { const k = SW_PREFIX + sid; if (db[k]?.start !== start) updates[`datasets/official/races/${k}`] = { kind: 'stageWinner', stageId: sid, start, status: 'scheduled', source: 'ibu' }; }
+  // Pseudo-course du tableau des médailles : verrouillée au premier départ des Championnats du monde
+  const allStages = { ...(state.ibu.stages || {}), ...(state.data.stages || {}) };
+  const champ = Object.entries(allStages).find(([, st]) => isChampionship(st));
+  if (champ && firstByStage[champ[0]] && db[WORLDS_ID]?.start !== firstByStage[champ[0]]) updates[`datasets/official/races/${WORLDS_ID}`] = { kind: 'worldsMedals', stageId: champ[0], start: firstByStage[champ[0]], status: 'scheduled', source: 'ibu' };
   if (!Object.keys(updates).length) return;
   mirroring = true;
   try { await backend.db.update(updates); } catch (e) { reportError('mirror', e); } finally { mirroring = false; }
@@ -256,8 +264,9 @@ async function mirrorRaces() {
 // Fait en rejoignant la ligue, définitif pour la saison. Possible jusqu'au départ de la dernière course.
 
 export const GLOBES_ID = 'globes';
+export const WORLDS_ID = 'worlds-medals';   // pseudo-course : pronostic du tableau des médailles des Mondiaux
 export const SW_PREFIX = 'sw-';
-const isRealRace = (id, r) => id !== GLOBES_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
+const isRealRace = (id, r) => id !== GLOBES_ID && id !== WORLDS_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
 const raceBoost = (stage, settings) => isChampionship(stage) ? { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 } : null;
 export function globesWindow(raceArr) {
   const starts = raceArr.map(r => r?.start).filter(Boolean).sort((a, b) => a - b);
@@ -361,6 +370,21 @@ export function league() {
   }
   const tirRecordPts = Number(scoringIn.minigameRecord) || 0;
 
+  // Mondiaux : pronostic du tableau des médailles (3 nations), points attribués à la fin des Championnats
+  let worlds = null;
+  { const champ = stageList.find(st => isChampionship(st));
+    const champRaces = champ ? raceList.filter(r => isRealRace(r.id, r) && r.stageId === champ.id && r.status !== 'cancelled') : [];
+    if (champRaces.length) {
+      const first = Math.min(...champRaces.map(r => r.start)), last = Math.max(...champRaces.map(r => r.start));
+      const start = races[WORLDS_ID]?.start || first;
+      // Visible à partir du lendemain (0 h, heure de Paris) de la dernière course de l'étape qui précède les Mondiaux
+      const before = raceList.filter(r => isRealRace(r.id, r) && r.stageId !== champ.id && r.status !== 'cancelled' && r.start < first);
+      const prevLast = before.length ? Math.max(...before.map(r => r.start)) : null;
+      const visibleFrom = prevLast ? nextParisMidnight(prevLast) : 0;
+      worlds = { id: WORLDS_ID, stage: champ, start, visibleFrom, visible: t >= visibleFrom, locked: t >= start, open: !!races[WORLDS_ID] && t >= visibleFrom && t < start, preds: state.predictions[WORLDS_ID] || {},
+        table: medalTable(champRaces.filter(r => r.validated), results, athletes), done: champRaces.every(r => r.validated) && t > last + 6 * 3600e3, races: champRaces.length };
+    } }
+
   for (const p of participants) {
     const team = teams[p.uid];
     const txs = sortedTransactions(team);
@@ -389,6 +413,9 @@ export function league() {
     p.globes = { pts: 0, lines: [] };
     if (globes?.standings?.final) { const ev = evaluateGlobes(globes.preds[p.uid], globes.standings, scoringIn, 'Fin de saison · '); p.globes.final = ev; p.globes.pts += ev.pts; p.globes.lines.push(...ev.lines); }
     fantasy += p.globes.pts;
+    p.worlds = worlds?.done ? evaluateWorlds(worlds.preds[p.uid], worlds.table, scoringIn) : null;
+    if (p.worlds) fantasy += p.worlds.pts;
+    p.marketGain = marketGain(txs, athletes);
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
     p.minigamePts = p.minigameWins * (Number(scoringIn.minigameWin) || 0);
     p.minigameBest = Math.min(...values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5 && Number(x.ms) >= 1000).map(x => Number(x.ms)), Infinity);
@@ -403,6 +430,7 @@ export function league() {
     p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney);
     p.teamValue = round1(p.roster.reduce((s, x) => s + (Number(x.athlete?.price) || 0), 0));
     p.general = round1(fantasy + predMoney * Number(settings.generalPredictionWeight || 0));
+    p.stageHistory = stageHistory(p, validatedRaces, scores, stageList);
     p.men = p.roster.filter(x => x.athlete?.gender === 'M').length;
     p.women = p.roster.filter(x => x.athlete?.gender === 'F').length;
   }
@@ -412,6 +440,12 @@ export function league() {
     return sorted;
   };
   const byGeneral = rankBy('general'), byFantasy = rankBy('fantasy'), byPred = rankBy('predMoney'), byBudget = rankBy('budget'), byValue = rankBy('teamValue');
+  // Badges (calculés, rien n'est enregistré) et résumé de la semaine (le lundi)
+  const badges = computeBadges({ participants, validatedRaces, scores, stageList, predictions: state.predictions, minigame: d.minigame });
+  participants.forEach(p => { p.badges = badges[p.uid] || {}; });
+  let weekly = null; try { weekly = weeklySummary({ t, participants, validatedRaces, scores, minigame: d.minigame, athletes, force: weeklyPreview() }); } catch (e) { console.warn('Résumé de la semaine', e); }
+  // Fil de discussion de la ligue : 150 derniers messages
+  const chat = entries(d.chat).map(([id, m]) => ({ id, ...m, author: participants.find(p => p.uid === m.uid) || { name: 'Ancien joueur' } })).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-150);
 
   // Statistiques des biathlètes
   const stats = {};
@@ -475,17 +509,47 @@ export function league() {
     : null;
   // Rappel : prochaine course à venir sans pronostic, sans délai (dès que la précédente est partie)
   const pendingPred = me ? upcoming.find(r => !state.predictions[r.id]?.[me.uid]) || null : null;
+  // Dernière minute : la prochaine course part dans moins d'une heure et son pronostic manque
+  const urgentPred = pendingPred && pendingPred.id === upcoming[0]?.id && pendingPred.start - t <= 3600e3 ? pendingPred : null;
   const news = entries(d.news).map(([id, n]) => ({ id, ...n })).sort((a, b) => (b.at || 0) - (a.at || 0));
 
   cache = {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, stageWinner, nextStage: nextStage || null, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), draft: getDraft(), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
     byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
   cacheVersion = version;
   return cache;
+}
+
+// Aperçu du résumé de la semaine un autre jour que le lundi (administrateur, sur cet appareil)
+export const weeklyPreview = () => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } };
+export function toggleWeeklyPreview() { try { localStorage.setItem('lpg-weekly-preview', weeklyPreview() ? '0' : '1'); } catch { /* stockage indisponible */ } version++; emit(); }
+
+/* ------------------------------------------------------- Fil de discussion */
+const chatSeenKey = () => `lpg-chat-seen:${state.ds}:${state.user?.uid}`;
+function chatUnread(chat) {
+  let seen = 0; try { seen = Number(localStorage.getItem(chatSeenKey())) || 0; } catch { /* stockage indisponible */ }
+  return chat.filter(m => m.at > seen && m.uid !== state.user?.uid).length;
+}
+export function markChatSeen() {
+  const last = values(state.data.chat).reduce((mx, m) => Math.max(mx, m?.at || 0), 0);
+  try { if (last > (Number(localStorage.getItem(chatSeenKey())) || 0)) { localStorage.setItem(chatSeenKey(), String(last)); version++; emit(); } } catch { /* stockage indisponible */ }
+}
+export async function postChat(text) {
+  const t = String(text || '').trim().slice(0, 500);
+  if (!t) throw new Error('Écrivez un message.');
+  if (!league().me) throw new Error('Profil introuvable.');
+  const key = db().newKey(dsPath('chat'));
+  await db().set(dsPath(`chat/${key}`), { uid: state.user.uid, text: t, at: now() });
+}
+export async function deleteChat(id) { await db().set(dsPath(`chat/${id}`), null); }
+// Réaction (un emoji par joueur et par message) ; re-cliquer le même emoji l'enlève
+export async function reactChat(id, emoji) {
+  const cur = state.data.chat?.[id]?.r?.[state.user.uid];
+  await db().set(dsPath(`chat/${id}/r/${state.user.uid}`), cur === emoji ? null : emoji);
 }
 
 /* --------------------------------------------------------------- Actions */
@@ -631,6 +695,23 @@ export async function saveStageWinner(stageId, pick) {
   for (const g of ['M', 'F']) if (pick[g] && (!mine.has(pick[g]) || L.athletes[pick[g]]?.gender !== g)) throw new Error('Choisissez un biathlète de votre équipe.');
   if (!pick.M && !pick.F) throw new Error('Choisissez au moins un biathlète.');
   await db().set(dsPath(`predictions/${SW_PREFIX + stageId}/${state.user.uid}`), { M: pick.M || '', F: pick.F || '', updatedAt: now() });
+}
+
+// Minuit (heure de Paris) qui suit l'instant t
+function nextParisMidnight(t) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+  let m = Date.parse(`${day}T00:00:00Z`) + 86400e3;
+  // Décalage Paris (1 ou 2 h) : on recule jusqu'à tomber sur 0 h à Paris
+  for (const off of [1, 2]) { const c = m - off * 3600e3; if (new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(c)) === '00') return c; }
+  return m - 3600e3;
+}
+
+export async function saveWorldsMedals(list) {
+  const w = league().worlds;
+  if (!w || !w.open) throw new Error(w?.locked ? 'Le pronostic des médailles est verrouillé.' : 'Le pronostic des médailles n\'est pas encore ouvert.');
+  const N = (list || []).map(x => String(x || '').trim()).filter(Boolean);
+  if (N.length !== 3 || new Set(N).size !== 3) throw new Error('Choisissez 3 nations différentes.');
+  await db().set(dsPath(`predictions/${WORLDS_ID}/${state.user.uid}`), { N, updatedAt: now() });
 }
 
 export async function savePrediction(raceId, pred) {

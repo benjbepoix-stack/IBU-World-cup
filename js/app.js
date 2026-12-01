@@ -2,7 +2,7 @@
 
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
-import { icon, demoBadge, gageFields, gageFromForm, userAvatar, picto } from './ui.js';
+import { icon, demoBadge, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml, reglageSheetHtml, REGLAGE_MAX } from './views/minigame.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
@@ -14,6 +14,8 @@ import predictions from './views/predictions.js';
 import calendar from './views/calendar.js';
 import results from './views/results.js';
 import standings from './views/standings.js';
+import chat from './views/chat.js';
+import trophiesView from './views/trophies.js';
 import adminView, { openPhotoEditor } from './views/admin.js';
 
 const ROUTES = [
@@ -24,6 +26,8 @@ const ROUTES = [
   { id: 'calendrier', label: 'Calendrier', short: 'Agenda', icon: 'calendar', view: calendar },
   { id: 'resultats', label: 'Résultats', icon: 'results', view: results },
   { id: 'classement', label: 'Classement', short: 'Classt', icon: 'trophy', view: standings },
+  { id: 'discussion', label: 'Discussion', icon: 'chat', view: chat },
+  { id: 'trophees', label: 'Trophées', icon: 'trophy', view: trophiesView },
   { id: 'admin', label: 'Administration', icon: 'admin', view: adminView, admin: true },
 ];
 
@@ -257,6 +261,7 @@ function shell() {
     </div>
   </header>
   ${L.isDemo ? `<div class="demo-strip">${icon('info', 15)}<span>Espace <b>démonstration</b> : données fictives, séparées des données officielles.</span></div>` : ''}
+  <a id="urgent-strip" class="urgent-strip" hidden href="#/pronostics"></a>
   <main id="main" class="main"></main>
   <button id="update-hint" class="refresh-hint update" hidden data-action="app-update">${icon('refresh', 16)} Nouvelle version — mettre à jour</button>
   <button id="refresh-hint" class="refresh-hint" hidden data-action="force-render">${icon('refresh', 16)} Nouvelles données — actualiser</button>
@@ -272,7 +277,12 @@ function bandStyles(route) {
   return layerStyles(photoFrame(st, route));
 }
 function updateShell(r) {
-  const more = ['calendrier', 'resultats', 'admin'].includes(r.id);
+  const more = ['calendrier', 'resultats', 'admin', 'discussion', 'trophees'].includes(r.id);
+  // Dernière minute : bandeau rouge sur toutes les pages quand la prochaine course part dans moins d'une heure sans pronostic
+  { let u = null, t = 0; try { const L = store.league(); u = L.urgentPred; t = L.now; } catch {}
+    const strip = document.getElementById('urgent-strip');
+    if (strip) { strip.hidden = !u || r.id === 'pronostics'; if (u) strip.innerHTML = `${icon('clock', 16)}<span class="grow"><b>Pronostic à faire : ${esc(raceTitle(u))}</b> · départ dans ${countdownEl(u.start, t)}</span>${icon('arrow', 16)}`; if (u) strip.setAttribute('href', `#/pronostics/${encodeURIComponent(u.id)}`); } }
+  { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
@@ -415,6 +425,8 @@ const globalActions = {
     const me = s.member || {};
     openModal(`<h2>Plus</h2><div class="more-list">
       <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Modifier mon pseudo et ma photo</small></span>${icon('chevron', 18)}</button>
+      ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
+      ${item('#/trophees', 'trophy', 'Trophées', 'Le palmarès de la saison')}
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
       ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
       ${c.L?.me ? `<button class="more-item" data-action="reglage-open">${picto('tir', { size: 22 })}<span><b>Réglage du tir</b><small>${REGLAGE_MAX} essais par jour pour s'entraîner, sans points</small></span>${icon('chevron', 18)}</button>` : ''}

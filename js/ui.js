@@ -4,6 +4,7 @@ import { esc, initials, fmtM, fmtPts, fmtDate, fmtHour, countdown, values } from
 import { FORMATS, GENDERS, NATIONS, flagEmoji, GAGE_OPTIONS } from './core/defaults.js';
 import { PHOTOS } from './config/photos.js';
 import { picto } from './core/pictos.js';
+import { BADGES } from './core/league-extras.js';
 export { picto };
 
 const ILLUSTRATION = { sprint: 'track', pursuit: 'forest', individual: 'range', shortIndividual: 'range', mass: 'stadium', relay: 'stadium', mixedRelay: 'range', singleMixed: 'track' };
@@ -65,6 +66,7 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z"/>',
   ski: '<path d="M4 19 20 7"/><circle cx="15" cy="5" r="1.8"/><path d="m7 13 4 1 2 4"/>',
+  chat: '<path d="M4 5.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-9l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z"/><path d="M7.5 10h9M7.5 13h6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>',
   download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
   upload: '<path d="M12 16V5M7 9.5l5-5 5 5M5 20h14"/>',
@@ -230,4 +232,24 @@ export function teamAlertBanner(L, attrs = '') {
   const when = a.stage && !a.started ? `avant le début de l'étape ${esc(stageTitle(a.stage))}` : `avant la prochaine course (${esc(raceTitle(a.race))})`;
   const mercato = L.mercato.open ? '' : L.mercato.nextOpen ? ` Le mercato rouvre dans ${countdownEl(L.mercato.nextOpen, L.now)}.` : ' Le mercato est fermé.';
   return `<a class="feature-banner warn" href="#/mercato" ${attrs}><span class="fb-ico">${icon('team', 22)}</span><span class="grow"><b>Équipe incomplète · ${a.men}/${L.settings.maxMen} hommes, ${a.women}/${L.settings.maxWomen} femmes</b><small>Tu dois compléter et valider ton équipe ${when}, sinon elle ne marque aucun point.${mercato} Départ dans ${countdownEl(a.race.start, L.now)}.</small></span>${icon('arrow', 20)}</a>`;
+}
+
+// Badges d'un joueur : gagnés en couleur, à gagner en grisé (all = afficher aussi ceux à gagner)
+export function badgesHtml(p, { all = true } = {}) {
+  const got = p?.badges || {};
+  const list = BADGES.filter(b => all || got[b.id]);
+  if (!list.length) return '';
+  return `<div class="badges">${list.map(b => { const g = got[b.id]; return `<div class="badge-item ${g ? 'got' : 'locked'}" title="${esc(b.desc)}">${picto(b.pk, { size: 30, chip: true })}<b>${esc(b.label)}</b><small>${esc(g?.note ? `${b.desc} · ${g.note}` : b.desc)}</small></div>`; }).join('')}</div>`;
+}
+
+// Historique de l'équipe : une ligne par étape (la plus récente en haut), détail des biathlètes en dépliant
+export function stageHistoryHtml(L, p) {
+  const h = p?.stageHistory || [];
+  if (!h.length) return '<p class="muted small keep">Aucune course validée pour l\'instant : l\'historique se remplira après la première étape.</p>';
+  const best = Math.max(...h.map(x => x.pts), 1);
+  return `<div class="stage-hist">${h.map((s, i) => {
+    const rows = Object.entries(s.athletes).sort((a, b) => b[1] - a[1]);
+    return `<details class="sh-item" ${i === 0 ? 'open' : ''}><summary><span class="grow"><b>${esc(stageTitle(s.stage))}</b><small>${s.races} course${s.races > 1 ? 's' : ''}${s.incomplete ? ` · ${s.incomplete} sans point (équipe incomplète)` : ''}</small></span><span class="sh-bar"><span style="width:${Math.max(4, Math.round(s.pts / best * 100))}%"></span></span><b class="sh-pts">${fmtPts(s.pts)} pts</b></summary>
+      <ol class="sh-list">${rows.map(([aid, v]) => { const a = L.athletes[aid] ? { id: aid, ...L.athletes[aid] } : { name: aid }; return `<li>${avatar(a, 28)}<span class="grow">${esc(a.name)}${p.uid && L.predictions?.['sw-' + s.stageId]?.[p.uid] && Object.values(L.predictions['sw-' + s.stageId][p.uid]).includes(aid) ? ` ${picto('star', { size: 13 })}` : ''}</span><b>${fmtPts(v)} pts</b></li>`; }).join('')}</ol></details>`;
+  }).join('')}</div>`;
 }

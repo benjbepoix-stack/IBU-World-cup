@@ -1,6 +1,6 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
 let openId;   // undefined : première course ouverte par défaut ; '' : tout fermé
@@ -90,6 +90,27 @@ export function globesForm(L, uid) {
 export const globesIncomplete = p => !!p && ['M', 'F'].some(g => (p[g] || []).filter(Boolean).length < GLOBE_N);
 
 let globesOpen = false;
+
+// Mondiaux : pronostic du tableau des médailles (3 nations dans l'ordre du total de médailles)
+function worldsCard(L, uid) {
+  const w = L.worlds;
+  if (!w || !w.visible || (w.done && !w.preds[uid])) return '';   // visible le lendemain de la dernière course de l'étape précédente
+  const mine = w.preds[uid]?.N || [];
+  const S = L.scoring;
+  const nat = n => n ? `${flag(n)} ${esc(NATIONS[n] || n)}` : '<span class="muted">—</span>';
+  const table = w.table.length ? `<table class="table medal-table"><thead><tr><th>#</th><th>Nation</th><th class="num">🥇</th><th class="num">🥈</th><th class="num">🥉</th><th class="num">Total</th></tr></thead><tbody>
+    ${w.table.slice(0, 6).map((x, i) => `<tr class="${mine[i] === x.nation ? 'exact' : mine.includes(x.nation) && i < 3 ? 'near' : ''}"><td class="num">${i + 1}</td><td>${nat(x.nation)}</td><td class="num">${x.g}</td><td class="num">${x.s}</td><td class="num">${x.b}</td><td class="num"><b>${x.total}</b></td></tr>`).join('')}</tbody></table>` : '';
+  let body;
+  if (w.open) {
+    const pool = [...new Set(L.athleteList.map(a => a.nation).filter(Boolean))].sort((a, b) => (NATIONS[a] || a).localeCompare(NATIONS[b] || b, 'fr'));
+    const sel = i => `<label>${i + 1}${i ? 'e' : 're'} nation<select name="n${i}" required><option value="">—</option>${pool.map(n => `<option value="${esc(n)}" ${mine[i] === n ? 'selected' : ''}>${esc(NATIONS[n] || n)}</option>`).join('')}</select></label>`;
+    body = `<p class="muted small keep">Quelles nations finiront en tête du tableau des médailles (au total) ? Place exacte ${fmtPts(S.worldsMedalExact)} pts, dans le top 3 mais mal placée ${fmtPts(S.worldsMedalPresence)} pts. Modifiable jusqu'au premier départ, ${countdownEl(w.start, L.now)}.</p>
+      <form data-submit="worlds" class="stack"><div class="form-grid three">${sel(0)}${sel(1)}${sel(2)}</div><button class="btn primary" type="submit">${mine.length ? 'Modifier' : 'Valider mon pronostic'}</button></form>`;
+  } else if (!w.locked) body = '<p class="muted small keep">Le pronostic ouvrira quand le calendrier des Championnats du monde sera publié.</p>';
+  else body = `<div class="globe-sum"><div><span class="muted small">Mon pronostic</span><b>${mine.length ? mine.map(nat).join(' · ') : 'Aucun pronostic'}</b></div>
+      <div><span class="muted small">${w.done ? 'Points gagnés' : 'Points'}</span><b>${w.done ? `${fmtPts(L.me?.worlds?.pts || 0)} pts` : 'à la fin des Mondiaux'}</b></div></div>${table || '<p class="muted small">Le tableau des médailles se remplira après les premières courses.</p>'}`;
+  return `<div class="card worlds-card"><div class="card-head"><h2>${picto('medal1', { size: 22 })} Médailles des Mondiaux · ${esc(stageTitle(w.stage))}</h2>${w.open ? (mine.length ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>') : ''}</div>${body}</div>`;
+}
 function globesCard(L, uid) {
   const g = L.globes;
   if (!g) return '';
@@ -179,6 +200,7 @@ export default {
     return `
     <section class="page-head"><div><p class="eyebrow">Pronostics ${demoBadge(L)}</p><h1>Mes pronostics</h1></div>
       <div class="pill-stat"><span class="muted small">Gains cumulés</span><b class="pos">${fmtM(me?.predMoney || 0, true)}</b></div></section>
+    ${worldsCard(L, uid)}
     ${globesCard(L, uid)}
     <div class="card"><div class="card-head"><h2>${icon('target')} Courses à venir</h2><button class="link" data-action="rules">Barème des gains</button></div><div class="acc-list">${upHtml}</div></div>
     ${lockedHtml ? `<h2 class="section-title">Pronostics verrouillés</h2>${lockedHtml}` : ''}
@@ -218,6 +240,7 @@ export default {
   },
   submits: {
     globes: submitGlobes,
+    worlds: (f, fd, btn, c) => c.run(() => c.store.saveWorldsMedals([fd.get('n0'), fd.get('n1'), fd.get('n2')]), 'Pronostic des médailles enregistré.', btn),
     pred: (f, fd, btn, c) => {
       const raceId = fd.get('raceId');
       const g = k => fd.get(k) || '';
