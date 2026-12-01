@@ -29,7 +29,7 @@ let pe = null;
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function bandRatio(k) {
   const w = window.innerWidth || 390, h = window.innerHeight || 844;
-  if (k === 'aujourdhui') { const r = document.querySelector('.daily-hero')?.getBoundingClientRect(); return r?.width ? `${Math.round(r.width)} / ${Math.round(r.height)}` : `${Math.round(Math.min(w, 560) - 32)} / 210`; }
+  if (k === 'aujourdhui') { const r = document.querySelector('.sty-photo')?.getBoundingClientRect(); return r?.width ? `${Math.round(r.width)} / ${Math.round(r.height)}` : `${Math.round(w)} / ${Math.round(h * 0.56)}`; }
   const bandH = k === 'accueil' || k === 'connexion' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
   return `${Math.round(w)} / ${Math.round(bandH)}`;
 }

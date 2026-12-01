@@ -2,8 +2,7 @@
 // Maintenir le bouton pour retenir sa respiration (la visée se stabilise), relâcher pour tirer.
 // Retenir trop longtemps fait trembler. La fatigue augmente à chaque tir.
 import { esc, fmtPts } from '../core/utils.js';
-import { photoFrame, layerStyles } from '../core/photo-frame.js';
-import { icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner } from '../ui.js';
+import { raceTitle, picto } from '../ui.js';
 
 const W = 320, H = 150, R = 18, HIT = 17.5;          // cible noire de 18 px : la croix dedans = touché
 const CX = i => 40 + i * 60, CY = 75;
@@ -45,7 +44,7 @@ function gameHtml(w, chrono = true) {
 
 // Chrono : de la prise du pas de tir à la 5e balle
 export const fmtChrono = ms => (ms / 1000).toFixed(2).replace('.', ',') + ' s';
-const recordLine = g => g.record
+export const recordLine = g => g.record
   ? `<p class="tir-record">🏆 Record de la saison : <b>${fmtChrono(g.record.ms)}</b> · ${esc(g.record.name)}${g.recordPts ? ` <span class="muted">(+${fmtPts(g.recordPts)} pts ${g.seasonOver ? 'attribués' : 'en fin de saison'})</span>` : ''}</p>`
   : `<p class="tir-record">🏆 Pas encore de record : le meilleur chrono sur un 5/5 de la saison gagne ${fmtPts(g.recordPts)} pts.</p>`;
 
@@ -130,52 +129,7 @@ export function weeklyCardHtml(L) {
 }
 
 // Pronostic à rappeler dans la fenêtre : seulement celui de la prochaine course ; s'il est déjà validé, rien.
-const nextPred = L => L.pendingPred && L.pendingPred.id === L.nextRace?.id ? L.pendingPred : null;
-
-// Fenêtre « Aujourd'hui » affichée à l'ouverture de l'app : rappel de pronostic et tir du jour.
-export function dailySheetHtml(L, isAdmin = false) {
-  const p = nextPred(L), g = L.minigame;
-  const pred = p ? `<a class="feature-banner warn ${L.urgentPred ? 'urgent' : ''}" href="#/pronostics/${esc(p.id)}" data-action="daily-go" data-href="#/pronostics/${esc(p.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(p))}</b><small>Départ dans ${countdownEl(p.start, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
-  const game = !g.mine ? `<div class="card tir-card"><div class="row between"><b class="pk-title">${picto('tir', { size: 22 })} Tir du jour</b><span class="badge">+${fmtPts(g.pts)} pts</span></div>
-      <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></p>
-      <p class="muted small">5 cibles, 1 seul essai. Blanchissez les 5 cibles pour gagner ${fmtPts(g.pts)} points. Une faute et c'est fini pour aujourd'hui. Le vent change chaque jour : plus il est fort, plus la visée dérive.</p>
-      ${recordLine(g)}
-      <button class="btn primary block" data-action="tir-start">Prendre le pas de tir</button></div>`
-    : `<p class="muted small">Tir du jour : ${g.mine.done ? `${g.mine.hits}/5${g.mine.hits === 5 ? ` · +${fmtPts(g.pts)} pts${g.mine.ms ? ` · ${fmtChrono(g.mine.ms)}` : ''}` : ''}` : 'tentative non terminée'}. Prochain tir demain à partir de 5 h.</p>${recordLine(g)}`;
-  const sw = L.stageWinner?.pending ? L.stageWinner.next : null;
-  const swHtml = sw ? `<a class="feature-banner warn" href="#/equipe" data-action="daily-go" data-href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners à choisir : ${esc(stageTitle(sw.stage))}</b><small>Un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, L.now)}</small></span>${icon('arrow', 20)}</a>` : '';
-  const left = reglageLeft(L);
-  // Réglage proposé seulement avant le tir du jour (ensuite il reste dans le menu Plus)
-  const test = L.me && !g.mine ? `<button class="btn ghost block mt tir-test-btn" data-action="tir-reglage"${left ? '' : ' disabled'}>🎯 Réglage du tir · ${left ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}` : 'revenez demain'}</button>` : '';
-  const ls = L.lastStage;
-  const medal = i => rankBadge(i + 1);
-  const recap = ls ? `<div class="card stage-recap"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} Bilan de l'étape · ${esc(stageTitle(ls.stage))}</b><span class="badge">${ls.races} course${ls.races > 1 ? 's' : ''}</span></div>
-      <ol class="leader recap-list">${ls.ranking.map((r, i) => `<li class="${r.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${medal(i)}</span>${userAvatar(r, 28)}<span class="grow">${esc(r.name)}</span><b>${fmtPts(r.pts)} pts</b></li>`).join('')}</ol>
-      ${ls.ranking[0]?.pts ? `<p class="muted small">Meilleur joueur de l'étape : <b>${esc(ls.ranking[0].name)}</b>, avec ${fmtPts(ls.ranking[0].pts)} points Fantasy.</p>` : ''}</div>` : '';
-  return `${dailyHero(L, isAdmin)}${teamAlertBanner(L, 'data-action="daily-go" data-href="#/mercato"')}${pred}${swHtml}${game}${test}${recap}${weeklyCardHtml(L)}`;   // ordre voulu par Benjamin : prono, tir, classement
-}
-
-// En-tête photo de la fenêtre « Aujourd'hui » : prochaine étape et compte à rebours jusqu'à sa première course,
-// puis la situation du joueur. L'administrateur peut changer la photo directement depuis la fenêtre.
-function dailyHero(L, isAdmin = false) {
-  const me = L.me, ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
-  const n = (L.participants || []).length;
-  const rank = me?.rank_general;
-  const stats = me ? `<div class="dh-stats">
-      <span><b>${rank ? `${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup>` : '–'}</b><small>sur ${n}</small></span>
-      <span><b>${fmtPts(me.general)}</b><small>points</small></span>
-      <span><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></span>
-    </div>` : '';
-  const st = L.nextStage;
-  const text = st
-    ? `<p class="dh-date">Prochaine étape</p><h2>${esc(stageTitle(st))}</h2><p class="dh-next">${icon('clock', 14)} Départ dans ${countdownEl(st.first, L.now)}</p>`
-    : `<p class="dh-date">${esc(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(L.now)))}</p><h2>Aujourd'hui</h2>`;
-  const edit = isAdmin ? `<button type="button" class="dh-edit" data-action="daily-photo-edit" aria-label="Changer la photo">${icon('edit', 16)}<span>Photo</span></button>` : '';
-  return `<div class="daily-hero">
-    <div class="dh-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>
-    ${edit}<div class="dh-text">${text}</div>
-  </div>${stats}`;
-}
+export const nextPred = L => L.pendingPred && L.pendingPred.id === L.nextRace?.id ? L.pendingPred : null;
 
 // Entraînement réservé à l'administrateur : même tir, rien n'est enregistré.
 export function practiceSheetHtml() {
@@ -212,8 +166,6 @@ export function reglageSheetHtml(L) {
 const reglageBtn = (left, again = false) => left
   ? `<button class="btn primary block mt" data-action="tir-reglage-go">${again ? 'Nouvel essai' : 'Prendre le pas de tir'} · ${left} restant${left > 1 ? 's' : ''}</button>`
   : `<p class="muted small keep mt">Plus d'essai de réglage aujourd'hui. Prochains essais demain à partir de 5 h.</p>`;
-
-export function shouldShowDaily(L) { return !!L.me && (!!L.lastStage || !!L.weekly || !!L.teamAlert || !!nextPred(L) || !!L.stageWinner?.pending || !L.minigame.mine); }
 
 // Fin du tir : photo + message (québécois si 5/5), choisis par Benjamin
 const MSG_WIN = [
@@ -278,6 +230,7 @@ export function dailyHandlers(c) {
           card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! +${fmtPts(g.pts)} points` : `Raté sur la cible ${shots}.`,
             win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.',
             (newRecord ? '<p class="tir-newrec">Nouveau record de la saison !</p>' : '') + recordLine(g), win ? ms : null);
+          card.dispatchEvent(new CustomEvent('tir-end', { bubbles: true }));   // la story débloque sa navigation
         }, w);
       },
     },
