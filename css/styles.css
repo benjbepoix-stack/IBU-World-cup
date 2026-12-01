@@ -1171,9 +1171,11 @@ html { background: #f3f8fb; }
 .trophy { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 18px 12px; min-width: 0; }
 .trophy.me { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
 .trophy.last { background: linear-gradient(160deg, #fff, #fdeff1); }
-.trophy-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.trophy-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trophy small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.trophy > * { max-width: 100%; }
+.trophy-who { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; max-width: 100%; }
+.trophy-who b { min-width: 0; text-align: left; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.trophy small { color: var(--muted); font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.trophy > span { overflow-wrap: anywhere; }
 
 /* ---------- Médailles des Mondiaux ---------- */
 .form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
