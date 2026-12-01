@@ -267,7 +267,7 @@ export function dailyHandlers(c) {
         const card = el.closest('.tir-card') || el.parentElement;
         try { await c.store.startMinigame(); } catch (e) { c.toast(e.message, 'error'); return; }
         card.closest('.modal')?.querySelector('.tir-test-btn')?.remove();   // tir du jour choisi : plus de réglage dans cette fenêtre
-        const w = windOfDay(c.L.minigame.day);
+        const w = windOfDay(c.store.league().minigame.day);   // journée du tir qui vient de démarrer (la fenêtre a pu être ouverte avant 5 h)
         card.innerHTML = gameHtml(w);
         stop = runGame(card, async (hits, shots, ms) => {
           const prev = c.L.minigame.record;
@@ -281,6 +281,7 @@ export function dailyHandlers(c) {
         }, w);
       },
     },
-    mount: wrap => wrap.querySelector('[data-action="modal-close"]')?.addEventListener('click', () => stop?.()),
+    // Fenêtre fermée de n'importe quelle façon (croix, fond, changement de page) : on arrête l'animation du tir
+    onClose: () => stop?.(),
   };
 }

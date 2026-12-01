@@ -2,7 +2,7 @@
 // Usage : node scripts/sim/simulate-season.mjs [nombreDeSaisons] [scénario]
 // Utilise les vraies fonctions de l'application (points, pronostics, valeurs, globes) et le vrai calendrier.
 import { readFileSync } from 'node:fs';
-import { analyze, athletePoints, evaluatePrediction, adjustedPrice, evaluateGlobes, isRelay, mergeScoring } from '../../js/core/scoring.js';
+import { analyze, athletePoints, evaluatePrediction, adjustedPrice, evaluateGlobes, isRelay } from '../../js/core/scoring.js';
 import { DEFAULT_SETTINGS, DEFAULT_SCORING, DEFAULT_REWARDS } from '../../js/core/defaults.js';
 
 const N = Number(process.argv[2]) || 200;

@@ -80,10 +80,6 @@ export function fromLocalInput(str) {
   return Number.isNaN(t) ? null : t;
 }
 
-export function genId(prefix = '') {
-  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-}
-
 export function slug(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

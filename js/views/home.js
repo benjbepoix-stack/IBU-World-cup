@@ -1,5 +1,5 @@
-import { esc, fmtM, fmtPts, fmtDate, fmtHour, clamp } from '../core/utils.js';
-import { icon, raceTitle, raceWhere, formatTag, genderTag, countdownEl, rankBadge, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner } from '../ui.js';
+import { esc, fmtPts, fmtDate, fmtHour } from '../core/utils.js';
+import { icon, raceTitle, raceWhere, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
 
@@ -14,7 +14,6 @@ const dateRange = (a, b) => {
 export default {
   render({ L, state }) {
     const me = L.me;
-    const total = L.participants.length;
     const t = L.now;
     const next = L.nextRace;
     const stages = L.stageList.filter(s => s.first);
@@ -53,10 +52,6 @@ export default {
           ? `<p>Aucun biathlète ni course dans l'espace <b>${L.isDemo ? 'démonstration' : 'officiel'}</b>. Rendez-vous dans l'administration pour saisir le calendrier et les biathlètes officiels, ou pour charger les données de démonstration fictives.</p><a class="btn primary" href="#/admin">Ouvrir l'administration</a>`
           : '<p>L\'administrateur n\'a pas encore saisi les biathlètes et le calendrier de la saison. Revenez bientôt !</p>'}
       </div>` : '';
-
-    const budgetInit = Number(L.settings.initialBudget) || 100;
-    const squad = (me?.men || 0) + (me?.women || 0), squadMax = L.settings.maxMen + L.settings.maxWomen;
-    const meter = (v, max, cls = '') => `<span class="meter ${cls}"><i style="width:${clamp((v / (max || 1)) * 100, 0, 100)}%"></i></span>`;
 
     const list = upcoming.length ? `<ol class="upcoming">${upcoming.map(r => `
       <li><a href="#/pronostics/${esc(r.id)}">

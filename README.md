@@ -86,15 +86,15 @@ Reprenez les informations du calendrier et des résultats publiés par l'IBU (bi
 
 ## 4 bis. Synchronisation automatique des résultats (robot GitHub Actions)
 
-Un robot (`scripts/biathlonlive-sync.mjs`, lancé toutes les 15 minutes par `.github/workflows/ibu-sync.yml`) lit les pages publiques de **biathlon.live**, qui publie les résultats officiels de la Coupe du monde IBU. Il récupère le calendrier des étapes et des courses, les biathlètes, et les résultats (classement, temps, fautes au tir, relais), puis écrit `data/ibu/season.json`. L'application lit ce fichier toutes les 5 minutes et **calcule les points Fantasy et les gains sans validation**. Vos saisies manuelles restent prioritaires.
+Un robot (`scripts/biathlonlive-sync.mjs`, lancé par `.github/workflows/ibu-sync.yml`, qui synchronise toutes les 10 minutes et se relance de lui-même en fin de passage) lit les pages publiques de **biathlon.live**, qui publie les résultats officiels de la Coupe du monde IBU. Il récupère le calendrier des étapes et des courses, les biathlètes, et les résultats (classement, temps, fautes au tir, relais), puis écrit `data/ibu/season.json`. L'application lit ce fichier toutes les 5 minutes et **calcule les points Fantasy et les gains sans validation**. Vos saisies manuelles restent prioritaires.
 
 - Le robot respecte le fichier robots.txt du site, attend une seconde entre deux pages et ne relit plus les résultats déjà officiels. Usage privé et non commercial uniquement, comme le prévoient les mentions légales du site.
 - Biathlon.live ne publie pas les temps de ski : le bonus Fantasy « meilleur temps de ski » n'est donc pas attribué automatiquement. Vous pouvez le compléter à la main dans Administration › Résultats.
 - Valeurs marchandes de départ selon le classement général de la saison précédente (22 M pour le 1er, puis −0,3 M par place, 4 M minimum), puis évolution automatique après chaque course de la saison en cours.
 - Le pronostic « meilleur temps de ski » est désactivé pour l'instant (`BEST_SKI_PREDICTION` dans `js/core/defaults.js`).
-- Pour forcer une mise à jour : onglet **Actions › Synchronisation des résultats › Run workflow** sur GitHub.
+- Pour forcer une mise à jour : onglet **Actions › Synchronisation des résultats › Run workflow** sur GitHub. Pour arrêter le robot : désactiver le workflow (« Disable workflow »).
 
-Si l'IBU vous accorde une clé d'accès officielle, l'ancien robot `scripts/ibu-sync.mjs` (données biathlonresults.com, avec temps de ski) pourra être réactivé.
+Si l'IBU vous accorde une clé d'accès officielle, l'ancien robot (données biathlonresults.com, avec temps de ski) peut être récupéré dans l'historique Git (`scripts/ibu-sync.mjs`, retiré le 01/12/2026).
 
 En secours : **Administration › Résultats › Coller un classement**, puis collez le tableau copié depuis la page de résultats.
 
@@ -104,7 +104,7 @@ En secours : **Administration › Résultats › Coller un classement**, puis co
 - **Effectif** : 5 hommes et 5 femmes. Plusieurs participants peuvent posséder le même biathlète. Achat et vente à la valeur marchande du moment.
 - **Mercato** (Administration › Mercato & valeurs) : *automatique* (fermé de la première course d'une étape jusqu'à X heures après la dernière, ouvert entre les étapes), *périodes personnalisées*, *toujours ouvert* ou *fermé*.
 - **Points Fantasy** : un biathlète rapporte des points à chaque participant qui le possédait **au départ** de la course. Barème par défaut : points IBU du classement (90, 75, 60…), bonus de palier (victoire 20, podium 10, top 10 : 5, top 20 : 2), 0 faute +8, −2 par faute, meilleur temps de ski +8, meilleur tireur +5, performances exceptionnelles (victoire sans faute +10, meilleur skieur et tireur +10, remontée de 10 places en poursuite +10), abandon −5, puis coefficient par format (individuel et mass-start ×1,1, relais ×0,6, relais mixte simple ×0,7…). En relais, chaque relayeur reçoit les points de son équipe.
-- **Sélection hors mercato** : quand le mercato est fermé, chacun peut préparer ses achats et ventes (« Sélectionner », « Prévoir la vente »). La sélection est gardée dans le navigateur et ne s'applique qu'en appuyant sur « Valider ma sélection » pendant un mercato ouvert.
+- **Mercato fermé** : pas d'achat ni de vente (ni de sélection à préparer) ; tout se fait quand le mercato rouvre.
 - **Pronostics** (verrouillés au départ, y compris côté serveur) : podium uniquement (place exacte 1 M, présent mal placé 0,4 M, podium parfait +2 M), meilleur tireur 1,5 M, fautes du vainqueur 1 M, nombre de Français dans le top 10 : 1 M. En relais, les pronostics portent sur les nations. Le vainqueur, le top 5 et le meilleur temps de ski ne sont plus demandés (`PODIUM_ONLY` et `BEST_SKI_PREDICTION` dans `js/core/defaults.js`).
 - **Championnats du monde** : les courses d'une étape nommée « World Championships » (ou « Championnats du monde ») rapportent des points Fantasy ×1,5 et des gains de pronostics ×2 (réglables). Un onglet « Mondiaux » du classement couronne le champion du monde de la ligue. Pendant l'étape, l'application passe aux couleurs or et noir (aperçu possible dans Administration › Ligue).
 - **Pronostic des globes** : en rejoignant la ligue, chacun pronostique le top 10 du classement général IBU hommes et femmes, définitif pour la saison. Il est comparé au classement général final et rapporte des **points Fantasy** : place exacte 150 pts, dans le top 10 mais mal placé 40 pts, top 3 exact +300 pts, par classement (Barèmes). Simulation d'équilibrage : `node scripts/sim/simulate-season.mjs 100`.

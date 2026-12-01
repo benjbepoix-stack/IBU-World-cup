@@ -2,7 +2,7 @@
 
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
-import { icon, demoBadge, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
+import { icon, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailySheetHtml, dailyHandlers, shouldShowDaily, practiceSheetHtml, reglageSheetHtml, REGLAGE_MAX } from './views/minigame.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
@@ -86,6 +86,7 @@ export function closeModal() {
   const m = modalStack.pop();
   if (!m) return;
   m.el.remove();
+  try { m.handlers.onClose?.(); } catch (e) { console.warn(e); }
   if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); if (updateTo) setTimeout(applyUpdate, 300); }
 }
 

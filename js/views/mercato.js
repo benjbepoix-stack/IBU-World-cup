@@ -3,7 +3,7 @@ import { NATIONS } from '../core/defaults.js';
 import { icon, avatar, flag, empty, trend, lastResultsMini, countdownEl, demoBadge } from '../ui.js';
 import { tradeActions, tradeButton } from './athlete-modal.js';
 
-const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc', onlyAvailable: false };
+const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc' };
 
 function filtered(L) {
   const q = normName(F.q);
@@ -12,7 +12,6 @@ function filtered(L) {
     (!F.gender || a.gender === F.gender) &&
     (!F.nation || a.nation === F.nation) &&
     (!F.maxPrice || Number(a.price) <= Number(F.maxPrice)) &&
-    (!F.onlyAvailable || a.active !== false) &&
     (a.active !== false || L.me?.roster.some(x => x.id === a.id)));
   const s = L.stats;
   const sorters = {
