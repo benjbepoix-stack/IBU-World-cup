@@ -9,7 +9,7 @@
 
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
-import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes } from './scoring.js';
+import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
 import { values, entries, round1 } from './utils.js';
@@ -266,6 +266,16 @@ async function mirrorRaces() {
 export const GLOBES_ID = 'globes';
 export const WORLDS_ID = 'worlds-medals';   // pseudo-course : pronostic du tableau des médailles des Mondiaux
 export const SW_PREFIX = 'sw-';
+// Points Fantasy de chaque biathlète sur les courses parties avant `race`
+function seasonPointsBefore(race, races, scores) {
+  const pts = {};
+  for (const [id, sc] of Object.entries(scores || {})) {
+    const r = races?.[id];
+    if (!r || !sc?.athletes || !((r.start || 0) < (race.start || 0))) continue;
+    for (const [aid, v] of Object.entries(sc.athletes)) pts[aid] = (pts[aid] || 0) + (Number(v?.total) || 0);
+  }
+  return pts;
+}
 const isRealRace = (id, r) => id !== GLOBES_ID && id !== WORLDS_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
 const raceBoost = (stage, settings) => isChampionship(stage) ? { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 } : null;
 export function globesWindow(raceArr) {
@@ -326,10 +336,11 @@ export function league() {
   // Points calculés automatiquement dès qu'un résultat est disponible (une validation manuelle les fige).
   const scores = { ...(d.scores || {}) };
   const scoringIn = mergeScoring(d.scoring), rewardsIn = mergeRewards(d.rewards);
-  for (const [id, r] of entries(races)) {
+  // Ordre chronologique : le coup de cœur est revérifié avec les points de la saison avant chaque course
+  for (const [id, r] of entries(races).sort((a, b) => (a[1].start || 0) - (b[1].start || 0))) {
     if (scores[id] || !isRealRace(id, r) || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
     try {
-      scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings), stageWinners: state.predictions[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
+      scores[id] = { ...computeRaceScores({ coupExcluded: coupExcludedAt(r, athletes, seasonPointsBefore(r, races, scores)), race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings), stageWinners: state.predictions[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
     } catch (e) { console.warn('Calcul impossible pour', id, e); }
   }
   const raceList = entries(races).filter(([id, r]) => isRealRace(id, r)).map(([id, r]) => ({
@@ -806,7 +817,7 @@ export const admin = {
     if (!race) throw new Error('Course introuvable.');
     if (!values(result?.rows).length) throw new Error('Aucun résultat saisi pour cette course.');
     const preds = state.predictions[raceId] || {};
-    const sc = computeRaceScores({ race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings), stageWinners: state.predictions[SW_PREFIX + race.stageId], fullTeam: { M: L.settings.maxMen, F: L.settings.maxWomen } });
+    const sc = computeRaceScores({ coupExcluded: coupExcludedAt(race, L.athletes, seasonPointsBefore(race, L.races, L.scores)), race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings), stageWinners: state.predictions[SW_PREFIX + race.stageId], fullTeam: { M: L.settings.maxMen, F: L.settings.maxWomen } });
     const prevAdjusted = (state.data.scores || {})[raceId]?.priceAdjusted;
     const updates = {};
     if (adjustPrices && !prevAdjusted) {
