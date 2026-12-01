@@ -169,6 +169,8 @@ function tabLigue(L, state) {
       <label>Poids des pronostics au général (pts par M)<input name="generalPredictionWeight" type="number" step="0.5" min="0" value="${L.settings.generalPredictionWeight}"></label>
       <label>Mondiaux : coefficient des points Fantasy<input name="championshipCoef" type="number" step="0.1" min="1" value="${L.settings.championshipCoef}"></label>
       <label>Mondiaux : coefficient des gains de pronostics<input name="championshipPredCoef" type="number" step="0.1" min="1" value="${L.settings.championshipPredCoef}"></label>
+      <label>Étape à domicile (Grand-Bornand) : coefficient des points des Français<input name="homeStageCoef" type="number" step="0.1" min="1" value="${L.settings.homeStageCoef}"></label>
+      <label>Finale de saison (Holmenkollen) : coefficient des gains de pronostics<input name="finalePredCoef" type="number" step="0.1" min="1" value="${L.settings.finalePredCoef}"></label>
       <label>Gage final du dernier (à fixer après l'étape du Grand-Bornand, vide = vote en cours)<input name="gageFinal" maxlength="140" list="gage-props" value="${esc(L.settings.gageFinal || '')}" placeholder="${esc(L.gage.proposals[0]?.text || 'Choisir parmi les propositions')}"></label>
       <datalist id="gage-props">${L.gage.proposals.map(x => `<option value="${esc(x.text)}">${x.votes} vote(s)</option>`).join('')}</datalist>
       <div class="full row end"><button class="btn primary">Enregistrer</button></div>
@@ -822,7 +824,7 @@ export default {
     invite: (f, fd, btn, c) => c.run(() => c.store.admin.setInviteCode(fd.get('code').trim()), 'Code d\'invitation enregistré.', btn),
     settings: (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
       leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
-      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
+      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, homeStageCoef: Number(fd.get('homeStageCoef')) || 1, finalePredCoef: Number(fd.get('finalePredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
     }), 'Paramètres enregistrés.', btn),
     'mercato-mode': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ mercatoMode: fd.get('mercatoMode'), mercatoBufferHours: Number(fd.get('mercatoBufferHours')) || 0, maxTransfers: Math.max(0, Math.round(Number(fd.get('maxTransfers')) || 0)) }), 'Mercato mis à jour.', btn),
     'add-period': (f, fd, btn, c) => {

@@ -1,4 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
+import { globesLiveHtml } from './globes-live.js';
 import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
@@ -78,6 +79,7 @@ export default {
     return `
     <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
     <div class="seg tabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
+    ${globesLiveHtml(L)}
     ${podium(list3(L, tab), tab === 'worlds')}
     <div class="card">${body}</div>
     ${gageCard(L)}

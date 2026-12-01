@@ -64,6 +64,8 @@ export const DEFAULT_SETTINGS = {
   priceMax: 26,                 // (30 → 26) : la meilleure équipe devient abordable vers les Mondiaux, pas avant
   championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
   championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés
+  homeStageCoef: 2,             // Étape à domicile (Le Grand-Bornand) : points Fantasy des biathlètes français multipliés
+  finalePredCoef: 2,            // Finale de saison (Holmenkollen) : gains de pronostics multipliés
   gageFinal: '',                // gage du dernier, arrêté par l'administrateur après le Grand-Bornand
 };
 
@@ -118,6 +120,16 @@ export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus
 // Revérifié au départ de la course : s'il est entré dans ces listes entre-temps, le choix reste mais ne rapporte rien.
 // Appliqué aux courses qui partent à partir du 1er décembre 2026 (décision de Benjamin du 01/12/2026).
 export const COUP_DE_COEUR_RECHECK_FROM = Date.parse('2026-12-01T00:00:00+01:00');
+
+// Événements spéciaux de la saison (choisis par Benjamin le 01/12/2026).
+// Ils ne s'appliquent qu'à partir de cette date : aucun score passé ne change.
+export const SEASON_EVENTS_FROM = Date.parse('2026-12-02T00:00:00+01:00');
+export const HOME_NATION = 'FRA';            // étape à domicile = étape organisée en France (Le Grand-Bornand cette saison)
+// Tir du jour « spécial » : cibles plus petites, points doublés.
+// Dates fixes, plus le 1er jour de course du Grand-Bornand et des Mondiaux et le dernier jour de la finale.
+export const TIR_SPECIAL_FIXED = { '2026-12-25': 'Noël', '2027-01-01': 'Nouvel An' };
+export const TIR_SPECIAL_COEF = 2;           // points du tir du jour multipliés
+export const TIR_SPECIAL_SCALE = 0.75;       // taille des cibles (et de la zone de touche)
 
 export const SCORING_LABELS = {
   bonusWin: 'Bonus victoire', bonusPodium: 'Bonus podium (2e-3e)', bonusTop10: 'Bonus top 10', bonusTop20: 'Bonus top 20',

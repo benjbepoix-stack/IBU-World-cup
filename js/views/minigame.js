@@ -3,6 +3,7 @@
 // Retenir trop longtemps fait trembler. La fatigue augmente à chaque tir.
 import { esc, fmtPts } from '../core/utils.js';
 import { raceTitle, picto } from '../ui.js';
+import { TIR_SPECIAL_SCALE, TIR_SPECIAL_COEF } from '../core/defaults.js';
 
 const W = 320, H = 150, R = 18, HIT = 17.5;          // cible noire de 18 px : la croix dedans = touché
 const CX = i => 40 + i * 60, CY = 75;
@@ -24,11 +25,16 @@ export function windOfDay(day) {
   const label = speed <= 2 ? 'calme' : speed <= 5 ? 'modéré' : speed <= 8 ? 'fort' : 'très fort';
   return { speed, dir, level, label, text: `${dir < 0 ? '←' : '→'} ${speed} m/s · ${label}` };
 }
+// Conditions du tir pour une journée : vent du jour + cibles plus petites les jours de tir spécial
+export const tirConditions = g => ({ ...windOfDay(g.day), scale: g.special ? TIR_SPECIAL_SCALE : 1, special: g.special || null });
+// Bandeau « tir spécial » (story, réglage)
+export const specialLine = g => g.special
+  ? `<p class="tir-special">⭐ Tir spécial · ${esc(g.special)} : cibles plus petites, points ×${TIR_SPECIAL_COEF}</p>` : '';
 
 function gameHtml(w, chrono = true) {
-  const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R}"/>`).join('');
+  const targets = [0, 1, 2, 3, 4].map(i => `<circle class="tg" data-i="${i}" cx="${CX(i)}" cy="${CY}" r="${R * (w.scale || 1)}"/>`).join('');
   return `<div class="tir">
-    <div class="tir-head"><span class="tir-wind" id="tir-wind">Vent ${esc(w.text)}</span>${chrono ? '<span class="tir-chrono" id="tir-chrono">0,00 s</span>' : ''}<span class="tir-count" id="tir-count">0 / 5</span></div>
+    <div class="tir-head"><span class="tir-wind" id="tir-wind">${w.special ? '⭐ ' : ''}Vent ${esc(w.text)}</span>${chrono ? '<span class="tir-chrono" id="tir-chrono">0,00 s</span>' : ''}<span class="tir-count" id="tir-count">0 / 5</span></div>
     <div class="tir-range">
       <svg viewBox="0 0 ${W} ${H}" class="tir-plate" aria-hidden="true">
         <rect x="6" y="${CY - 34}" width="${W - 12}" height="68" rx="34" class="plate"/>
@@ -84,7 +90,7 @@ function runGame(root, onEnd, w) {
   const release = e => {
     e.preventDefault(); if (over || !holding) return;
     holding = false; bar.style.transform = 'scaleX(0)'; bar.classList.remove('over'); btn.classList.remove('holding');
-    const hit = Math.hypot(x - CX(shot), y - CY) <= HIT;
+    const hit = Math.hypot(x - CX(shot), y - CY) <= HIT * (w.scale || 1);
     const tg = root.querySelector(`.tg[data-i="${shot}"]`);
     tg.classList.add(hit ? 'hit' : 'miss');
     if (navigator.vibrate) navigator.vibrate(hit ? 15 : [30, 40, 30]);
@@ -159,7 +165,7 @@ export const reglageLeft = L => Math.max(0, REGLAGE_MAX - reglageUsed(L));
 export function reglageSheetHtml(L) {
   const left = reglageLeft(L);
   return `<h2>Réglage du tir</h2><div class="card tir-card practice"><div class="row between"><b class="pk-title">${picto('tir', { size: 22 })} Entraînement</b><span class="badge">0 pt</span></div>
-    <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(L.minigame.day).text)}</b></p>
+    <p class="tir-forecast">🌬️ Vent du jour : <b>${esc(windOfDay(L.minigame.day).text)}</b></p>${specialLine(L.minigame)}
     <p class="muted small keep">${REGLAGE_MAX} essais par jour pour régler votre visée, avec le vent du jour. Ils ne rapportent aucun point et ne comptent pas pour le tir du jour.</p>
     ${reglageBtn(left)}</div>`;
 }
@@ -195,7 +201,7 @@ export function dailyHandlers(c) {
         if (!L.me || !reglageLeft(L)) return;
         reglageUse(L);
         const card = el.closest('.tir-card') || el.parentElement;
-        const w = windOfDay(L.minigame.day);
+        const w = tirConditions(L.minigame);                // mêmes conditions que le tir du jour (cibles réduites les jours spéciaux)
         card.innerHTML = gameHtml(w, false);                 // réglage : pas de chrono, le temps ne compte pas
         stop = runGame(card, (hits, shots) => {
           const win = hits === 5;
@@ -219,7 +225,7 @@ export function dailyHandlers(c) {
         const card = el.closest('.tir-card') || el.parentElement;
         try { await c.store.startMinigame(); } catch (e) { c.toast(e.message, 'error'); return; }
         card.closest('.modal')?.querySelector('.tir-test-btn')?.remove();   // tir du jour choisi : plus de réglage dans cette fenêtre
-        const w = windOfDay(c.store.league().minigame.day);   // journée du tir qui vient de démarrer (la fenêtre a pu être ouverte avant 5 h)
+        const w = tirConditions(c.store.league().minigame);   // journée du tir qui vient de démarrer (la fenêtre a pu être ouverte avant 5 h)
         card.innerHTML = gameHtml(w);
         stop = runGame(card, async (hits, shots, ms) => {
           const prev = c.L.minigame.record;

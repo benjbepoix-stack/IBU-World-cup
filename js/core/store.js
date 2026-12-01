@@ -8,8 +8,8 @@
 //                                    athletes, results, scores, teams, predictions, news, bots
 
 import { createBackend } from './backend.js';
-import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText } from './defaults.js';
-import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, evaluateGlobes, coupExcludedAt } from './scoring.js';
+import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
+import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
 import { values, entries, round1 } from './utils.js';
@@ -277,7 +277,36 @@ function seasonPointsBefore(race, races, scores) {
   return pts;
 }
 const isRealRace = (id, r) => id !== GLOBES_ID && id !== WORLDS_ID && !String(id).startsWith(SW_PREFIX) && !r?.kind;
-const raceBoost = (stage, settings) => isChampionship(stage) ? { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 } : null;
+// Coefficients d'une course : Mondiaux, étape à domicile (Grand-Bornand), finale de saison (Holmenkollen).
+// Les deux derniers ne valent que pour les courses parties après SEASON_EVENTS_FROM (aucun score passé ne change).
+function raceBoost(race, stage, settings, finaleId) {
+  if (isChampionship(stage)) return { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 };
+  if (!race?.start || race.start < SEASON_EVENTS_FROM) return null;
+  const b = {};
+  const kH = Number(settings?.homeStageCoef) || 1;
+  if (kH !== 1 && isHomeStage(stage, HOME_NATION)) b.home = { nation: HOME_NATION, coef: kH };
+  const kP = Number(settings?.finalePredCoef) || 1;
+  if (kP !== 1 && finaleId && race.stageId === finaleId) b.pred = kP;
+  return Object.keys(b).length ? b : null;
+}
+// Finale de saison : étape de la dernière course prévue
+function finaleStageId(races) {
+  let best = null;
+  for (const [id, r] of Object.entries(races || {})) if (isRealRace(id, r) && r.stageId && r.start && r.status !== 'cancelled' && (!best || r.start > best.start)) best = r;
+  return best?.stageId || null;
+}
+// Tir du jour « spécial » : dates fixes + 1er jour de course à domicile et des Mondiaux + dernier jour de la finale
+const parisDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+export function tirSpecialDays(stageList) {
+  const days = { ...TIR_SPECIAL_FIXED };
+  const firstDay = (s, label, last = false) => { const rs = (s?.races || []).filter(r => r.status !== 'cancelled' && r.start); if (rs.length) days[parisDay(last ? rs[rs.length - 1].start : rs[0].start)] ||= label; };
+  firstDay(stageList.find(s => s.home), 'Étape à domicile');
+  firstDay(stageList.find(s => s.championship), 'Mondiaux');
+  firstDay(stageList.find(s => s.finale), 'Finale de la saison', true);
+  const from = parisDay(SEASON_EVENTS_FROM);
+  for (const d of Object.keys(days)) if (d < from) delete days[d];
+  return days;
+}
 export function globesWindow(raceArr) {
   const starts = raceArr.map(r => r?.start).filter(Boolean).sort((a, b) => a - b);
   if (!starts.length) return null;
@@ -316,11 +345,12 @@ export function league() {
   // Points calculés automatiquement dès qu'un résultat est disponible (une validation manuelle les fige).
   const scores = { ...(d.scores || {}) };
   const scoringIn = mergeScoring(d.scoring), rewardsIn = mergeRewards(d.rewards);
+  const finaleId = finaleStageId(races);
   // Ordre chronologique : le coup de cœur est revérifié avec les points de la saison avant chaque course
   for (const [id, r] of entries(races).sort((a, b) => (a[1].start || 0) - (b[1].start || 0))) {
     if (scores[id] || !isRealRace(id, r) || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
     try {
-      scores[id] = { ...computeRaceScores({ coupExcluded: coupExcludedAt(r, athletes, seasonPointsBefore(r, races, scores)), race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(stages[r.stageId], settings), stageWinners: state.predictions[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
+      scores[id] = { ...computeRaceScores({ coupExcluded: coupExcludedAt(r, athletes, seasonPointsBefore(r, races, scores)), race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(r, stages[r.stageId], settings, finaleId), stageWinners: state.predictions[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
     } catch (e) { console.warn('Calcul impossible pour', id, e); }
   }
   const raceList = entries(races).filter(([id, r]) => isRealRace(id, r)).map(([id, r]) => ({
@@ -333,8 +363,15 @@ export function league() {
   stageList.forEach(s => {
     const rs = raceList.filter(r => r.stageId === s.id);
     s.races = rs; s.first = rs[0]?.start || null; s.last = rs[rs.length - 1]?.start || null; s.championship = isChampionship(s);
+    s.home = !s.championship && isHomeStage(s, HOME_NATION) && (s.last || 0) >= SEASON_EVENTS_FROM;
+    s.finale = s.id === finaleId && (s.last || 0) >= SEASON_EVENTS_FROM;
   });
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
+  // Événements spéciaux, course par course (affichage)
+  const stageById = Object.fromEntries(stageList.map(s => [s.id, s]));
+  raceList.forEach(r => { const st = stageById[r.stageId]; r.home = !!(st?.home && r.start >= SEASON_EVENTS_FROM); r.finale = !!(st?.finale && r.start >= SEASON_EVENTS_FROM); });
+  const tirSpecial = tirSpecialDays(stageList);
+  const tirDayCoef = day => tirSpecial[day] ? TIR_SPECIAL_COEF : 1;
   const validatedRaces = raceList.filter(r => r.validated);
 
   // Pronostic des globes de cristal
@@ -407,7 +444,7 @@ export function league() {
     if (p.worlds) fantasy += p.worlds.pts;
     p.marketGain = marketGain(txs, athletes);
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
-    p.minigamePts = p.minigameWins * (Number(scoringIn.minigameWin) || 0);
+    p.minigamePts = entries(d.minigame?.[p.uid]).filter(([, x]) => x?.done && x.hits === 5).reduce((a, [day]) => a + (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), 0);
     p.minigameBest = Math.min(...values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5 && Number(x.ms) >= 1000).map(x => Number(x.ms)), Infinity);
     if (!isFinite(p.minigameBest)) p.minigameBest = null;
     p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
@@ -430,6 +467,23 @@ export function league() {
     return sorted;
   };
   const byGeneral = rankBy('general'), byFantasy = rankBy('fantasy'), byPred = rankBy('predMoney'), byBudget = rankBy('budget'), byValue = rankBy('teamValue');
+  // Finale de saison : révélation des globes en direct (pendant l'étape finale, sur le classement général IBU du moment).
+  // Avant le départ de la dernière course, seul son propre pronostic est lisible ; ensuite ceux de tous les joueurs.
+  let globesLive = null;
+  { const fin = stageList.find(s => s.finale);
+    const st = globes?.standings;
+    if (fin?.first && t >= fin.first && st && (st.M?.length || st.F?.length)) {
+      const phase = st.final ? 'final' : globes.locked ? 'live' : 'before';
+      const rows = participants.filter(p => globes.preds[p.uid]).map(p => {
+        const ev = p.globes.final || evaluateGlobes(globes.preds[p.uid], st, scoringIn);
+        return { uid: p.uid, name: p.name, photo: p.photo || null, pts: ev.pts, hits: ev.hits, general: st.final ? p.general : round1(p.general + ev.pts), pick: globes.preds[p.uid] };
+      }).sort((a, b) => b.general - a.general);
+      // Rang sans les globes (pour montrer qui monte ou descend)
+      const base = rows.map(x => ({ uid: x.uid, v: round1(x.general - x.pts) })).sort((a, b) => b.v - a.v);
+      const was = {}; base.forEach((x, i) => { was[x.uid] = i > 0 && base[i - 1].v === x.v ? was[base[i - 1].uid] : i + 1; });
+      rows.forEach((x, i) => { x.rank = i > 0 && rows[i - 1].general === x.general ? rows[i - 1].rank : i + 1; x.was = was[x.uid]; });
+      globesLive = { stage: fin, phase, rows, top: { M: (st.M || []).slice(0, 3), F: (st.F || []).slice(0, 3) }, mine: rows.find(x => x.uid === state.user?.uid) || null };
+    } }
   // Badges (calculés, rien n'est enregistré) et résumé de la semaine (le lundi)
   const badges = computeBadges({ participants, validatedRaces, scores, stageList, predictions: state.predictions, minigame: d.minigame });
   participants.forEach(p => { p.badges = badges[p.uid] || {}; });
@@ -491,7 +545,7 @@ export function league() {
   stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
-  const minigame = { day, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: Number(scoringIn.minigameWin) || 0, record: tirRecord, recordPts: tirRecordPts, seasonOver };
+  const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver };
   // Équipe incomplète : rappel tant qu'il manque un homme ou une femme (sinon 0 point Fantasy à la prochaine course)
   const taStage = upcoming[0] ? stageList.find(st => st.id === upcoming[0].stageId) || null : null;
   const teamAlert = me && (me.men < settings.maxMen || me.women < settings.maxWomen) && upcoming[0]
@@ -507,7 +561,7 @@ export function league() {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
     validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
-    byGeneral, byFantasy, byPred, byBudget, byValue, news, predictions: state.predictions, teams,
+    byGeneral, byFantasy, byPred, byBudget, byValue, globesLive, news, predictions: state.predictions, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
   cacheVersion = version;
