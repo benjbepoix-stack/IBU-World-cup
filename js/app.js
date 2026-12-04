@@ -282,8 +282,8 @@ function shell() {
   const s = store.state;
   const L = store.league();
   const tabs = [
-    ['accueil', 'Accueil', 'home'], ['equipe', 'Équipe', 'team'], ['mercato', 'Mercato', 'market'],
-    ['pronostics', 'Pronos', 'target'], ['classement', 'Classement', 'trophy'],
+    ['accueil', 'Accueil', 'home'], ['equipe', 'Équipe', 'team'],
+    ['pronostics', 'Pronos', 'target'], ['resultats', 'Résultats', 'results'], ['classement', 'Classement', 'trophy'],
   ];
   return `
   <div class="page-band" aria-hidden="true"><div class="page-band-bg" style="display:none"></div><div class="page-band-img"></div></div>
@@ -312,13 +312,13 @@ function bandStyles(route) {
   return layerStyles(photoFrame(st, route));
 }
 function updateShell(r) {
-  const more = ['calendrier', 'resultats', 'admin', 'discussion', 'trophees'].includes(r.id);
+  const more = ['calendrier', 'admin', 'discussion', 'trophees'].includes(r.id);
   // Dernière minute : bandeau rouge sur toutes les pages quand la prochaine course part dans moins d'une heure sans pronostic
   { let u = null, t = 0; try { const L = store.league(); u = L.urgentPred; t = L.now; } catch {}
     const strip = document.getElementById('urgent-strip');
     if (strip) { strip.hidden = !u || r.id === 'pronostics'; if (u) strip.innerHTML = `${icon('clock', 16)}<span class="grow"><b>Pronostic à faire : ${esc(raceTitle(u))}</b> · départ dans ${countdownEl(u.start, t)}</span>${icon('arrow', 16)}`; if (u) strip.setAttribute('href', `#/pronostics/${encodeURIComponent(u.id)}`); } }
   { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (more && a.dataset.nav === 'plus')));
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (r.id === 'mercato' && a.dataset.nav === 'equipe') || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
   document.body.dataset.route = r.id;
   // Thème Championnats du monde : pendant l'étape (ou en aperçu demandé par l'administrateur)
@@ -461,7 +461,6 @@ const globalActions = {
     const me = s.member || {};
     openModal(`<h2>Plus</h2><div class="more-list">
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
-      ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
       ${item('#/trophees', 'trophy', 'Trophées', 'Le palmarès de la saison')}
       ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
       <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>

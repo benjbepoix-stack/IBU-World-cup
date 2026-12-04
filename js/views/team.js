@@ -1,23 +1,28 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winners : un homme et une femme de son équipe, points multipliés sur l'étape.
-// Le choix se fait en touchant l'étoile d'un biathlète ; il reste valable pour les étapes suivantes tant qu'on ne le change pas.
+// Le choix reste valable pour les étapes suivantes tant qu'on ne le change pas (pré-rempli dans les listes).
 export function stageWinnerCard(L) {
   const { current, next } = L.stageWinner || {};
   const k = L.scoring.stageWinnerCoef;
-  const name = id => id ? esc(L.athletes[id]?.name || id) : '<span class="muted">—</span>';
-  const pair = p => `${picto('star', { size: 14 })} ${name(p?.M)} <span class="muted">·</span> ${picto('star', { size: 14 })} ${name(p?.F)}`;
-  if (!current && !next) return '';
-  const cur = current ? `<div class="sw-line"><small>${esc(stageTitle(current.stage))} · en cours</small><b>${current.pick ? pair(current.pick) : 'Aucun stage winner'}</b></div>` : '';
-  const mine = new Set(L.me?.roster.map(x => x.id));
-  const owned = p => p && { M: mine.has(p.M) ? p.M : '', F: mine.has(p.F) ? p.F : '', carried: p.carried };
-  const np = next && owned(next.pick);
-  const nx = next ? `<div class="sw-line next"><small>${esc(stageTitle(next.stage))} · verrouillage dans ${countdownEl(next.stage.first, L.now)}${np?.carried && (np.M || np.F) ? ' · reconduit' : ''}</small><b>${np && (np.M || np.F) ? pair(np) : 'À choisir'}</b></div>` : '';
-  return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2><span class="badge">Points ×${esc(k)}</span></div>
-    ${cur}${nx}
-    ${next ? `<p class="muted small keep">Touchez l'étoile d'un homme et d'une femme ci-dessous. Votre choix reste valable pour les étapes suivantes tant que vous ne le changez pas.</p>` : ''}</div>`;
+  const name = id => id ? esc(L.athletes[id]?.name || id) : '—';
+  if (next) {
+    const mine = new Set(L.me.roster.map(x => x.id));
+    const val = g => (next.pick?.[g] && mine.has(next.pick[g]) ? next.pick[g] : '');
+    const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${val(g) === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
+    const has = val('M') || val('F');
+    return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2></div>
+      <form data-submit="stage-winner" class="stack"><input type="hidden" name="stageId" value="${esc(next.stage.id)}">
+      <p class="muted small keep"><b>${esc(stageTitle(next.stage))}</b> : points ×${esc(k)} sur toute l'étape, verrouillage dans ${countdownEl(next.stage.first, L.now)}.${next.pick?.carried && has ? ' Choix de l\'étape précédente reconduit.' : ''}</p>
+      <div class="form-grid"><label>Stage winner homme<select name="M"><option value="">—</option>${opts('M')}</select></label>
+      <label>Stage winner femme<select name="F"><option value="">—</option>${opts('F')}</select></label></div>
+      <button class="btn primary" type="submit">${has && !next.pick?.carried ? 'Modifier' : 'Valider mes stage winners'}</button></form></div>`;
+  }
+  if (!current) return '';
+  return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2></div>
+    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> (en cours, points ×${esc(k)}) : ${current.pick ? `${name(current.pick.M)} · ${name(current.pick.F)}` : 'aucun stage winner'}</p></div>`;
 }
 
 // Transactions repliées par défaut (chevron) ; l'historique par étape reste visible, étape la plus récente ouverte
@@ -27,11 +32,6 @@ export default {
   render({ L }) {
     const me = L.me;
     if (!me) return empty('Profil introuvable', 'Votre profil participant n\'est pas encore chargé.');
-    const nx = L.stageWinner?.next;
-    const pick = nx && !nx.locked ? nx.pick : null;
-    const swStar = (id, g) => nx && !nx.locked
-      ? `<button type="button" class="sw-star ${pick?.[g] === id ? 'on' : ''}" data-action="sw-pick" data-id="${esc(id)}" data-g="${g}" aria-pressed="${pick?.[g] === id}" aria-label="Stage winner ${g === 'M' ? 'homme' : 'femme'}">${picto('star', { size: 22 })}</button>`
-      : (L.stageWinner?.current?.pick?.[g] === id ? `<span class="sw-star on static">${picto('star', { size: 22 })}</span>` : '');
     const slot = (g, max) => {
       const list = me.roster.filter(x => x.athlete?.gender === g);
       const cards = list.map(x => {
@@ -39,12 +39,12 @@ export default {
         const diff = (a.price || 0) - (x.boughtPrice || 0);
         return `<div class="roster-card" data-action="open-athlete" data-id="${esc(x.id)}">
           ${avatar(a, 38)}
-          <div class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · <span class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}" ${diff ? `title="${esc(fmtM(diff, true))} depuis l'achat"` : ''}>${fmtM(a.price)}</span></span></div>
-          ${swStar(x.id, g)}
+          <div class="grow"><b>${esc(a.name)}</b>${swBadge(L, me.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)} · <span class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}" ${diff ? `title="${esc(fmtM(diff, true))} depuis l'achat"` : ''}>${fmtM(a.price)}</span></span></div>
+          ${L.mercato.open ? `<button type="button" class="btn sm ghost rm-btn" data-action="sell" data-id="${esc(x.id)}" aria-label="Retirer ${esc(a.name)}">Retirer</button>` : ''}
         </div>`;
       });
       const missing = me.roster.filter(x => !x.athlete).map(x => `<div class="roster-card ghost"><span class="avatar" style="--s:46px">?</span><div class="grow"><b>Biathlète supprimé</b><span class="muted small">${esc(x.id)}</span></div></div>`);
-      for (let i = list.length; i < max; i++) cards.push(`<a class="roster-card empty-slot" href="#/mercato?g=${g}"><span class="avatar dashed" style="--s:46px">${icon('plus', 18)}</span><div class="grow"><b>Place libre</b><span class="muted small">Recruter ${g === 'M' ? 'un biathlète' : 'une biathlète'}</span></div>${icon('chevron')}</a>`);
+      for (let i = list.length; i < max; i++) cards.push(`<a class="roster-card empty-slot" href="#/mercato?g=${g}"><span class="avatar dashed" style="--s:46px">${icon('plus', 18)}</span><div class="grow"><b>Place libre</b><span class="muted small">${L.mercato.open ? `Ajouter ${g === 'M' ? 'un biathlète' : 'une biathlète'}` : 'Mercato fermé'}</span></div>${icon('plus', 20)}</a>`);
       return cards.join('') + (g === 'M' ? missing.join('') : '');
     };
     const txs = (me.history || []).slice().reverse().slice(0, 15);   // hors constitution de l'équipe au premier mercato
@@ -72,17 +72,8 @@ export default {
   actions: {
     ...tradeActions(),
     'tx-toggle': (el, c) => { txOpen = !txOpen; c.rerender(); },
-    'sw-pick': (el, c) => {
-      const nx = c.L.stageWinner?.next;
-      if (!nx || nx.locked) return;
-      const g = el.dataset.g, id = el.dataset.id;
-      const cur = nx.pick || {};
-      if (cur[g] === id) return;
-      const mine = new Set(c.L.me?.roster.map(x => x.id));
-      const keep = x => (x && mine.has(x) ? x : '');
-      const pick = { M: keep(cur.M), F: keep(cur.F), [g]: id };
-      const who = c.L.athletes[id]?.name || id;
-      c.run(() => c.store.saveStageWinner(nx.stage.id, pick), `${who} : stage winner ${g === 'M' ? 'homme' : 'femme'}.`, el);
-    },
+  },
+  submits: {
+    'stage-winner': (f, fd, btn, c) => c.run(() => c.store.saveStageWinner(fd.get('stageId'), { M: fd.get('M') || '', F: fd.get('F') || '' }), 'Stage winners enregistrés.', btn),
   },
 };
