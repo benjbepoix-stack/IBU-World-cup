@@ -179,6 +179,7 @@ export function render() {
     } else if (needsOnboarding(L, s) && !r.admin) main.innerHTML = `<div class="onboard">${onboarding(L, s)}</div>`;
     else if (needsTeam(L) && !r.admin && r.id !== 'mercato') { go('mercato'); return; }
     else {
+      if (!sameRoute) r.view.enter?.(ctx(), params);   // arrivée sur la page (pas une simple mise à jour des données)
       main.innerHTML = r.view.render(ctx(), params);
       r.view.mount?.(main, ctx(), params);
       foldHelp(main);

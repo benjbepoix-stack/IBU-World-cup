@@ -1,5 +1,5 @@
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
-import { icon, raceTitle, raceWhere, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner } from '../ui.js';
+import { icon, raceTitle, raceWhere, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
 
@@ -101,6 +101,7 @@ export default {
       </div>
       <div class="section-title-row"><h2 class="display">${icon('ski', 26)} Compétitions à venir</h2><a class="link" href="#/calendrier">Calendrier</a></div>
       ${list}
+      ${me ? `<div class="card badges-card"><div class="card-head"><h2>${picto('trophy', { size: 22 })} Mes badges</h2><span class="badge">${Object.keys(me.badges || {}).length}</span></div>${badgesHtml(me)}</div>` : ''}
     </section>`;
   },
   mount(root) {

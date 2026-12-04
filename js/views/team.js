@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, lastResultsMini, demoBadge, picto, badgesHtml, stageHistoryHtml } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, lastResultsMini, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winner : un homme et une femme de son équipe dont les points sont multipliés sur l'étape
@@ -22,8 +22,8 @@ export function stageWinnerCard(L) {
     <p class="muted small">Avant chaque étape, choisissez un homme et une femme de votre équipe : leurs points Fantasy sont multipliés par ${esc(k)} sur toutes les courses de l'étape.</p>${cur}${form}</div>`;
 }
 
-// Historique (étapes + transactions) replié par défaut, ouvert via « Développer »
-let historyOpen = false;
+// Transactions repliées par défaut (chevron) ; l'historique par étape reste visible, étape la plus récente ouverte
+let txOpen = false;
 
 export default {
   render({ L }) {
@@ -62,18 +62,15 @@ export default {
       <div class="card"><div class="card-head"><h2>Hommes <span class="muted">${me.men}/${L.settings.maxMen}</span></h2></div><div class="roster">${slot('M', L.settings.maxMen)}</div></div>
       <div class="card"><div class="card-head"><h2>Femmes <span class="muted">${me.women}/${L.settings.maxWomen}</span></h2></div><div class="roster">${slot('F', L.settings.maxWomen)}</div></div>
     </div>
-    <div class="card"><div class="card-head"><h2>${picto('trophy', { size: 22 })} Mes badges</h2><span class="badge">${Object.keys(me.badges || {}).length}</span></div>${badgesHtml(me)}</div>
-    <div class="card"><div class="card-head"><h2>${icon('wallet')} Historique</h2></div>
-      <button class="btn ghost block" data-action="history-toggle">${historyOpen ? 'Réduire ▲' : 'Développer ▼'}</button>
-      ${historyOpen ? `<h3>${picto('flag', { size: 20 })} Mon équipe étape par étape</h3>${stageHistoryHtml(L, me)}
-      <h3>Transactions</h3>
-      ${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
+    <div class="card"><div class="card-head"><h2>${picto('flag', { size: 22 })} Mon équipe étape par étape</h2></div>${stageHistoryHtml(L, me)}</div>
+    <div class="card"><div class="card-head fold-head" data-action="tx-toggle"><h2>${icon('wallet')} Transactions${txs.length ? ` <span class="muted">${txs.length}</span>` : ''}</h2>${foldBtn(txOpen, 'tx-toggle', 'les transactions')}</div>
+      ${txOpen ? `${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
         ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}
       </tbody></table></div>` : empty('Aucun transfert', 'Les achats et ventes apparaîtront ici après la constitution de votre équipe.')}
       ${me.predMoney ? `<p class="muted small keep">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}` : ''}
     </div>`;
   },
-  actions: { ...tradeActions(), 'history-toggle': (el, c) => { historyOpen = !historyOpen; c.rerender(); } },
+  actions: { ...tradeActions(), 'tx-toggle': (el, c) => { txOpen = !txOpen; c.rerender(); } },
   submits: {
     'stage-winner': (f, fd, btn, c) => c.run(() => c.store.saveStageWinner(fd.get('stageId'), { M: fd.get('M') || '', F: fd.get('F') || '' }), 'Stage winners enregistrés.', btn),
   },
