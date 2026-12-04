@@ -9,7 +9,7 @@
 
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
-import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, adjustedPrice, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
+import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
 import { values, entries, round1 } from './utils.js';
@@ -861,8 +861,9 @@ export const admin = {
       const t = now();
       pts.forEach(([id, v]) => {
         const a = L.athletes[id]; if (!a) return;
-        const np = adjustedPrice(Number(a.price), v.total, avg, L.settings, race);
+        const { price: np, bonus } = priceStep(Number(a.price), a.formBonus, v.total, avg, L.settings, race, v.rank);
         if (np !== Number(a.price)) { updates[dsPath(`athletes/${id}/price`)] = np; updates[dsPath(`athletes/${id}/history/${t}`)] = np; }
+        if (bonus !== (Number(a.formBonus) || 0)) updates[dsPath(`athletes/${id}/formBonus`)] = bonus || null;
       });
       sc.priceAdjusted = true;
     } else if (prevAdjusted) sc.priceAdjusted = true;

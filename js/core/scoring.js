@@ -288,12 +288,34 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
 
 // Nouvelle valeur marchande proposée après une course.
 // Les relais ne comptent pas : le résultat dépend aussi des coéquipiers, la valeur ne bouge pas.
-export function adjustedPrice(price, pts, avg, settings, race) {
-  if (isRelay(race)) return Number(price);
+// Nouvelle valeur marchande après une course, avec le « bond de forme » (règle validée le 04/12/2026).
+// - Règle de base : variation selon l'écart aux points moyens de la course, bornée à priceAutoMaxPct.
+// - Bond de forme : sur un podium (rang ≤ priceSurgeRank), valeur visée = points × priceSurgeFactor (plafonnée
+//   au prix max) ; si le biathlète vaut moins, il fait priceSurgePull (50 %) du chemin d'un coup.
+// - La partie gagnée par ces bonds (bonus) reste entière tant qu'il finit dans le top priceSurgeKeepRank (15),
+//   et perd priceSurgeFade (25 %) à chaque course finie au-delà (ou non classé).
+// Renvoie { price, bonus } ; bonus = part de la valeur venant des bonds de forme.
+export function priceStep(price, bonus, pts, avg, settings, race, rank) {
+  price = Number(price) || 0; bonus = Math.max(0, Number(bonus) || 0);
+  if (isRelay(race)) return { price, bonus };
+  const min = Number(settings.priceMin) || 0.5, max = Number(settings.priceMax) || 999;
   const f = Number(settings.priceAutoFactor) || 0;
   const maxPct = (Number(settings.priceAutoMaxPct) || 0) / 100;
   const pct = clamp(f * (pts - avg) / 100, -maxPct, maxPct);
-  return round1(clamp(price * (1 + pct), Number(settings.priceMin) || 0.5, Number(settings.priceMax) || 999));
+  const base = Math.max(0, price - bonus) * (1 + pct);
+  const keep = Number(settings.priceSurgeKeepRank) || 15;
+  if (!(rank && rank <= keep)) bonus *= 1 - (Number(settings.priceSurgeFade) || 0);
+  let np = base + bonus;
+  const surgeRank = Number(settings.priceSurgeRank) || 0;
+  if (surgeRank && rank && rank <= surgeRank) {
+    const target = Math.min(max, pts * (Number(settings.priceSurgeFactor) || 0));
+    if (target > price) np = Math.max(np, price + (target - price) * (Number(settings.priceSurgePull) || 0));
+  }
+  const out = round1(clamp(np, min, max));
+  return { price: out, bonus: round1(clamp(out - base, 0, out)) };
+}
+export function adjustedPrice(price, pts, avg, settings, race, rank) {
+  return priceStep(price, 0, pts, avg, settings, race, rank).price;
 }
 
 // Statut du mercato à l'instant "now".

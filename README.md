@@ -131,6 +131,7 @@ Les joueurs activent les notifications dans **Plus › Mon profil › Notificati
 - **Mercato exceptionnel** : en mode automatique, le mercato reste ouvert pendant les étapes listées dans `MERCATO_OPEN_STAGES` (`js/core/defaults.js`), actuellement Kontiolahti.
 - **Classement général** = points Fantasy + gains de pronostics × 10 (coefficient réglable).
 - **Valeurs marchandes** : modifiables à la main, ou ajustées à la validation selon l'écart aux points moyens de la course (variation bornée).
+- **Bond de forme** : sur un podium, la valeur visée vaut points Fantasy de la course × 0,24 M (26 M max) ; un biathlète qui vaut moins fait la moitié du chemin d'un coup. Ce bonus reste tant qu'il finit dans le top 15 et perd 25 % par course au-delà. Ex. : Hedegart, 4 M, vainqueur du sprint de Hochfilzen → 15 M.
 
 ---
 

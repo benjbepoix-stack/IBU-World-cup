@@ -16,7 +16,7 @@
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyze, athletePoints, adjustedPrice, isRelay } from '../js/core/scoring.js';
+import { analyze, athletePoints, priceStep, isRelay } from '../js/core/scoring.js';
 import { DEFAULT_SCORING, DEFAULT_SETTINGS } from '../js/core/defaults.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -306,12 +306,13 @@ async function main() {
 
   // 4. Valeurs marchandes : base selon le classement général de l'an dernier (22 M pour le 1er,
   //    -0,3 M par place, 4 M minimum ou pour les non classés), puis évolution après chaque course
-  //    terminée de la saison en cours (même formule que l'application).
+  //    terminée de la saison en cours (même formule que l'application), bond de forme compris.
   const settings = { ...DEFAULT_SETTINGS };
   for (const [id, a] of Object.entries(athletes)) {
     const r = prevRanking?.ranks?.[id]?.rank;
     a.price = Math.round((r ? Math.max(4, 22 - (r - 1) * 0.3) : 4) * 10) / 10;
     a.basePrice = a.price;
+    a.formBonus = 0;
     a.history = { [Date.UTC(2026, 10, 1)]: a.price };
   }
   const finished = Object.entries(races).filter(([id]) => results[id]).sort((a, b) => a[1].start - b[1].start);
@@ -323,7 +324,7 @@ async function main() {
     const t = race.start + 3 * 3600e3;
     for (const [aid, v] of pts) {
       const a = athletes[aid]; if (!a) continue;
-      a.price = adjustedPrice(a.price, v.total, avg, settings, race);
+      ({ price: a.price, bonus: a.formBonus } = priceStep(a.price, a.formBonus, v.total, avg, settings, race, v.rank));
       a.history[t] = a.price;
     }
   }
