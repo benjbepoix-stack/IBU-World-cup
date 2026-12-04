@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-04T11:16:58.717Z"
+  "generatedAt": "2026-12-04T11:27:17.640Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -1425,13 +1425,13 @@
    "nation": "SWE",
    "gender": "F",
    "active": true,
-   "price": 24.4,
+   "price": 24.6,
    "basePrice": 21.1,
    "history": {
     "1793491200000": 21.1,
     "1795803300000": 23,
     "1795976100000": 24.8,
-    "1796390700000": 24.4
+    "1796390700000": 24.6
    }
   },
   "bl-sonja-leinamo": {
@@ -1453,13 +1453,13 @@
    "nation": "FRA",
    "gender": "F",
    "active": true,
-   "price": 22.6,
+   "price": 22.4,
    "basePrice": 20.5,
    "history": {
     "1793491200000": 20.5,
     "1795803300000": 21.8,
     "1795976100000": 21.8,
-    "1796390700000": 22.6
+    "1796390700000": 22.4
    }
   },
   "bl-oceane-michelon": {
@@ -1467,13 +1467,13 @@
    "nation": "FRA",
    "gender": "F",
    "active": true,
-   "price": 23.3,
+   "price": 22.9,
    "basePrice": 19.9,
    "history": {
     "1793491200000": 19.9,
     "1795803300000": 20.9,
     "1795976100000": 21.8,
-    "1796390700000": 23.3
+    "1796390700000": 22.9
    }
   },
   "bl-marthe-krakstad-johansen": {
@@ -1481,13 +1481,13 @@
    "nation": "NOR",
    "gender": "F",
    "active": true,
-   "price": 18.1,
+   "price": 18.2,
    "basePrice": 16.3,
    "history": {
     "1793491200000": 16.3,
     "1795803300000": 17.1,
     "1795976100000": 17.8,
-    "1796390700000": 18.1
+    "1796390700000": 18.2
    }
   },
   "bl-karoline-offigstad-knotten": {
@@ -1495,13 +1495,13 @@
    "nation": "NOR",
    "gender": "F",
    "active": true,
-   "price": 17.9,
+   "price": 17.5,
    "basePrice": 16,
    "history": {
     "1793491200000": 16,
     "1795803300000": 16.5,
     "1795976100000": 16.9,
-    "1796390700000": 17.9
+    "1796390700000": 17.5
    }
   },
   "bl-julia-tannheimer": {
@@ -1509,13 +1509,13 @@
    "nation": "GER",
    "gender": "F",
    "active": true,
-   "price": 15.7,
+   "price": 15.9,
    "basePrice": 15.4,
    "history": {
     "1793491200000": 15.4,
     "1795803300000": 15.9,
     "1795976100000": 15.9,
-    "1796390700000": 15.7
+    "1796390700000": 15.9
    }
   },
   "bl-lisa-vittozzi": {
@@ -1523,13 +1523,13 @@
    "nation": "ITA",
    "gender": "F",
    "active": true,
-   "price": 23.9,
+   "price": 24.4,
    "basePrice": 21.4,
    "history": {
     "1793491200000": 21.4,
     "1795803300000": 22,
     "1795976100000": 22.3,
-    "1796390700000": 23.9
+    "1796390700000": 24.4
    }
   },
   "bl-tereza-vobornikova": {
@@ -1537,13 +1537,13 @@
    "nation": "CZE",
    "gender": "F",
    "active": true,
-   "price": 19.2,
+   "price": 19.1,
    "basePrice": 18.7,
    "history": {
     "1793491200000": 18.7,
     "1795803300000": 19.4,
     "1795976100000": 19.2,
-    "1796390700000": 19.2
+    "1796390700000": 19.1
    }
   },
   "bl-lucie-charvatova": {
@@ -1551,13 +1551,13 @@
    "nation": "CZE",
    "gender": "F",
    "active": true,
-   "price": 13.4,
+   "price": 13.3,
    "basePrice": 13.3,
    "history": {
     "1793491200000": 13.3,
     "1795803300000": 13.6,
     "1795976100000": 13.4,
-    "1796390700000": 13.4
+    "1796390700000": 13.3
    }
   },
   "bl-lou-jeanmonnot": {
@@ -1593,13 +1593,13 @@
    "nation": "GER",
    "gender": "F",
    "active": true,
-   "price": 18.6,
+   "price": 18.5,
    "basePrice": 18.1,
    "history": {
     "1793491200000": 18.1,
     "1795803300000": 18.5,
     "1795976100000": 18.4,
-    "1796390700000": 18.6
+    "1796390700000": 18.5
    }
   },
   "bl-ingrid-landmark-tandrevold": {
@@ -1607,13 +1607,13 @@
    "nation": "NOR",
    "gender": "F",
    "active": true,
-   "price": 16.3,
+   "price": 16.2,
    "basePrice": 15.7,
    "history": {
     "1793491200000": 15.7,
     "1795803300000": 16,
     "1795976100000": 15.9,
-    "1796390700000": 16.3
+    "1796390700000": 16.2
    }
   },
   "bl-kamila-zuk": {
@@ -1621,13 +1621,13 @@
    "nation": "POL",
    "gender": "F",
    "active": true,
-   "price": 9.7,
+   "price": 9.8,
    "basePrice": 9.1,
    "history": {
     "1793491200000": 9.1,
     "1795803300000": 9.3,
     "1795976100000": 9.9,
-    "1796390700000": 9.7
+    "1796390700000": 9.8
    }
   },
   "bl-joanna-jakiela": {
@@ -1649,13 +1649,13 @@
    "nation": "SWE",
    "gender": "F",
    "active": true,
-   "price": 14.5,
+   "price": 14.7,
    "basePrice": 14.2,
    "history": {
     "1793491200000": 14.2,
     "1795803300000": 14.4,
     "1795976100000": 14.8,
-    "1796390700000": 14.5
+    "1796390700000": 14.7
    }
   },
   "bl-monika-hojnisz-starega": {
@@ -1691,13 +1691,13 @@
    "nation": "NOR",
    "gender": "F",
    "active": true,
-   "price": 21.4,
+   "price": 20.8,
    "basePrice": 19.6,
    "history": {
     "1793491200000": 19.6,
     "1795803300000": 19.8,
     "1795976100000": 19.6,
-    "1796390700000": 21.4
+    "1796390700000": 20.8
    }
   },
   "bl-marlene-fichtner": {
@@ -1705,13 +1705,13 @@
    "nation": "GER",
    "gender": "F",
    "active": true,
-   "price": 11.6,
+   "price": 11.5,
    "basePrice": 11.5,
    "history": {
     "1793491200000": 11.5,
     "1795803300000": 11.6,
     "1795976100000": 11.5,
-    "1796390700000": 11.6
+    "1796390700000": 11.5
    }
   },
   "bl-amy-baserga": {
@@ -1719,13 +1719,13 @@
    "nation": "SUI",
    "gender": "F",
    "active": true,
-   "price": 16.4,
+   "price": 16.5,
    "basePrice": 16.6,
    "history": {
     "1793491200000": 16.6,
     "1795803300000": 16.8,
     "1795976100000": 16.6,
-    "1796390700000": 16.4
+    "1796390700000": 16.5
    }
   },
   "bl-anna-karin-heijdenberg": {
@@ -1733,13 +1733,13 @@
    "nation": "SWE",
    "gender": "F",
    "active": true,
-   "price": 15,
+   "price": 14.9,
    "basePrice": 14.5,
    "history": {
     "1793491200000": 14.5,
     "1795803300000": 14.6,
     "1795976100000": 14.7,
-    "1796390700000": 15
+    "1796390700000": 14.9
    }
   },
   "bl-siri-skar": {
@@ -1760,13 +1760,13 @@
    "nation": "SWE",
    "gender": "F",
    "active": true,
-   "price": 21.5,
+   "price": 21.3,
    "basePrice": 20.2,
    "history": {
     "1793491200000": 20.2,
     "1795803300000": 20.3,
     "1795976100000": 20.8,
-    "1796390700000": 21.5
+    "1796390700000": 21.3
    }
   },
   "bl-camille-bened": {
@@ -1774,13 +1774,13 @@
    "nation": "FRA",
    "gender": "F",
    "active": true,
-   "price": 19.7,
+   "price": 19.6,
    "basePrice": 19.3,
    "history": {
     "1793491200000": 19.3,
     "1795803300000": 19.4,
     "1795976100000": 19.5,
-    "1796390700000": 19.7
+    "1796390700000": 19.6
    }
   },
   "bl-aita-gasparin": {
@@ -1788,13 +1788,13 @@
    "nation": "SUI",
    "gender": "F",
    "active": true,
-   "price": 4.1,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
     "1795976100000": 4,
-    "1796390700000": 4.1
+    "1796390700000": 4
    }
   },
   "bl-dunja-zdouc": {
@@ -1886,13 +1886,13 @@
    "nation": "ITA",
    "gender": "F",
    "active": true,
-   "price": 4,
+   "price": 4.1,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
     "1795976100000": 4.1,
-    "1796390700000": 4
+    "1796390700000": 4.1
    }
   },
   "bl-tamara-steiner": {
@@ -1912,13 +1912,13 @@
    "nation": "BUL",
    "gender": "F",
    "active": true,
-   "price": 4.7,
+   "price": 4.8,
    "basePrice": 4.9,
    "history": {
     "1793491200000": 4.9,
     "1795803300000": 4.9,
     "1795976100000": 4.8,
-    "1796390700000": 4.7
+    "1796390700000": 4.8
    }
   },
   "bl-anna-weidel": {
@@ -1926,13 +1926,13 @@
    "nation": "GER",
    "gender": "F",
    "active": true,
-   "price": 10.9,
+   "price": 11,
    "basePrice": 10.9,
    "history": {
     "1793491200000": 10.9,
     "1795803300000": 10.9,
     "1795976100000": 10.8,
-    "1796390700000": 10.9
+    "1796390700000": 11
    }
   },
   "bl-anne-de-besche": {
@@ -1968,13 +1968,13 @@
    "nation": "SUI",
    "gender": "F",
    "active": true,
-   "price": 12.7,
+   "price": 12.8,
    "basePrice": 13,
    "history": {
     "1793491200000": 13,
     "1795803300000": 12.9,
     "1795976100000": 12.9,
-    "1796390700000": 12.7
+    "1796390700000": 12.8
    }
   },
   "bl-anna-gandler": {
@@ -1996,13 +1996,13 @@
    "nation": "UKR",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
     "1795976100000": 4,
-    "1796390700000": 3.9
+    "1796390700000": 4
    }
   },
   "bl-jessica-jislova": {
@@ -2080,13 +2080,13 @@
    "nation": "GER",
    "gender": "F",
    "active": true,
-   "price": 18.1,
+   "price": 17.9,
    "basePrice": 17.2,
    "history": {
     "1793491200000": 17.2,
     "1795803300000": 17,
     "1795976100000": 17.3,
-    "1796390700000": 18.1
+    "1796390700000": 17.9
    }
   },
   "bl-baiba-bendika": {
@@ -2136,13 +2136,13 @@
    "nation": "FRA",
    "gender": "F",
    "active": true,
-   "price": 20.2,
+   "price": 20.1,
    "basePrice": 19,
    "history": {
     "1793491200000": 19,
     "1795803300000": 18.7,
     "1795976100000": 19.8,
-    "1796390700000": 20.2
+    "1796390700000": 20.1
    }
   },
   "bl-eve-bouvard": {
@@ -2150,13 +2150,13 @@
    "nation": "BEL",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
     "1795976100000": 3.9,
-    "1796390700000": 3.8
+    "1796390700000": 3.9
    }
   },
   "bl-maria-remenova": {
@@ -2261,13 +2261,13 @@
    "nation": "SLO",
    "gender": "F",
    "active": true,
-   "price": 9.9,
+   "price": 9.8,
    "basePrice": 10,
    "history": {
     "1793491200000": 10,
     "1795803300000": 9.9,
     "1795976100000": 9.9,
-    "1796390700000": 9.9
+    "1796390700000": 9.8
    }
   },
   "bl-ukaleq-astri-slettemark": {
@@ -2275,13 +2275,13 @@
    "nation": "GRL",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
     "1795976100000": 4,
-    "1796390700000": 3.9
+    "1796390700000": 4
    }
   },
   "bl-hannah-auchentaller": {
@@ -2289,13 +2289,13 @@
    "nation": "ITA",
    "gender": "F",
    "active": true,
-   "price": 8.6,
+   "price": 8.5,
    "basePrice": 8.8,
    "history": {
     "1793491200000": 8.8,
     "1795803300000": 8.7,
     "1795976100000": 8.6,
-    "1796390700000": 8.6
+    "1796390700000": 8.5
    }
   },
   "bl-chloe-levins": {
@@ -2317,13 +2317,13 @@
    "nation": "USA",
    "gender": "F",
    "active": true,
-   "price": 13.8,
+   "price": 13.7,
    "basePrice": 13.6,
    "history": {
     "1793491200000": 13.6,
     "1795803300000": 13.5,
     "1795976100000": 13.8,
-    "1796390700000": 13.8
+    "1796390700000": 13.7
    }
   },
   "bl-anna-maka": {
@@ -2401,13 +2401,13 @@
    "nation": "SLO",
    "gender": "F",
    "active": true,
-   "price": 14.8,
+   "price": 14.7,
    "basePrice": 15.1,
    "history": {
     "1793491200000": 15.1,
     "1795803300000": 14.9,
     "1795976100000": 14.7,
-    "1796390700000": 14.8
+    "1796390700000": 14.7
    }
   },
   "bl-nadia-moser": {
@@ -2442,13 +2442,13 @@
    "nation": "KOR",
    "gender": "F",
    "active": true,
-   "price": 4,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
     "1795976100000": 4,
-    "1796390700000": 4
+    "1796390700000": 3.9
    }
   },
   "bl-judita-traubaite": {
@@ -2496,13 +2496,13 @@
    "nation": "MDA",
    "gender": "F",
    "active": true,
-   "price": 6.7,
+   "price": 6.8,
    "basePrice": 7,
    "history": {
     "1793491200000": 7,
     "1795803300000": 6.9,
     "1795976100000": 6.8,
-    "1796390700000": 6.7
+    "1796390700000": 6.8
    }
   },
   "bl-susan-kuelm": {
@@ -2565,13 +2565,13 @@
    "nation": "BUL",
    "gender": "F",
    "active": true,
-   "price": 4,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
     "1795976100000": 3.9,
-    "1796390700000": 4
+    "1796390700000": 3.9
    }
   },
   "bl-lena-haecki-gross": {
@@ -2691,13 +2691,13 @@
    "nation": "USA",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
     "1795976100000": 3.9,
-    "1796390700000": 3.8
+    "1796390700000": 3.9
    }
   },
   "bl-anastasiya-merkushyna": {
@@ -2705,12 +2705,12 @@
    "nation": "UKR",
    "gender": "F",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
-    "1796390700000": 3.8
+    "1796390700000": 3.9
    }
   },
   "bl-jumi-jung": {
@@ -2856,12 +2856,12 @@
    "nation": "UKR",
    "gender": "F",
    "active": true,
-   "price": 4,
+   "price": 4.1,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795976100000": 4.1,
-    "1796390700000": 4
+    "1796390700000": 4.1
    }
   },
   "bl-milana-geneva": {
@@ -2869,12 +2869,12 @@
    "nation": "KAZ",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "history": {
     "1793491200000": 4,
     "1795976100000": 4,
-    "1796390700000": 3.9
+    "1796390700000": 4
    }
   },
   "bl-vladislav-kireyev": {
@@ -8661,8 +8661,8 @@
    "rows": [
     {
      "rank": 1,
-     "athleteId": "bl-maren-kirkeeide",
-     "nation": "NOR",
+     "athleteId": "bl-lisa-vittozzi",
+     "nation": "ITA",
      "time": "0+0",
      "skiTime": "",
      "misses": 0,
@@ -8670,885 +8670,885 @@
     },
     {
      "rank": 2,
-     "athleteId": "bl-karoline-offigstad-knotten",
+     "athleteId": "bl-maren-kirkeeide",
      "nation": "NOR",
-     "time": "+13.1",
+     "time": "+2.4",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 3,
-     "athleteId": "bl-janina-hettich-walz",
-     "nation": "GER",
-     "time": "+30.2",
+     "athleteId": "bl-oceane-michelon",
+     "nation": "FRA",
+     "time": "+15.0",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 4,
-     "athleteId": "bl-julia-simon",
-     "nation": "FRA",
-     "time": "+34.7",
+     "athleteId": "bl-karoline-offigstad-knotten",
+     "nation": "NOR",
+     "time": "+15.5",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 5,
-     "athleteId": "bl-anna-magnusson",
-     "nation": "SWE",
-     "time": "+44.2",
+     "athleteId": "bl-janina-hettich-walz",
+     "nation": "GER",
+     "time": "+32.6",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 6,
-     "athleteId": "bl-sonja-leinamo",
-     "nation": "FIN",
-     "time": "+48.9",
+     "athleteId": "bl-julia-simon",
+     "nation": "FRA",
+     "time": "+37.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 7,
-     "athleteId": "bl-ingrid-landmark-tandrevold",
-     "nation": "NOR",
-     "time": "+49.2",
+     "athleteId": "bl-anna-magnusson",
+     "nation": "SWE",
+     "time": "+46.6",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 8,
-     "athleteId": "bl-tuuli-tomingas",
-     "nation": "EST",
-     "time": "+57.4",
+     "athleteId": "bl-marthe-krakstad-johansen",
+     "nation": "NOR",
+     "time": "+50.9",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 9,
-     "athleteId": "bl-monika-hojnisz-starega",
-     "nation": "POL",
-     "time": "+59.8",
+     "athleteId": "bl-sonja-leinamo",
+     "nation": "FIN",
+     "time": "+51.3",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 10,
-     "athleteId": "bl-justine-braisaz-bouchet",
-     "nation": "FRA",
-     "time": "+1:03.6",
+     "athleteId": "bl-ingrid-landmark-tandrevold",
+     "nation": "NOR",
+     "time": "+51.6",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 11,
-     "athleteId": "bl-jessica-jislova",
-     "nation": "CZE",
-     "time": "+1:06.9",
+     "athleteId": "bl-tuuli-tomingas",
+     "nation": "EST",
+     "time": "+59.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 12,
-     "athleteId": "bl-anna-karin-heijdenberg",
-     "nation": "SWE",
-     "time": "+1:07.8",
+     "athleteId": "bl-monika-hojnisz-starega",
+     "nation": "POL",
+     "time": "+1:02.2",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 13,
-     "athleteId": "bl-gilonne-guigonnat",
+     "athleteId": "bl-justine-braisaz-bouchet",
      "nation": "FRA",
-     "time": "+1:08.7",
+     "time": "+1:06.0",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 14,
-     "athleteId": "bl-joanna-jakiela",
-     "nation": "POL",
-     "time": "+1:08.8",
+     "athleteId": "bl-jessica-jislova",
+     "nation": "CZE",
+     "time": "+1:09.3",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 15,
-     "athleteId": "bl-aita-gasparin",
-     "nation": "SUI",
-     "time": "+1:09.4",
+     "athleteId": "bl-anna-karin-heijdenberg",
+     "nation": "SWE",
+     "time": "+1:10.2",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
-     "rank": 15,
-     "athleteId": "bl-lou-jeanmonnot",
-     "nation": "FRA",
-     "time": "+1:09.4",
+     "rank": 16,
+     "athleteId": "bl-anna-weidel",
+     "nation": "GER",
+     "time": "+1:10.3",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 17,
-     "athleteId": "bl-valentina-dimitrova",
-     "nation": "BUL",
-     "time": "+1:10.4",
+     "athleteId": "bl-gilonne-guigonnat",
+     "nation": "FRA",
+     "time": "+1:11.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 18,
-     "athleteId": "bl-venla-lehtonen",
-     "nation": "FIN",
-     "time": "+1:10.6",
+     "athleteId": "bl-joanna-jakiela",
+     "nation": "POL",
+     "time": "+1:11.2",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 19,
-     "athleteId": "bl-camille-bened",
-     "nation": "FRA",
-     "time": "+1:13.7",
+     "athleteId": "bl-aita-gasparin",
+     "nation": "SUI",
+     "time": "+1:11.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
-     "rank": 20,
-     "athleteId": "bl-johanna-nordqvist",
-     "nation": "SWE",
-     "time": "+1:14.7",
+     "rank": 19,
+     "athleteId": "bl-lou-jeanmonnot",
+     "nation": "FRA",
+     "time": "+1:11.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 21,
-     "athleteId": "bl-vanessa-voigt",
-     "nation": "GER",
-     "time": "+1:19.2",
+     "athleteId": "bl-valentina-dimitrova",
+     "nation": "BUL",
+     "time": "+1:12.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 22,
-     "athleteId": "bl-anna-andexer",
-     "nation": "AUT",
-     "time": "+1:28.4",
+     "athleteId": "bl-venla-lehtonen",
+     "nation": "FIN",
+     "time": "+1:13.0",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 23,
-     "athleteId": "bl-anne-de-besche",
-     "nation": "DEN",
-     "time": "+1:28.5",
+     "athleteId": "bl-camille-bened",
+     "nation": "FRA",
+     "time": "+1:16.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 24,
-     "athleteId": "bl-marlene-fichtner",
-     "nation": "GER",
-     "time": "+1:28.7",
+     "athleteId": "bl-baiba-bendika",
+     "nation": "LAT",
+     "time": "+1:16.4",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 25,
-     "athleteId": "bl-polona-klemencic",
-     "nation": "SLO",
-     "time": "+1:35.7",
+     "athleteId": "bl-johanna-nordqvist",
+     "nation": "SWE",
+     "time": "+1:17.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 26,
-     "athleteId": "bl-lora-hristova",
-     "nation": "BUL",
-     "time": "+1:36.4",
+     "athleteId": "bl-vanessa-voigt",
+     "nation": "GER",
+     "time": "+1:21.6",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 27,
-     "athleteId": "bl-susan-kuelm",
-     "nation": "EST",
-     "time": "+1:36.7",
+     "athleteId": "bl-samuela-comola",
+     "nation": "ITA",
+     "time": "+1:21.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 28,
-     "athleteId": "bl-regina-ermits",
-     "nation": "EST",
-     "time": "+1:43.1",
+     "athleteId": "bl-anna-andexer",
+     "nation": "AUT",
+     "time": "+1:30.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 29,
-     "athleteId": "bl-nadia-moser",
-     "nation": "CAN",
-     "time": "+1:47.6",
+     "athleteId": "bl-anne-de-besche",
+     "nation": "DEN",
+     "time": "+1:30.9",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 30,
-     "athleteId": "bl-tereza-vobornikova",
-     "nation": "CZE",
-     "time": "+1:48.4",
+     "athleteId": "bl-marlene-fichtner",
+     "nation": "GER",
+     "time": "+1:31.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 31,
-     "athleteId": "bl-michela-carrara",
-     "nation": "ITA",
-     "time": "+1:49.3",
+     "athleteId": "bl-polona-klemencic",
+     "nation": "SLO",
+     "time": "+1:38.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 32,
-     "athleteId": "bl-julia-kink",
-     "nation": "GER",
-     "time": "+1:59.9",
+     "athleteId": "bl-lora-hristova",
+     "nation": "BUL",
+     "time": "+1:38.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 33,
-     "athleteId": "bl-deedra-irwin",
-     "nation": "USA",
-     "time": "+2:03.5",
+     "athleteId": "bl-susan-kuelm",
+     "nation": "EST",
+     "time": "+1:39.1",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 34,
-     "athleteId": "bl-lena-repinc",
-     "nation": "SLO",
-     "time": "+2:04.3",
+     "athleteId": "bl-julia-tannheimer",
+     "nation": "GER",
+     "time": "+1:41.7",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 35,
-     "athleteId": "bl-lucie-charvatova",
-     "nation": "CZE",
-     "time": "+2:04.4",
+     "athleteId": "bl-regina-ermits",
+     "nation": "EST",
+     "time": "+1:45.5",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 36,
-     "athleteId": "bl-hannah-auchentaller",
-     "nation": "ITA",
-     "time": "+2:07.9",
+     "athleteId": "bl-maria-remenova",
+     "nation": "SVK",
+     "time": "+1:48.7",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 37,
-     "athleteId": "bl-suvi-minkkinen",
-     "nation": "FIN",
-     "time": "+2:09.3",
+     "athleteId": "bl-amy-baserga",
+     "nation": "SUI",
+     "time": "+1:48.9",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 38,
-     "athleteId": "bl-chloe-levins",
-     "nation": "USA",
-     "time": "+2:11.0",
+     "athleteId": "bl-nadia-moser",
+     "nation": "CAN",
+     "time": "+1:50.0",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 39,
-     "athleteId": "bl-johanna-skottheim",
-     "nation": "SWE",
-     "time": "+2:11.8",
+     "athleteId": "bl-tereza-vobornikova",
+     "nation": "CZE",
+     "time": "+1:50.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 40,
-     "athleteId": "bl-martina-trabucchi",
+     "athleteId": "bl-michela-carrara",
      "nation": "ITA",
-     "time": "+2:12.0",
+     "time": "+1:51.7",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 41,
-     "athleteId": "bl-pascale-paradis",
-     "nation": "CAN",
-     "time": "+2:13.1",
+     "athleteId": "bl-elvira-oeberg",
+     "nation": "SWE",
+     "time": "+2:01.6",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 42,
-     "athleteId": "bl-lena-haecki-gross",
-     "nation": "SUI",
-     "time": "+2:14.9",
+     "athleteId": "bl-julia-kink",
+     "nation": "GER",
+     "time": "+2:02.3",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 43,
-     "athleteId": "bl-elza-bleidele",
-     "nation": "LAT",
-     "time": "+2:23.1",
+     "athleteId": "bl-lucinda-anderson",
+     "nation": "USA",
+     "time": "+2:05.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 44,
-     "athleteId": "bl-alina-stremous",
-     "nation": "MDA",
-     "time": "+2:23.2",
+     "athleteId": "bl-deedra-irwin",
+     "nation": "USA",
+     "time": "+2:05.9",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 45,
-     "athleteId": "bl-anna-juppe",
-     "nation": "AUT",
-     "time": "+2:33.7",
+     "athleteId": "bl-lena-repinc",
+     "nation": "SLO",
+     "time": "+2:06.7",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 46,
-     "athleteId": "bl-anna-maka",
-     "nation": "POL",
-     "time": "+2:37.2",
+     "athleteId": "bl-lucie-charvatova",
+     "nation": "CZE",
+     "time": "+2:06.8",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 47,
-     "athleteId": "bl-katerina-pavlu",
-     "nation": "CZE",
-     "time": "+3:08.5",
+     "athleteId": "bl-hannah-auchentaller",
+     "nation": "ITA",
+     "time": "+2:10.3",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 48,
-     "athleteId": "bl-tetiana-tarasiuk",
-     "nation": "UKR",
-     "time": "+3:17.2",
+     "athleteId": "bl-lea-meier",
+     "nation": "SUI",
+     "time": "+2:11.0",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 49,
-     "athleteId": "bl-anastasiya-kuzmina",
-     "nation": "SVK",
-     "time": "+3:20.5",
+     "athleteId": "bl-suvi-minkkinen",
+     "nation": "FIN",
+     "time": "+2:11.7",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 50,
-     "athleteId": "bl-ema-kapustova",
-     "nation": "SVK",
-     "time": "+3:35.6",
+     "athleteId": "bl-chloe-levins",
+     "nation": "USA",
+     "time": "+2:13.4",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 51,
-     "athleteId": "bl-anna-gandler",
-     "nation": "AUT",
-     "time": "+3:39.4",
+     "athleteId": "bl-johanna-skottheim",
+     "nation": "SWE",
+     "time": "+2:14.2",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
      "rank": 52,
-     "athleteId": "bl-anika-kozica",
-     "nation": "CRO",
-     "time": "+5:26.0",
+     "athleteId": "bl-martina-trabucchi",
+     "nation": "ITA",
+     "time": "+2:14.4",
      "skiTime": "",
      "misses": 0,
      "status": "OK"
     },
     {
-     "rank": 1,
-     "athleteId": "bl-oceane-michelon",
-     "nation": "FRA",
-     "time": "0+0",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 6,
-     "athleteId": "bl-marthe-krakstad-johansen",
-     "nation": "NOR",
-     "time": "+27.9",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 23,
-     "athleteId": "bl-baiba-bendika",
-     "nation": "LAT",
-     "time": "+58.0",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 33,
-     "athleteId": "bl-maria-remenova",
-     "nation": "SVK",
-     "time": "+1:21.3",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 35,
-     "athleteId": "bl-amy-baserga",
-     "nation": "SUI",
-     "time": "+1:28.0",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 38,
-     "athleteId": "bl-julia-tannheimer",
-     "nation": "GER",
-     "time": "+1:33.4",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 45,
-     "athleteId": "bl-lea-meier",
-     "nation": "SUI",
-     "time": "+1:41.4",
-     "skiTime": "",
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 49,
+     "rank": 53,
      "athleteId": "bl-oleksandra-merkushyna",
      "nation": "UKR",
-     "time": "+1:49.1",
+     "time": "+2:14.5",
      "skiTime": "",
-     "misses": 2,
+     "misses": 0,
      "status": "OK"
     },
     {
-     "rank": 53,
-     "athleteId": "bl-ella-halvarsson",
-     "nation": "SWE",
-     "time": "+1:51.9",
+     "rank": 54,
+     "athleteId": "bl-pascale-paradis",
+     "nation": "CAN",
+     "time": "+2:15.5",
      "skiTime": "",
-     "misses": 2,
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 55,
+     "athleteId": "bl-lena-haecki-gross",
+     "nation": "SUI",
+     "time": "+2:17.3",
+     "skiTime": "",
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 56,
      "athleteId": "bl-kamila-zuk",
      "nation": "POL",
-     "time": "+1:57.6",
+     "time": "+2:19.8",
      "skiTime": "",
-     "misses": 2,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 57,
-     "athleteId": "bl-elvira-oeberg",
+     "athleteId": "bl-ella-halvarsson",
      "nation": "SWE",
-     "time": "+2:00.2",
+     "time": "+2:22.0",
      "skiTime": "",
-     "misses": 2,
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 58,
+     "athleteId": "bl-juni-arnekleiv",
+     "nation": "NOR",
+     "time": "+2:24.4",
+     "skiTime": "",
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 59,
-     "athleteId": "bl-inka-hamalainen",
-     "nation": "FIN",
-     "time": "+2:08.7",
+     "athleteId": "bl-elza-bleidele",
+     "nation": "LAT",
+     "time": "+2:25.5",
      "skiTime": "",
-     "misses": 2,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 60,
+     "athleteId": "bl-alina-stremous",
+     "nation": "MDA",
+     "time": "+2:25.6",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 61,
+     "athleteId": "bl-anastasiya-merkushyna",
+     "nation": "UKR",
+     "time": "+2:31.7",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 62,
+     "athleteId": "bl-anna-juppe",
+     "nation": "AUT",
+     "time": "+2:36.1",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 63,
+     "athleteId": "bl-anna-maka",
+     "nation": "POL",
+     "time": "+2:39.6",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 64,
      "athleteId": "bl-milena-todorova",
      "nation": "BUL",
-     "time": "+2:09.6",
+     "time": "+2:40.7",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 65,
+     "athleteId": "bl-fabiana-carpella",
+     "nation": "ITA",
+     "time": "+2:57.8",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 66,
+     "athleteId": "bl-katerina-pavlu",
+     "nation": "CZE",
+     "time": "+3:10.9",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 67,
+     "athleteId": "bl-inka-hamalainen",
+     "nation": "FIN",
+     "time": "+3:15.4",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 68,
+     "athleteId": "bl-tetiana-tarasiuk",
+     "nation": "UKR",
+     "time": "+3:19.6",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 69,
+     "athleteId": "bl-anastasiya-kuzmina",
+     "nation": "SVK",
+     "time": "+3:22.9",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 70,
+     "athleteId": "bl-ema-kapustova",
+     "nation": "SVK",
+     "time": "+3:38.0",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 71,
+     "athleteId": "bl-anna-gandler",
+     "nation": "AUT",
+     "time": "+3:41.8",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 72,
+     "athleteId": "bl-anika-kozica",
+     "nation": "CRO",
+     "time": "+5:28.4",
+     "skiTime": "",
+     "misses": 0,
+     "status": "OK"
+    },
+    {
+     "rank": 14,
+     "athleteId": "bl-dunja-zdouc",
+     "nation": "AUT",
+     "time": "+48.4",
      "skiTime": "",
      "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 1,
-     "athleteId": "bl-lisa-vittozzi",
-     "nation": "ITA",
-     "time": "0+0",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 10,
-     "athleteId": "bl-anna-weidel",
-     "nation": "GER",
-     "time": "+13.2",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 20,
+     "rank": 15,
      "athleteId": "bl-lydia-mettler",
      "nation": "SUI",
-     "time": "+20.1",
+     "time": "+50.4",
      "skiTime": "",
-     "misses": 1,
+     "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 21,
-     "athleteId": "bl-dunja-zdouc",
-     "nation": "AUT",
-     "time": "+20.8",
+     "rank": 16,
+     "athleteId": "bl-ukaleq-astri-slettemark",
+     "nation": "GRL",
+     "time": "+52.6",
      "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 29,
-     "athleteId": "bl-samuela-comola",
-     "nation": "ITA",
-     "time": "+30.5",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 33,
-     "athleteId": "bl-ekaterina-avvakumova",
-     "nation": "KOR",
-     "time": "+33.9",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 34,
-     "athleteId": "bl-juni-arnekleiv",
-     "nation": "NOR",
-     "time": "+35.2",
-     "skiTime": "",
-     "misses": 1,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 43,
      "athleteId": "bl-margie-freed",
      "nation": "USA",
-     "time": "+44.3",
+     "time": "+1:38.8",
      "skiTime": "",
-     "misses": 1,
+     "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 47,
+     "rank": 57,
      "athleteId": "bl-erika-janka",
      "nation": "FIN",
-     "time": "+46.9",
+     "time": "+1:54.7",
      "skiTime": "",
-     "misses": 1,
+     "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 63,
+     "rank": 67,
      "athleteId": "bl-marisa-emonts",
      "nation": "BEL",
-     "time": "+59.8",
+     "time": "+2:05.4",
      "skiTime": "",
-     "misses": 1,
+     "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 65,
+     "rank": 70,
      "athleteId": "bl-zuzana-remenova",
      "nation": "SVK",
-     "time": "+1:02.2",
+     "time": "+2:12.3",
      "skiTime": "",
-     "misses": 1,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 74,
-     "athleteId": "bl-lucinda-anderson",
-     "nation": "USA",
-     "time": "+1:09.5",
+     "athleteId": "bl-ekaterina-avvakumova",
+     "nation": "KOR",
+     "time": "+2:21.1",
+     "skiTime": "",
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 76,
+     "athleteId": "bl-lara-wagner",
+     "nation": "AUT",
+     "time": "+2:26.7",
+     "skiTime": "",
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 80,
+     "athleteId": "bl-maria-zdravkova",
+     "nation": "BUL",
+     "time": "+2:47.2",
+     "skiTime": "",
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 24,
+     "athleteId": "bl-eve-bouvard",
+     "nation": "BEL",
+     "time": "+22.2",
      "skiTime": "",
      "misses": 1,
      "status": "OK"
     },
     {
-     "rank": 76,
-     "athleteId": "bl-anastasiya-merkushyna",
+     "rank": 26,
+     "athleteId": "bl-olena-horodna",
      "nation": "UKR",
-     "time": "+1:18.0",
+     "time": "+24.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 37,
+     "athleteId": "bl-milana-geneva",
+     "nation": "KAZ",
+     "time": "+34.5",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 50,
+     "athleteId": "bl-lucie-jandurova",
+     "nation": "CZE",
+     "time": "+45.9",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 51,
+     "athleteId": "bl-shawna-pendry",
+     "nation": "GBR",
+     "time": "+46.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 55,
+     "athleteId": "bl-laura-kinybayeva",
+     "nation": "KAZ",
+     "time": "+47.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 56,
+     "athleteId": "bl-aisha-rakisheva",
+     "nation": "KAZ",
+     "time": "+47.5",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 61,
+     "athleteId": "bl-jumi-jung",
+     "nation": "KOR",
+     "time": "+49.9",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 75,
+     "athleteId": "bl-manca-caserman",
+     "nation": "SLO",
+     "time": "+1:02.9",
      "skiTime": "",
      "misses": 1,
      "status": "OK"
     },
     {
      "rank": 77,
-     "athleteId": "bl-maria-zdravkova",
-     "nation": "BUL",
-     "time": "+1:20.8",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 78,
-     "athleteId": "bl-fabiana-carpella",
-     "nation": "ITA",
-     "time": "+1:22.6",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 80,
-     "athleteId": "bl-lara-wagner",
-     "nation": "AUT",
-     "time": "+1:26.7",
-     "skiTime": "",
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-natalja-kocergina",
-     "nation": "LTU",
-     "time": "2",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-ukaleq-astri-slettemark",
-     "nation": "GRL",
-     "time": "0",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-gillian-gowling",
-     "nation": "CAN",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-ela-sever",
-     "nation": "SLO",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-konstantina-charalampidou",
-     "nation": "GRE",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-darya-dolidovich",
-     "nation": "BRT",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-sandra-bulina",
-     "nation": "LAT",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-laura-kinybayeva",
-     "nation": "KAZ",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-manca-caserman",
-     "nation": "SLO",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-olena-horodna",
-     "nation": "UKR",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-jumi-jung",
-     "nation": "KOR",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-chloe-dupont",
-     "nation": "GBR",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
      "athleteId": "bl-hanna-brita-kaasik",
      "nation": "EST",
-     "time": "",
+     "time": "+1:03.7",
      "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
+     "misses": 1,
+     "status": "OK"
     },
     {
-     "rank": null,
-     "athleteId": "bl-aisha-rakisheva",
-     "nation": "KAZ",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-lucie-jandurova",
-     "nation": "CZE",
-     "time": "",
-     "skiTime": "",
-     "misses": 0,
-     "status": "DNS"
-    },
-    {
-     "rank": null,
-     "athleteId": "bl-shawna-pendry",
+     "rank": 86,
+     "athleteId": "bl-chloe-dupont",
      "nation": "GBR",
-     "time": "",
+     "time": "+1:10.2",
      "skiTime": "",
-     "misses": null,
-     "status": "DNS"
+     "misses": 1,
+     "status": "OK"
     },
     {
-     "rank": null,
-     "athleteId": "bl-milana-geneva",
-     "nation": "KAZ",
-     "time": "",
+     "rank": 94,
+     "athleteId": "bl-darya-dolidovich",
+     "nation": "BRT",
+     "time": "+1:33.6",
      "skiTime": "",
-     "misses": null,
-     "status": "DNS"
+     "misses": 1,
+     "status": "OK"
     },
     {
-     "rank": null,
-     "athleteId": "bl-eve-bouvard",
-     "nation": "BEL",
-     "time": "",
+     "rank": 96,
+     "athleteId": "bl-sandra-bulina",
+     "nation": "LAT",
+     "time": "+1:37.3",
      "skiTime": "",
-     "misses": null,
-     "status": "DNS"
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 97,
+     "athleteId": "bl-ela-sever",
+     "nation": "SLO",
+     "time": "+1:41.7",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 98,
+     "athleteId": "bl-natalja-kocergina",
+     "nation": "LTU",
+     "time": "+2:05.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 99,
+     "athleteId": "bl-gillian-gowling",
+     "nation": "CAN",
+     "time": "+2:29.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 100,
+     "athleteId": "bl-konstantina-charalampidou",
+     "nation": "GRE",
+     "time": "+2:56.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
     },
     {
      "rank": null,
