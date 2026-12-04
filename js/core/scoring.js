@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -61,6 +61,13 @@ export function analyze(race, result, athletes = {}) {
     const s = finished.filter(r => r.misses != null).sort((a, b) => a.misses - b.misses || a.rank - b.rank)[0];
     bestShooterId = s ? s.athleteId : null;
   }
+  // Ex-aequo au meilleur tir : tous ceux qui ont le moins de fautes (sauf choix manuel de l'administrateur)
+  let bestShooterIds = bestShooterId ? [bestShooterId] : [];
+  if (!relay && !result?.bestShooterId && (race?.start || 0) >= BEST_SHOOTER_TIES_FROM) {
+    const shot = finished.filter(r => r.misses != null && r.athleteId);
+    const min = Math.min(...shot.map(r => r.misses));
+    if (shot.length) bestShooterIds = shot.filter(r => r.misses === min).sort((a, b) => a.rank - b.rank).map(r => r.athleteId);
+  }
   const nationOf = r => r.nation || athletes[r.athleteId]?.nation;
   return {
     rows,
@@ -71,6 +78,7 @@ export function analyze(race, result, athletes = {}) {
     top5: [at(1), at(2), at(3), at(4), at(5)],
     bestSkiId: relay ? null : bestSkiId,
     bestShooterId: relay ? null : bestShooterId,
+    bestShooterIds: relay ? [] : bestShooterIds,
     winnerMisses: winnerRow?.misses ?? null,
     // Poursuite : plus grosse remontée (départ − arrivée), à égalité le mieux classé
     bestComebackId: race?.format === 'pursuit' ? (finished.filter(r => r.startPos && r.athleteId).map(r => ({ id: r.athleteId, g: r.startPos - r.rank, rank: r.rank })).sort((a, b) => b.g - a.g || a.rank - b.rank)[0]?.id || null) : null,
@@ -175,7 +183,7 @@ export function evaluatePrediction(race, a, pred, rewardsIn, coupExcluded = null
   });
   if (!a.relay) {
     if (pred.bestSki && BEST_SKI_PREDICTION) add('Meilleur temps de ski', pred.bestSki === a.bestSkiId, R.bestSki);
-    if (pred.bestShooter) add('Meilleur tireur', pred.bestShooter === a.bestShooterId, R.bestShooter);
+    if (pred.bestShooter) add('Meilleur tireur', pred.bestShooter === a.bestShooterId || (a.bestShooterIds || []).includes(pred.bestShooter), R.bestShooter);
     if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
       add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);
     if (pred.bestComeback && a.bestComebackId) add('Plus grosse remontée', pred.bestComeback === a.bestComebackId, R.bestComeback);
@@ -274,7 +282,7 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     athletes: ap,
     users,
     boost: kF !== 1 || kP !== 1 || home ? { fantasy: kF, pred: kP, ...(home ? { home } : {}) } : null,
-    summary: { winnerId: a.winnerId, podium: a.podium, bestSkiId: a.bestSkiId, bestShooterId: a.bestShooterId, winnerMisses: a.winnerMisses, frenchTop10: a.frenchTop10 },
+    summary: { winnerId: a.winnerId, podium: a.podium, bestSkiId: a.bestSkiId, bestShooterId: a.bestShooterId, bestShooterIds: a.bestShooterIds, winnerMisses: a.winnerMisses, frenchTop10: a.frenchTop10 },
   };
 }
 

@@ -55,7 +55,7 @@ function detailView(L, race) {
   const tiles = `<div class="stats-grid">
     ${stat(relay ? 'Nation victorieuse' : 'Vainqueur', a.winnerId ? name(a.winnerId) : '—', a.winnerMisses !== null ? `${a.winnerMisses} faute(s)` : '', 'red')}
     ${relay ? stat('Podium', a.podium.map(x => x ? flag(x) : '—').join(' '), '') : stat('Meilleur temps de ski', a.bestSkiId ? name(a.bestSkiId) : '—', '', 'blue')}
-    ${relay ? stat('Équipes classées', a.finished.length, '') : stat('Meilleur tireur', a.bestShooterId ? name(a.bestShooterId) : '—', '')}
+    ${relay ? stat('Équipes classées', a.finished.length, '') : stat(a.bestShooterIds.length > 1 ? 'Meilleurs tireurs (ex-aequo)' : 'Meilleur tireur', a.bestShooterIds.length ? a.bestShooterIds.map(name).join(', ') : '—', a.bestShooterIds.length > 1 ? `${a.finished.find(r => r.athleteId === a.bestShooterIds[0])?.misses ?? 0} faute(s)` : '')}
     ${relay ? '' : stat('Français dans le top 10', a.frenchTop10 ?? '—', '')}
   </div>`;
 
@@ -68,7 +68,7 @@ function detailView(L, race) {
         <td class="num">${esc(r.time || '—')}</td><td class="num">${r.penalties ?? '—'}</td><td class="num">${r.misses ?? '—'}</td><td class="num"><b>${p !== null && p !== undefined ? fmtPts(p) : '—'}</b></td></tr>`;
     }
     const ath = L.athletes[r.athleteId];
-    const isSki = a.bestSkiId === r.athleteId, isShoot = a.bestShooterId === r.athleteId;
+    const isSki = a.bestSkiId === r.athleteId, isShoot = a.bestShooterIds.includes(r.athleteId);
     return `<tr><td>${r.status === 'OK' ? rankBadge(r.rank) : `<span class="badge muted-b" title="${esc(STATUSES[r.status] || '')}">${esc(r.status)}</span>`}</td>
       <td><span class="cell-ath">${avatar(ath, 28)}<span><b>${athleteName(L, r.athleteId)}</b><span class="muted small"> ${flag(ath?.nation || r.nation)} ${esc(ath?.nation || r.nation || '')}</span></span></span></td>
       <td class="num">${esc(r.time || '—')}</td>
