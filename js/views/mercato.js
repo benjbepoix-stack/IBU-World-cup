@@ -1,6 +1,6 @@
 import { esc, fmtM, fmtPts, normName } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
-import { icon, avatar, flag, empty, trend, lastResultsMini, countdownEl, demoBadge } from '../ui.js';
+import { icon, avatar, flag, empty, trend, countdownEl, demoBadge } from '../ui.js';
 import { tradeActions, tradeButton } from './athlete-modal.js';
 
 const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc', mine: false };
@@ -37,7 +37,7 @@ function listHtml(L) {
     return `<div class="ath-row ${owned ? 'owned' : ''} ${a.active === false ? 'inactive' : ''}">
       <button class="ath-main" data-action="open-athlete" data-id="${esc(a.id)}">
         ${avatar(a, 44)}
-        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${a.gender === 'M' ? 'H' : 'F'} · ${fmtPts(st.points || 0)} pts · ${lastResultsMini(st)}</span></span>
+        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${a.gender === 'M' ? 'H' : 'F'} · ${fmtPts(st.points || 0)} pts</span></span>
         <span class="right price"><b>${fmtM(a.price)}</b>${trend(a.history)}</span>
       </button>
       <div class="ath-btn">${owned ? '<span class="badge ok">Dans mon équipe</span>' : ''}${btn}</div>
@@ -77,7 +77,6 @@ export default {
       <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Mercato ouvert' : 'Mercato fermé'}</b>
         <span class="muted small">${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, L.now)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}</span>
         ${L.mercato.open && L.transfers.limit ? `<span class="transfers-left ${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.unlimited ? 'Transferts illimités pendant cette ouverture' : `${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} restant${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}`}</span>` : ''}</div>
-      ${me ? `<div class="mini-stats"><span>Budget <b>${fmtM(me.budget)}</b></span><span>Hommes <b>${me.men}/${L.settings.maxMen}</b></span><span>Femmes <b>${me.women}/${L.settings.maxWomen}</b></span></div>` : ''}
     </div>
     ${selectionCard(L)}
     <form class="filters card" data-live id="mercato-filters" onsubmit="return false">

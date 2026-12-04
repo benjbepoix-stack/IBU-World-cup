@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
-import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, lastResultsMini, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winner : un homme et une femme de son équipe dont les points sont multipliés sur l'étape
@@ -36,25 +36,22 @@ export default {
         const pts = me.athletePts[x.id] || 0;
         const diff = (a.price || 0) - (x.boughtPrice || 0);
         return `<div class="roster-card" data-action="open-athlete" data-id="${esc(x.id)}">
-          ${avatar(a, 46)}
-          <div class="grow"><b>${esc(a.name)}</b>${swBadge(L, me.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${lastResultsMini(L.stats[x.id])}</span></div>
-          <div class="right"><b>${fmtPts(pts)} pts</b><span class="small ${diff > 0 ? 'pos' : diff < 0 ? 'neg' : 'muted'}">${fmtM(a.price)} ${diff ? `(${fmtM(diff, true)})` : ''}</span></div>
+          ${avatar(a, 38)}
+          <div class="grow"><b>${esc(a.name)}</b>${swBadge(L, me.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)}</span></div>
+          <div class="right"><b>${fmtPts(pts)} pts</b><span class="small ${diff > 0 ? 'pos' : diff < 0 ? 'neg' : 'muted'}" ${diff ? `title="${esc(fmtM(diff, true))} depuis l'achat"` : ''}>${fmtM(a.price)}</span></div>
         </div>`;
       });
       const missing = me.roster.filter(x => !x.athlete).map(x => `<div class="roster-card ghost"><span class="avatar" style="--s:46px">?</span><div class="grow"><b>Biathlète supprimé</b><span class="muted small">${esc(x.id)}</span></div></div>`);
       for (let i = list.length; i < max; i++) cards.push(`<a class="roster-card empty-slot" href="#/mercato?g=${g}"><span class="avatar dashed" style="--s:46px">${icon('plus', 18)}</span><div class="grow"><b>Place libre</b><span class="muted small">Recruter ${g === 'M' ? 'un biathlète' : 'une biathlète'}</span></div>${icon('chevron')}</a>`);
       return cards.join('') + (g === 'M' ? missing.join('') : '');
     };
-    const best = Object.entries(me.athletePts).sort((a, b) => b[1] - a[1])[0];
     const txs = (me.history || []).slice().reverse().slice(0, 15);   // hors constitution de l'équipe au premier mercato
     return `
-    <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div>
-      <a class="btn primary" href="#/mercato">${icon('market', 18)} Mercato</a></section>
-    <div class="stats-grid">
-      ${stat('Points Fantasy', fmtPts(me.fantasy), `${me.rank_fantasy}e au classement Fantasy`, 'red')}
-      ${stat('Valeur de l\'équipe', fmtM(me.teamValue), `${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes`)}
-      ${stat('Budget disponible', fmtM(me.budget), `Initial ${fmtM(L.settings.initialBudget)}`, 'blue')}
-      ${stat('Meilleur atout', best && L.athletes[best[0]] ? esc(L.athletes[best[0]].name) : '—', best ? `${fmtPts(best[1])} pts rapportés` : 'Aucun point pour l\'instant')}
+    <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div></section>
+    <div class="stats-grid three">
+      ${stat('Points', fmtPts(me.fantasy), `${me.rank_fantasy}e Fantasy`, 'red')}
+      ${stat('Valeur', fmtM(me.teamValue), `${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes`)}
+      ${stat('Budget', fmtM(me.budget), '', 'blue')}
     </div>
     ${stageWinnerCard(L)}
     ${!L.mercato.open ? `<p class="hint">${icon('lock', 15)} Mercato fermé : votre effectif est figé jusqu'à la prochaine ouverture.</p>` : ''}

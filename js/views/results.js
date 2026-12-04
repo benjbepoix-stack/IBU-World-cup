@@ -45,7 +45,7 @@ function listView(L) {
       const w = s?.winnerId || a?.winnerId;
       return `<a class="race-row res-row" href="#/resultats/${esc(r.id)}">
         <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
-        <div class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}</span><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span>${chips(r)}</div>
+        <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span>${chips(r)}</div>
         ${icon('arrow', 16)}</a>`;
     }).join('')}</div></div>`;
   const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done, s)).join('')
@@ -64,15 +64,10 @@ function listView(L) {
     }
   }
 
-  const hist = L.stageList.map(s => {
-    const done = s.races.filter(r => r.validated).length;
-    return `<tr><td><b>${esc(stageTitle(s))}</b> ${s.country ? flag(s.country) : ''}<br><span class="muted small">${stageKind(s)}</span></td><td>${esc(fmtDate(s.first, { day: 'numeric', month: 'short' }))}</td><td class="num">${done}/${s.races.length}</td><td>${done === s.races.length && s.races.length ? '<span class="badge ok">Terminée</span>' : done ? '<span class="badge warn">En cours</span>' : '<span class="badge">À venir</span>'}</td></tr>`;
-  }).join('');
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
     ${mine}
-    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}
-    ${L.stageList.length ? `<div class="card"><div class="card-head"><h2>${icon('calendar')} Historique des étapes</h2></div><div class="table-wrap"><table class="table"><thead><tr><th>Étape</th><th>Début</th><th class="num">Validées</th><th>Statut</th></tr></thead><tbody>${hist}</tbody></table></div></div>` : ''}`;
+    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}`;
 }
 
 /* ------------------------------------------------------------- Pronostics */
