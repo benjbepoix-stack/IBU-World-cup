@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-04T15:14:40.029Z"
+  "generatedAt": "2026-12-04T19:52:16.091Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12,13 +12,14 @@
    "nation": "USA",
    "gender": "M",
    "active": true,
-   "price": 22.3,
+   "price": 24.3,
    "basePrice": 18.4,
+   "formBonus": 2,
    "history": {
     "1793491200000": 18.4,
-    "1795716900000": 20.2,
-    "1795964400000": 21.4,
-    "1796400900000": 22.3
+    "1795716900000": 22.2,
+    "1795964400000": 23.4,
+    "1796400900000": 24.3
    }
   },
   "bl-justus-strelow": {
@@ -26,13 +27,14 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 18.1,
+   "price": 19.5,
    "basePrice": 16,
+   "formBonus": 1.4,
    "history": {
     "1793491200000": 16,
-    "1795716900000": 17.1,
-    "1795964400000": 17.8,
-    "1796400900000": 18.1
+    "1795716900000": 19,
+    "1795964400000": 19.7,
+    "1796400900000": 19.5
    }
   },
   "bl-vetle-sjaastad-christiansen": {
@@ -42,6 +44,7 @@
    "active": true,
    "price": 21.7,
    "basePrice": 20.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 20.2,
     "1795716900000": 21.3,
@@ -56,6 +59,7 @@
    "active": true,
    "price": 23.1,
    "basePrice": 21.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 21.7,
     "1795716900000": 22.7,
@@ -70,6 +74,7 @@
    "active": true,
    "price": 13.6,
    "basePrice": 13,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13,
     "1795716900000": 13.5,
@@ -84,6 +89,7 @@
    "active": true,
    "price": 18.1,
    "basePrice": 16.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16.9,
     "1795716900000": 17.5,
@@ -98,6 +104,7 @@
    "active": true,
    "price": 20.5,
    "basePrice": 18.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 18.7,
     "1795716900000": 19.3,
@@ -112,6 +119,7 @@
    "active": true,
    "price": 12.6,
    "basePrice": 11.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.8,
     "1795716900000": 12.1,
@@ -126,6 +134,7 @@
    "active": true,
    "price": 18.2,
    "basePrice": 18.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 18.1,
     "1795716900000": 18.6,
@@ -140,6 +149,7 @@
    "active": true,
    "price": 18,
    "basePrice": 17.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 17.2,
     "1795716900000": 17.6,
@@ -154,6 +164,7 @@
    "active": true,
    "price": 26,
    "basePrice": 22,
+   "formBonus": 0,
    "history": {
     "1793491200000": 22,
     "1795716900000": 22.5,
@@ -168,6 +179,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4.1,
@@ -182,6 +194,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4.1,
@@ -196,6 +209,7 @@
    "active": true,
    "price": 22.4,
    "basePrice": 19.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19.6,
     "1795716900000": 20,
@@ -210,6 +224,7 @@
    "active": true,
    "price": 10.6,
    "basePrice": 10.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10.6,
     "1795716900000": 10.8,
@@ -224,6 +239,7 @@
    "active": true,
    "price": 22.8,
    "basePrice": 21.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 21.4,
     "1795716900000": 21.7,
@@ -238,6 +254,7 @@
    "active": true,
    "price": 15.2,
    "basePrice": 15.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 15.1,
     "1795716900000": 15.4,
@@ -252,6 +269,7 @@
    "active": true,
    "price": 15.4,
    "basePrice": 14.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 14.8,
     "1795716900000": 15,
@@ -266,6 +284,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4.1,
@@ -280,6 +299,7 @@
    "active": true,
    "price": 7.8,
    "basePrice": 7.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7.9,
     "1795716900000": 8,
@@ -294,6 +314,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -308,6 +329,7 @@
    "active": true,
    "price": 21,
    "basePrice": 20.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 20.5,
     "1795716900000": 20.7,
@@ -322,6 +344,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -336,6 +359,7 @@
    "active": true,
    "price": 5.6,
    "basePrice": 5.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 5.5,
     "1795716900000": 5.6,
@@ -350,6 +374,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -364,6 +389,7 @@
    "active": true,
    "price": 13.8,
    "basePrice": 13.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13.6,
     "1795716900000": 13.7,
@@ -378,6 +404,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -392,6 +419,7 @@
    "active": true,
    "price": 12.6,
    "basePrice": 12.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 12.4,
     "1795716900000": 12.4,
@@ -406,6 +434,7 @@
    "active": true,
    "price": 4.4,
    "basePrice": 4.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4.3,
     "1795716900000": 4.3,
@@ -420,6 +449,7 @@
    "active": true,
    "price": 9.9,
    "basePrice": 10,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10,
     "1795716900000": 10,
@@ -434,6 +464,7 @@
    "active": true,
    "price": 15.4,
    "basePrice": 15.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 15.7,
     "1795716900000": 15.7,
@@ -448,6 +479,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -462,6 +494,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -476,6 +509,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -489,6 +523,7 @@
    "active": true,
    "price": 16.3,
    "basePrice": 16.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16.3,
     "1795716900000": 16.3,
@@ -503,6 +538,7 @@
    "active": true,
    "price": 22.4,
    "basePrice": 21.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 21.1,
     "1795716900000": 21,
@@ -517,6 +553,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -531,6 +568,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -545,6 +583,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -559,6 +598,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -573,6 +613,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -587,6 +628,7 @@
    "active": true,
    "price": 13.4,
    "basePrice": 13.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13.3,
     "1795716900000": 13.2,
@@ -601,6 +643,7 @@
    "active": true,
    "price": 11,
    "basePrice": 11.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.2,
     "1795716900000": 11.1,
@@ -615,6 +658,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -628,6 +672,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -642,6 +687,7 @@
    "active": true,
    "price": 5.8,
    "basePrice": 5.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 5.8,
     "1795716900000": 5.8,
@@ -656,6 +702,7 @@
    "active": true,
    "price": 10.8,
    "basePrice": 10.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10.9,
     "1795716900000": 10.8,
@@ -670,6 +717,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -684,6 +732,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -698,6 +747,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -712,6 +762,7 @@
    "active": true,
    "price": 17,
    "basePrice": 16.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16.6,
     "1795716900000": 16.4,
@@ -726,6 +777,7 @@
    "active": true,
    "price": 17.6,
    "basePrice": 17.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 17.5,
     "1795716900000": 17.3,
@@ -740,6 +792,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -754,6 +807,7 @@
    "active": true,
    "price": 6.1,
    "basePrice": 6.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 6.4,
     "1795716900000": 6.3,
@@ -768,6 +822,7 @@
    "active": true,
    "price": 6.3,
    "basePrice": 6.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 6.1,
     "1795716900000": 6,
@@ -782,6 +837,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -796,6 +852,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -810,6 +867,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -824,6 +882,7 @@
    "active": true,
    "price": 6.9,
    "basePrice": 7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7,
     "1795716900000": 7,
@@ -838,6 +897,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -852,6 +912,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -866,6 +927,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -880,6 +942,7 @@
    "active": true,
    "price": 12.4,
    "basePrice": 12.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 12.7,
     "1795716900000": 12.6,
@@ -894,6 +957,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4
@@ -906,6 +970,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -920,6 +985,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -934,6 +1000,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -948,6 +1015,7 @@
    "active": true,
    "price": 8.5,
    "basePrice": 8.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 8.8,
     "1795716900000": 8.7,
@@ -962,6 +1030,7 @@
    "active": true,
    "price": 18.8,
    "basePrice": 19.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19.3,
     "1795716900000": 19,
@@ -975,6 +1044,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -989,6 +1059,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1003,6 +1074,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1017,6 +1089,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4
@@ -1029,6 +1102,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1043,6 +1117,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1057,6 +1132,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1071,6 +1147,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1085,6 +1162,7 @@
    "active": true,
    "price": 9.5,
    "basePrice": 9.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 9.7,
     "1795716900000": 9.6,
@@ -1099,6 +1177,7 @@
    "active": true,
    "price": 9.3,
    "basePrice": 9.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 9.4,
     "1795716900000": 9.3,
@@ -1113,6 +1192,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1127,6 +1207,7 @@
    "active": true,
    "price": 11.8,
    "basePrice": 11.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.5,
     "1795716900000": 11.3,
@@ -1141,6 +1222,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1155,6 +1237,7 @@
    "active": true,
    "price": 19.2,
    "basePrice": 19,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19,
     "1795716900000": 18.7,
@@ -1169,6 +1252,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4
@@ -1181,6 +1265,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1195,6 +1280,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1209,6 +1295,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1223,6 +1310,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1237,6 +1325,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1251,6 +1340,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1265,6 +1355,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1279,6 +1370,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1293,6 +1385,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1307,6 +1400,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1321,6 +1415,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1334,6 +1429,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1348,6 +1444,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1362,6 +1459,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1376,6 +1474,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1390,6 +1489,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1404,6 +1504,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1417,6 +1518,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
@@ -1431,6 +1533,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1445,6 +1548,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1459,6 +1563,7 @@
    "active": true,
    "price": 18.3,
    "basePrice": 17.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 17.8,
     "1795716900000": 17.8,
@@ -1472,6 +1577,7 @@
    "active": true,
    "price": 9,
    "basePrice": 9.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 9.1,
     "1795716900000": 9.1,
@@ -1485,6 +1591,7 @@
    "active": true,
    "price": 5.3,
    "basePrice": 5.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 5.2,
     "1795716900000": 5.2,
@@ -1499,6 +1606,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1513,6 +1621,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
@@ -1525,13 +1634,14 @@
    "nation": "SWE",
    "gender": "F",
    "active": true,
-   "price": 24.4,
+   "price": 24.9,
    "basePrice": 21.1,
+   "formBonus": 0.5,
    "history": {
     "1793491200000": 21.1,
-    "1795803300000": 23,
-    "1795976100000": 24.8,
-    "1796390700000": 24.4
+    "1795803300000": 23.6,
+    "1795976100000": 25.4,
+    "1796390700000": 24.9
    }
   },
   "bl-sonja-leinamo": {
@@ -1539,13 +1649,14 @@
    "nation": "FIN",
    "gender": "F",
    "active": true,
-   "price": 5,
+   "price": 12.7,
    "basePrice": 4.6,
+   "formBonus": 7.7,
    "history": {
     "1793491200000": 4.6,
-    "1795803300000": 5,
-    "1795976100000": 4.9,
-    "1796390700000": 5
+    "1795803300000": 15.2,
+    "1795976100000": 12.6,
+    "1796390700000": 12.7
    }
   },
   "bl-julia-simon": {
@@ -1555,6 +1666,7 @@
    "active": true,
    "price": 22.4,
    "basePrice": 20.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 20.5,
     "1795803300000": 21.8,
@@ -1569,6 +1681,7 @@
    "active": true,
    "price": 23,
    "basePrice": 19.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19.9,
     "1795803300000": 20.9,
@@ -1583,6 +1696,7 @@
    "active": true,
    "price": 18.3,
    "basePrice": 16.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16.3,
     "1795803300000": 17.1,
@@ -1597,6 +1711,7 @@
    "active": true,
    "price": 17.6,
    "basePrice": 16,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16,
     "1795803300000": 16.5,
@@ -1611,6 +1726,7 @@
    "active": true,
    "price": 15.7,
    "basePrice": 15.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 15.4,
     "1795803300000": 15.9,
@@ -1625,6 +1741,7 @@
    "active": true,
    "price": 24.5,
    "basePrice": 21.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 21.4,
     "1795803300000": 22,
@@ -1639,6 +1756,7 @@
    "active": true,
    "price": 19,
    "basePrice": 18.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 18.7,
     "1795803300000": 19.4,
@@ -1653,6 +1771,7 @@
    "active": true,
    "price": 13.2,
    "basePrice": 13.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13.3,
     "1795803300000": 13.6,
@@ -1667,6 +1786,7 @@
    "active": true,
    "price": 23.1,
    "basePrice": 22,
+   "formBonus": 0,
    "history": {
     "1793491200000": 22,
     "1795803300000": 22.5,
@@ -1681,6 +1801,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4.1,
@@ -1695,6 +1816,7 @@
    "active": true,
    "price": 18.3,
    "basePrice": 18.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 18.1,
     "1795803300000": 18.5,
@@ -1709,6 +1831,7 @@
    "active": true,
    "price": 16.2,
    "basePrice": 15.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 15.7,
     "1795803300000": 16,
@@ -1721,13 +1844,14 @@
    "nation": "POL",
    "gender": "F",
    "active": true,
-   "price": 9.8,
+   "price": 13.3,
    "basePrice": 9.1,
+   "formBonus": 3.5,
    "history": {
     "1793491200000": 9.1,
     "1795803300000": 9.3,
-    "1795976100000": 9.9,
-    "1796390700000": 9.8
+    "1795976100000": 14.6,
+    "1796390700000": 13.3
    }
   },
   "bl-joanna-jakiela": {
@@ -1737,6 +1861,7 @@
    "active": true,
    "price": 8.8,
    "basePrice": 8.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 8.5,
     "1795803300000": 8.7,
@@ -1751,6 +1876,7 @@
    "active": true,
    "price": 14.6,
    "basePrice": 14.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 14.2,
     "1795803300000": 14.4,
@@ -1765,6 +1891,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4.1,
@@ -1779,6 +1906,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4.1,
@@ -1791,13 +1919,14 @@
    "nation": "NOR",
    "gender": "F",
    "active": true,
-   "price": 20.9,
+   "price": 21,
    "basePrice": 19.6,
+   "formBonus": 0.1,
    "history": {
     "1793491200000": 19.6,
     "1795803300000": 19.8,
     "1795976100000": 19.6,
-    "1796390700000": 20.9
+    "1796390700000": 21
    }
   },
   "bl-marlene-fichtner": {
@@ -1807,6 +1936,7 @@
    "active": true,
    "price": 11.6,
    "basePrice": 11.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.5,
     "1795803300000": 11.6,
@@ -1821,6 +1951,7 @@
    "active": true,
    "price": 16.4,
    "basePrice": 16.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16.6,
     "1795803300000": 16.8,
@@ -1835,6 +1966,7 @@
    "active": true,
    "price": 14.9,
    "basePrice": 14.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 14.5,
     "1795803300000": 14.6,
@@ -1849,6 +1981,7 @@
    "active": true,
    "price": 4.4,
    "basePrice": 4.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4.3,
     "1795803300000": 4.4,
@@ -1862,6 +1995,7 @@
    "active": true,
    "price": 21.5,
    "basePrice": 20.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 20.2,
     "1795803300000": 20.3,
@@ -1876,6 +2010,7 @@
    "active": true,
    "price": 19.6,
    "basePrice": 19.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19.3,
     "1795803300000": 19.4,
@@ -1890,6 +2025,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -1904,6 +2040,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -1918,6 +2055,7 @@
    "active": true,
    "price": 21,
    "basePrice": 20.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 20.8,
     "1795803300000": 20.9,
@@ -1932,6 +2070,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -1946,6 +2085,7 @@
    "active": true,
    "price": 7.6,
    "basePrice": 7.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7.6,
     "1795803300000": 7.6,
@@ -1960,6 +2100,7 @@
    "active": true,
    "price": 10.4,
    "basePrice": 10.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10.6,
     "1795803300000": 10.6,
@@ -1974,6 +2115,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -1988,6 +2130,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2002,6 +2145,7 @@
    "active": true,
    "price": 6.4,
    "basePrice": 6.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 6.4,
     "1795803300000": 6.4
@@ -2014,6 +2158,7 @@
    "active": true,
    "price": 4.7,
    "basePrice": 4.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4.9,
     "1795803300000": 4.9,
@@ -2028,6 +2173,7 @@
    "active": true,
    "price": 11,
    "basePrice": 10.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10.9,
     "1795803300000": 10.9,
@@ -2042,6 +2188,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2056,6 +2203,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2070,6 +2218,7 @@
    "active": true,
    "price": 12.8,
    "basePrice": 13,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13,
     "1795803300000": 12.9,
@@ -2084,6 +2233,7 @@
    "active": true,
    "price": 12,
    "basePrice": 12.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 12.1,
     "1795803300000": 12,
@@ -2098,6 +2248,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2112,6 +2263,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2126,6 +2278,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2140,6 +2293,7 @@
    "active": true,
    "price": 9.1,
    "basePrice": 9.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 9.4,
     "1795803300000": 9.3,
@@ -2154,6 +2308,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2168,6 +2323,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2182,6 +2338,7 @@
    "active": true,
    "price": 17.8,
    "basePrice": 17.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 17.2,
     "1795803300000": 17,
@@ -2196,6 +2353,7 @@
    "active": true,
    "price": 5.3,
    "basePrice": 5.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 5.5,
     "1795803300000": 5.4,
@@ -2210,6 +2368,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2224,6 +2383,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2238,6 +2398,7 @@
    "active": true,
    "price": 20,
    "basePrice": 19,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19,
     "1795803300000": 18.7,
@@ -2252,6 +2413,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2266,6 +2428,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2280,6 +2443,7 @@
    "active": true,
    "price": 6.5,
    "basePrice": 6.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 6.7,
     "1795803300000": 6.6,
@@ -2293,6 +2457,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2307,6 +2472,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2321,6 +2487,7 @@
    "active": true,
    "price": 14.5,
    "basePrice": 14.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 14.8,
     "1795803300000": 14.7,
@@ -2335,6 +2502,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2349,6 +2517,7 @@
    "active": true,
    "price": 5,
    "basePrice": 5.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 5.2,
     "1795803300000": 5.2,
@@ -2363,6 +2532,7 @@
    "active": true,
    "price": 9.8,
    "basePrice": 10,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10,
     "1795803300000": 9.9,
@@ -2377,6 +2547,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2391,6 +2562,7 @@
    "active": true,
    "price": 8.5,
    "basePrice": 8.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 8.8,
     "1795803300000": 8.7,
@@ -2405,6 +2577,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2419,6 +2592,7 @@
    "active": true,
    "price": 13.7,
    "basePrice": 13.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13.6,
     "1795803300000": 13.5,
@@ -2433,6 +2607,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2447,6 +2622,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2461,6 +2637,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2475,6 +2652,7 @@
    "active": true,
    "price": 7.9,
    "basePrice": 8.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 8.2,
     "1795803300000": 8.1,
@@ -2489,6 +2667,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2503,6 +2682,7 @@
    "active": true,
    "price": 14.6,
    "basePrice": 15.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 15.1,
     "1795803300000": 14.9,
@@ -2517,6 +2697,7 @@
    "active": true,
    "price": 5.7,
    "basePrice": 5.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 5.8,
     "1795803300000": 5.7,
@@ -2531,6 +2712,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2544,6 +2726,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2558,6 +2741,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4
@@ -2570,6 +2754,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2584,6 +2769,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2598,6 +2784,7 @@
    "active": true,
    "price": 6.7,
    "basePrice": 7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7,
     "1795803300000": 6.9,
@@ -2612,6 +2799,7 @@
    "active": true,
    "price": 7.7,
    "basePrice": 7.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7.9,
     "1795803300000": 7.8,
@@ -2626,6 +2814,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2640,6 +2829,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2653,6 +2843,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2667,6 +2858,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2681,6 +2873,7 @@
    "active": true,
    "price": 10,
    "basePrice": 10.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10.3,
     "1795803300000": 10.2,
@@ -2695,6 +2888,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2709,6 +2903,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2723,6 +2918,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2737,6 +2933,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2751,6 +2948,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2765,6 +2963,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2779,6 +2978,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2793,6 +2993,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2807,6 +3008,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2820,6 +3022,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2834,6 +3037,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2848,6 +3052,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2862,6 +3067,7 @@
    "active": true,
    "price": 5.9,
    "basePrice": 6.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 6.1,
     "1795803300000": 6,
@@ -2876,6 +3082,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2890,6 +3097,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2904,6 +3112,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2918,6 +3127,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9
@@ -2930,6 +3140,7 @@
    "active": true,
    "price": 3.8,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 3.9,
@@ -2944,6 +3155,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795803300000": 4,
@@ -2958,6 +3170,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795976100000": 4.1,
@@ -2971,6 +3184,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795976100000": 4,
@@ -2984,6 +3198,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795964400000": 4,
@@ -2997,6 +3212,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795976100000": 4,
@@ -3010,6 +3226,7 @@
    "active": false,
    "price": 20.8,
    "basePrice": 20.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 20.8
    }
@@ -3021,6 +3238,7 @@
    "active": true,
    "price": 19.9,
    "basePrice": 19.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 19.9,
     "1796400900000": 19.9
@@ -3033,6 +3251,7 @@
    "active": false,
    "price": 15.4,
    "basePrice": 15.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 15.4
    }
@@ -3044,6 +3263,7 @@
    "active": false,
    "price": 14.5,
    "basePrice": 14.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 14.5
    }
@@ -3055,6 +3275,7 @@
    "active": false,
    "price": 14.2,
    "basePrice": 14.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 14.2
    }
@@ -3066,6 +3287,7 @@
    "active": false,
    "price": 13.9,
    "basePrice": 13.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13.9
    }
@@ -3077,6 +3299,7 @@
    "active": false,
    "price": 12.1,
    "basePrice": 12.1,
+   "formBonus": 0,
    "history": {
     "1793491200000": 12.1
    }
@@ -3088,6 +3311,7 @@
    "active": false,
    "price": 10.3,
    "basePrice": 10.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 10.3
    }
@@ -3099,6 +3323,7 @@
    "active": false,
    "price": 8.5,
    "basePrice": 8.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 8.5
    }
@@ -3110,6 +3335,7 @@
    "active": false,
    "price": 8.2,
    "basePrice": 8.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 8.2
    }
@@ -3121,6 +3347,7 @@
    "active": false,
    "price": 7.6,
    "basePrice": 7.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7.6
    }
@@ -3132,6 +3359,7 @@
    "active": false,
    "price": 7.3,
    "basePrice": 7.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7.3
    }
@@ -3143,6 +3371,7 @@
    "active": false,
    "price": 6.7,
    "basePrice": 6.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 6.7
    }
@@ -3154,6 +3383,7 @@
    "active": false,
    "price": 4.9,
    "basePrice": 4.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4.9
    }
@@ -3165,6 +3395,7 @@
    "active": false,
    "price": 4.6,
    "basePrice": 4.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4.6
    }
@@ -3176,6 +3407,7 @@
    "active": false,
    "price": 21.7,
    "basePrice": 21.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 21.7
    }
@@ -3187,6 +3419,7 @@
    "active": false,
    "price": 18.4,
    "basePrice": 18.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 18.4
    }
@@ -3198,6 +3431,7 @@
    "active": false,
    "price": 17.8,
    "basePrice": 17.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 17.8
    }
@@ -3209,6 +3443,7 @@
    "active": false,
    "price": 17.5,
    "basePrice": 17.5,
+   "formBonus": 0,
    "history": {
     "1793491200000": 17.5
    }
@@ -3220,6 +3455,7 @@
    "active": false,
    "price": 16.9,
    "basePrice": 16.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 16.9
    }
@@ -3231,6 +3467,7 @@
    "active": false,
    "price": 13.9,
    "basePrice": 13.9,
+   "formBonus": 0,
    "history": {
     "1793491200000": 13.9
    }
@@ -3242,6 +3479,7 @@
    "active": false,
    "price": 12.7,
    "basePrice": 12.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 12.7
    }
@@ -3253,6 +3491,7 @@
    "active": false,
    "price": 12.4,
    "basePrice": 12.4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 12.4
    }
@@ -3264,6 +3503,7 @@
    "active": false,
    "price": 11.8,
    "basePrice": 11.8,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.8
    }
@@ -3275,6 +3515,7 @@
    "active": false,
    "price": 11.2,
    "basePrice": 11.2,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.2
    }
@@ -3286,6 +3527,7 @@
    "active": false,
    "price": 9.7,
    "basePrice": 9.7,
+   "formBonus": 0,
    "history": {
     "1793491200000": 9.7
    }
@@ -3297,6 +3539,7 @@
    "active": false,
    "price": 7.3,
    "basePrice": 7.3,
+   "formBonus": 0,
    "history": {
     "1793491200000": 7.3
    }
@@ -3308,6 +3551,7 @@
    "active": true,
    "price": 4.1,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795964400000": 4.1
@@ -3320,6 +3564,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795964400000": 4
@@ -3332,6 +3577,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795964400000": 4,
@@ -3345,6 +3591,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796390700000": 3.9
@@ -3357,6 +3604,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796390700000": 3.9
@@ -3369,6 +3617,7 @@
    "active": true,
    "price": 3.9,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796390700000": 3.9
@@ -3381,6 +3630,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796400900000": 4
@@ -3393,6 +3643,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796400900000": 4
@@ -3405,6 +3656,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796400900000": 4
@@ -3415,11 +3667,12 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 4.3,
+   "price": 15,
    "basePrice": 4,
+   "formBonus": 10.7,
    "history": {
     "1793491200000": 4,
-    "1796400900000": 4.3
+    "1796400900000": 15
    }
   },
   "bl-bohdan-borkovskyi": {
@@ -3429,6 +3682,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796400900000": 4
@@ -3441,6 +3695,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796400900000": 4
@@ -3453,6 +3708,7 @@
    "active": true,
    "price": 4,
    "basePrice": 4,
+   "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1796400900000": 4
