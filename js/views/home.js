@@ -1,7 +1,8 @@
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
-import { icon, raceTitle, raceWhere, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
+import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
+import { BADGES } from '../core/league-extras.js';
 
 const dateRange = (a, b) => {
   if (!a) return 'Dates à venir';
@@ -26,7 +27,7 @@ export default {
       const w = s.winnerId ? (isRelay(r) ? teamName(s.winnerId) : athleteName(L, s.winnerId)) : '—';
       return { at: L.scores[r.id]?.computedAt || r.start, title: `Résultats : ${raceTitle(r)}`, html: `Victoire de ${w}. Points Fantasy et gains distribués.`, link: `#/resultats/${r.id}` };
     });
-    const news = [...L.news.map(n => ({ at: n.at, title: n.title, html: esc(n.body || '') })), ...autoNews].sort((a, b) => b.at - a.at).slice(0, 4);
+    const news = [...L.news.map(n => ({ at: n.at, title: n.title, html: esc(n.body || '') })), ...autoNews].sort((a, b) => b.at - a.at).slice(0, 3);
 
     const timeline = stages.length ? `<div class="timeline" id="timeline">
       ${stages.map((s, i) => `<a class="tl-item ${s === current ? 'active' : ''} ${s.last && s.last < t && s !== current ? 'past' : ''}" href="#/calendrier" ${s === current ? 'data-current' : ''}>
@@ -53,14 +54,6 @@ export default {
           : '<p>L\'administrateur n\'a pas encore saisi les biathlètes et le calendrier de la saison. Revenez bientôt !</p>'}
       </div>` : '';
 
-    const list = upcoming.length ? `<ol class="upcoming">${upcoming.map(r => `
-      <li><a href="#/pronostics/${esc(r.id)}">
-        <span class="up-date"><small>${esc(fmtDate(r.start, { month: 'short' }).replace('.', '').toUpperCase())}</small><b>${esc(String(new Date(r.start).getDate()).padStart(2, '0'))}</b><small>${new Date(r.start).getFullYear()}</small></span>
-        <span class="up-img">${raceImg(r)}</span>
-        <span class="up-text"><small>${esc(fmtDate(r.start, { weekday: 'short' }))} ${esc(fmtHour(r.start))} · ${raceWhere(r)}</small><b>${esc(raceTitle(r))}</b></span>
-        <span class="up-go">${icon('arrow', 22)}</span>
-      </a></li>`).join('')}</ol>` : empty('Aucune course programmée', 'Le calendrier n\'a pas encore de course à venir.');
-
     const top = L.byGeneral.slice(0, 5);
     return `
     <section class="home-hero">
@@ -77,11 +70,11 @@ export default {
 
     <section class="sheet">
       ${onboarding}
-      <div class="mercato-banner ${L.mercato.open ? 'open' : 'closed'}">
+      <a class="mercato-banner ${L.mercato.open ? 'open' : 'closed'}" href="#/mercato">
         <span class="dot"></span>
         <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, t)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, t)}` : ''}</small></span>
-        <a class="btn sm ${L.mercato.open ? 'primary' : 'ghost'}" href="#/mercato">Mercato</a>
-      </div>
+        ${icon('arrow', 20)}
+      </a>
       ${teamAlertBanner(L)}
       ${weeklyCardHtml(L)}
       ${L.stageWinner?.next && !L.stageWinner.next.pick && L.me?.roster.length && L.stageWinner.next.stage.first - t < 5 * 86400e3 ? `<a class="feature-banner" href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners : ${esc(stageTitle(L.stageWinner.next.stage))}</b><small>Choisissez un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} sur l'étape · ${countdownEl(L.stageWinner.next.stage.first, t)}</small></span>${icon('arrow', 20)}</a>` : ''}
@@ -89,7 +82,6 @@ export default {
       ${L.pendingPred && L.pendingPred.id === L.nextRace?.id ? `<a class="feature-banner warn ${L.urgentPred ? 'urgent' : ''}" href="#/pronostics/${esc(L.pendingPred.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(L.pendingPred))}</b><small>Départ dans ${countdownEl(L.pendingPred.start, t)}. Remplissez votre podium avant le départ.</small></span>${icon('arrow', 20)}</a>` : ''}
       ${(() => { const s = L.stageList.find(x => x.championship && eventAnnounced(x, t)); return !s ? '' : `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">${picto('trophy', { size: 26 })}</span><span class="grow"><b>Championnats du monde · ${esc(stageTitle(s))}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })()}
       ${eventBanners(L, t)}
-      ${me && (me.men < L.settings.maxMen || me.women < L.settings.maxWomen) ? `<p class="hint">${icon('info', 15)} Équipe incomplète : ${L.settings.maxMen - me.men} homme(s) et ${L.settings.maxWomen - me.women} femme(s) à recruter.</p>` : ''}
 
       <div class="card">
         <div class="card-head"><h2>${icon('news')} Dernières actualités</h2></div>
@@ -99,9 +91,7 @@ export default {
         <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
         ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
       </div>
-      <div class="section-title-row"><h2 class="display">${icon('ski', 26)} Compétitions à venir</h2><a class="link" href="#/calendrier">Calendrier</a></div>
-      ${list}
-      ${me ? `<div class="card badges-card"><div class="card-head"><h2>${picto('trophy', { size: 22 })} Mes badges</h2><span class="badge">${Object.keys(me.badges || {}).length}</span></div>${badgesHtml(me)}</div>` : ''}
+      ${me ? badgesCard(me) : ''}
     </section>`;
   },
   mount(root) {
@@ -110,6 +100,15 @@ export default {
     if (cur && tl) tl.scrollLeft = cur.offsetLeft - tl.clientWidth / 2 + cur.clientWidth / 2;
   },
 };
+
+// Badges : seulement ceux gagnés ; ceux à gagner restent repliés
+function badgesCard(me) {
+  const n = Object.keys(me.badges || {}).length;
+  const locked = BADGES.filter(b => !me.badges?.[b.id]);
+  return `<div class="card badges-card"><div class="card-head"><h2>${picto('trophy', { size: 22 })} Mes badges</h2><span class="badge">${n}</span></div>
+    ${n ? badgesHtml(me, { all: false }) : '<p class="muted small keep">Aucun badge pour l\'instant.</p>'}
+    ${locked.length ? `<details class="badges-more"><summary class="muted small">${locked.length} badge${locked.length > 1 ? 's' : ''} à gagner</summary><div class="badges">${locked.map(b => `<div class="badge-item locked" title="${esc(b.desc)}">${picto(b.pk, { size: 30, chip: true })}<b>${esc(b.label)}</b><small>${esc(b.desc)}</small></div>`).join('')}</div></details>` : ''}</div>`;
+}
 
 // Événements spéciaux : étape à domicile (Grand-Bornand) et finale de saison (Holmenkollen),
 // annoncés en même temps que la pop-up : 7 jours avant la première course et jusqu'à la dernière.

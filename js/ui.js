@@ -138,31 +138,35 @@ export function priceSeries(history) {
 }
 
 // Graphique en lignes SVG minimaliste. series: [{ name, color, points:[{x,y}] }]
-export function lineChart(series, { height = 180, yFormat = v => fmtPts(v), xFormat = x => fmtDate(x, { day: 'numeric', month: 'short' }) } = {}) {
+// xTicks : [{ x, label }] pour des étiquettes d'abscisse choisies (ex. une par étape) ; dots : un point par valeur.
+export function lineChart(series, { height = 180, yFormat = v => fmtPts(v), xFormat = x => fmtDate(x, { day: 'numeric', month: 'short' }), xTicks = null, dots = false, width = null } = {}) {
   const all = series.flatMap(s => s.points);
   if (all.length < 2) return '<div class="chart-empty">Pas encore assez de données pour tracer une évolution.</div>';
-  const W = 600, H = height, P = { l: 44, r: 12, t: 12, b: 26 };
+  const W = width || 600, H = height, P = { l: 44, r: 12, t: 12, b: 26 };
   let minX = Math.min(...all.map(p => p.x)), maxX = Math.max(...all.map(p => p.x));
   let minY = Math.min(...all.map(p => p.y)), maxY = Math.max(...all.map(p => p.y));
   if (minX === maxX) { minX -= 1; maxX += 1; }
   if (minY === maxY) { minY -= 1; maxY += 1; }
-  const pad = (maxY - minY) * 0.08; minY -= pad; maxY += pad;
+  const pad = (maxY - minY) * 0.08; minY = minY >= 0 && minY - pad < 0 ? 0 : minY - pad; maxY += pad;
   const sx = x => P.l + (x - minX) / (maxX - minX) * (W - P.l - P.r);
   const sy = y => H - P.b - (y - minY) / (maxY - minY) * (H - P.t - P.b);
   const ticks = [0, 0.5, 1].map(f => minY + (maxY - minY) * f);
   const grid = ticks.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${sy(v)}" y2="${sy(v)}" class="grid"/><text x="${P.l - 6}" y="${sy(v) + 4}" text-anchor="end" class="axis">${esc(yFormat(v))}</text>`).join('');
-  const xt = [minX, maxX].map((x, i) => `<text x="${sx(x)}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}" class="axis">${esc(xFormat(x))}</text>`).join('');
+  const xt = xTicks
+    ? xTicks.map((t, i) => `<text x="${sx(t.x)}" y="${H - 6}" text-anchor="${xTicks.length > 1 && i === 0 ? 'start' : i === xTicks.length - 1 && i ? 'end' : 'middle'}" class="axis">${esc(t.label)}</text>`).join('')
+    : [minX, maxX].map((x, i) => `<text x="${sx(x)}" y="${H - 6}" text-anchor="${i ? 'end' : 'start'}" class="axis">${esc(xFormat(x))}</text>`).join('');
   const lines = series.map(s => {
     if (!s.points.length) return '';
     const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
     const last = s.points[s.points.length - 1];
-    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${sx(last.x)}" cy="${sy(last.y)}" r="3.5" fill="${s.color}"/>`;
+    const marks = dots ? s.points.map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3.2" fill="${s.color}"/>`).join('') : `<circle cx="${sx(last.x)}" cy="${sy(last.y)}" r="3.5" fill="${s.color}"/>`;
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${marks}`;
   }).join('');
   const legend = series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">${grid}${xt}${lines}</svg>${legend}</div>`;
+  return `<div class="chart ${width ? 'fit' : ''}"><svg viewBox="0 0 ${W} ${H}" ${width ? '' : 'preserveAspectRatio="none"'} role="img">${grid}${xt}${lines}</svg>${legend}</div>`;
 }
 
-export const SERIES_COLORS = ['#ff4d5e', '#4c8dff', '#f2f2f2', '#2ec4a6', '#f5b942', '#b07cff'];
+export const SERIES_COLORS = ['#ff4d5e', '#4c8dff', '#2ec4a6', '#f5b942', '#b07cff', '#5b6b7b'];
 
 export function rankBadge(n, kind) {
   // Classements de la saison : dossard jaune / argent / bronze, puis les fleurs (cérémonie des fleurs) du 4e au 6e
@@ -186,12 +190,6 @@ export function athleteName(L, id) {
 }
 
 export function teamName(code) { return `${flag(code)} ${esc(NATIONS[code] || code || '—')}`; }
-
-export function lastResultsMini(stats) {
-  const last = stats?.last || [];
-  if (!last.length) return '<span class="muted small">Aucune course</span>';
-  return last.slice(0, 3).map(x => `<span class="mini-res ${x.rank && x.rank <= 3 ? 'pod' : ''}" title="${esc(FORMATS[x.format]?.label || '')} · ${fmtPts(x.pts)} pts">${x.rank ? x.rank + 'e' : '—'}</span>`).join('');
-}
 
 export { fmtM, fmtPts, fmtDate, fmtHour, values };
 

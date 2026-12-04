@@ -1,7 +1,7 @@
 import { gageText } from '../core/defaults.js';
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
 import { globesLiveHtml } from './globes-live.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
 
@@ -22,13 +22,6 @@ function worlds(L) {
   list.forEach((p, i) => { p.rank_wch = i > 0 && list[i - 1].wch === p.wch ? list[i - 1].rank_wch : i + 1; });
   return list;
 }
-const list3 = (L, t) => t === 'worlds' ? worlds(L).slice(0, 3).map(p => ({ p, fmt: fmtPts(p.wch) + ' pts' })) : L[LISTS[t]].slice(0, 3).map(p => ({ p, v: p[KEY[t]], fmt: t === 'pred' ? fmtM(p[KEY[t]], true) : fmtPts(p[KEY[t]]) + ' pts' }));
-function podium(top, medals = false) {
-  if (top.length < 2) return '';
-  const step = (x, n) => x ? `<div class="podium-step p${n}">${userAvatar(x.p, n === 1 ? 52 : 44)}<span class="who">${picto((medals ? 'medal' : 'bib') + n, { size: 22 })} ${esc(x.p.name)}</span><span class="pts">${x.fmt}</span><div class="podium-block">${n}</div></div>` : '<div></div>';
-  return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
-}
-
 // Gage du dernier : propositions des joueurs (classées par votes) puis choix final après le Grand-Bornand
 function gageCard(L) {
   const g = L.gage;
@@ -57,12 +50,30 @@ function gageCard(L) {
       <form data-submit="gage" class="stack">${gageFields(L.me?.gage, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
 }
 
+// Progression du top 5 : total général cumulé à la fin de chaque étape (un point par étape, départ à 0).
+function progressChart(L, top) {
+  const stageOf = new Map(L.validatedRaces.map(r => [r.id, r.stageId || r.id]));
+  const order = [...new Set(L.validatedRaces.map(r => r.stageId || r.id))];
+  if (order.length < 1 || !top.length) return '<div class="chart-empty">La courbe apparaîtra après la première étape terminée.</div>';
+  const w = Number(L.settings.generalPredictionWeight || 0);
+  const names = order.map(id => { const s = L.stageList.find(x => x.id === id); return s ? stageTitle(s) : 'Étape'; });
+  const short = n => order.length > 5 && n.length > 7 ? n.slice(0, 6) + '.' : n;
+  const xTicks = [{ x: 0, label: 'Début' }, ...names.map((n, i) => ({ x: i + 1, label: short(n) }))];
+  const series = top.map((p, i) => {
+    const per = new Map();
+    for (const x of p.raceScores || []) { const k = stageOf.get(x.raceId); per.set(k, (per.get(k) || 0) + (x.fantasy || 0) + (x.predMoney || 0) * w); }
+    let cum = 0;
+    return { name: p.name, color: SERIES_COLORS[i % SERIES_COLORS.length], points: [{ x: 0, y: 0 }, ...order.map((k, j) => ({ x: j + 1, y: Math.round((cum += per.get(k) || 0) * 10) / 10 }))] };
+  });
+  return lineChart(series, { xTicks, dots: true, width: 360, height: 200, yFormat: v => fmtPts(Math.round(v)) });
+}
+
 export default {
   render({ L }) {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
     const table = (list, cols) => list.length ? `<div class="table-wrap"><table class="table standings"><thead><tr><th>#</th><th>Participant</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>
-      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><span class="who-av">${userAvatar(p, 28)}<b>${esc(p.name)}</b></span>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}<span class="muted small see-team">Voir l'équipe ›</span></button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
+      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><span class="who-av">${userAvatar(p, 28)}<b>${esc(p.name)}</b></span>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>` : empty('Aucun participant');
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
@@ -79,13 +90,10 @@ export default {
     if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['Bons pronos', p => p.predHits], ['Courses', p => p.predCount]]);
 
     const top = L.byGeneral.slice(0, 5);
-    const chart = L.validatedRaces.length > 1 ? lineChart(top.map((p, i) => ({ name: p.name, color: SERIES_COLORS[i % SERIES_COLORS.length], points: p.series })), {}) : '<div class="chart-empty">La courbe apparaîtra après au moins deux courses validées.</div>';
+    const chart = progressChart(L, top);
 
     // Meilleures équipes (valeur) et meilleures performances individuelles
-    const bestTeams = L.byValue.slice(0, 5);
-    const perfs = [];
-    for (const r of L.validatedRaces) for (const [id, v] of Object.entries(L.scores[r.id]?.athletes || {})) perfs.push({ id, v: v.total, r });
-    perfs.sort((a, b) => b.v - a.v);
+    // Meilleurs scores d'une course et biathlètes les plus rentables
     const userPerfs = [];
     for (const r of L.validatedRaces) for (const p of L.participants) { const u = L.scores[r.id]?.users?.[p.uid]; if (u) userPerfs.push({ p, v: u.fantasy, r }); }
     userPerfs.sort((a, b) => b.v - a.v);
@@ -95,19 +103,12 @@ export default {
     <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
     <div class="seg tabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${globesLiveHtml(L)}
-    ${podium(list3(L, tab), tab === 'worlds')}
     <div class="card">${body}</div>
     ${gageCard(L)}
     <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
     <div class="grid-2">
-      <div class="card"><div class="card-head"><h2>Meilleures équipes</h2><span class="muted small">par valeur marchande</span></div>
-        ${bestTeams.length ? `<ol class="leader">${bestTeams.map((p, i) => `<li>${rankBadge(i + 1)}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtM(p.teamValue)}</b></li>`).join('')}</ol>` : empty('Aucune équipe')}</div>
       <div class="card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
         ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-    </div>
-    <div class="grid-2">
-      <div class="card"><div class="card-head"><h2>Meilleures performances individuelles</h2></div>
-        ${perfs.length ? `<ol class="leader">${perfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}<span class="grow">${athleteName(L, x.id)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
       <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">participants</span></div>
         ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
     </div>`;

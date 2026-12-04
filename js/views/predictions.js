@@ -1,6 +1,6 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn } from '../ui.js';
+import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
 let openId;   // undefined : prochaine course ouverte par défaut ; '' : tout fermé (choix de l'utilisateur)
@@ -133,7 +133,6 @@ function globesCard(L, uid) {
         return `<tr class="${cls}"><td class="num">${i + 1}</td><td>${cls === 'exact' ? `<span class="pos">${icon('check', 13)}</span> ` : ''}${nameOf(id)}</td><td class="muted">${real ? nameOf(real) : '—'}</td></tr>`; }).join('')}
       </tbody></table></div>`;
     body = `<div class="globe-sum">
-        <div><span class="muted small">Leaders du pronostic</span><b>${nameOf(mine.M?.[0])} · ${nameOf(mine.F?.[0])}</b></div>
         <div><span class="muted small">Dans le top 10 actuel</span><b>${st ? `${hits} / ${GLOBE_N * 2}` : '—'}</b></div>
       </div>
       ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
@@ -181,7 +180,7 @@ export default {
       const open = openId === r.id;
       return `<div class="acc ${open ? 'open' : ''}">
         <button class="acc-head" data-action="toggle" data-id="${esc(r.id)}">
-          <span class="grow"><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)}${r.finale ? ` <span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span>` : ''}</span><b>${esc(raceTitle(r))}</b><span class="muted small">${raceWhere(r)} · ${esc(fmtDateTime(r.start))}</span></span>
+          <span class="grow">${r.finale ? `<span class="row wrap gap-s"><span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span></span>` : ''}<b>${esc(raceTitle(r))}</b><span class="muted small">${raceWhere(r)} · ${esc(fmtDateTime(r.start))}</span></span>
           <span class="right">${p ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>'}<span class="small muted">${countdownEl(r.start, L.now)}</span></span>
         </button>
         ${open ? `<div class="acc-body">${formHtml(L, r, p)}</div>` : ''}
@@ -189,19 +188,18 @@ export default {
     }).join('') : empty('Aucune course à venir', 'Les pronostics s\'ouvrent dès qu\'une course est ajoutée au calendrier.');
 
     const lockedHtml = locked.length ? locked.slice(0, 8).map(r => `<div class="card sub">
-      <div class="card-head"><div><span class="row wrap gap-s">${formatTag(r)} ${genderTag(r.gender)} <span class="badge">${icon('lock', 12)} Verrouillé</span></span><h3>${esc(raceTitle(r))}</h3><span class="muted small">${esc(fmtDateTime(r.start))}</span></div>
+      <div class="card-head"><div><span class="badge">${icon('lock', 12)} Verrouillé</span><h3>${esc(raceTitle(r))}</h3><span class="muted small">${esc(fmtDateTime(r.start))}</span></div>
       <button class="btn sm ghost" data-action="others" data-id="${esc(r.id)}">Pronostics de la ligue</button></div>
       ${summary(L, r, mine(r.id))}
       <p class="muted small">${r.hasResult ? 'Résultats saisis, en attente de validation.' : 'En attente des résultats.'}</p>
     </div>`).join('') : '';
 
     const histHtml = history.length ? `<div class="table-wrap"><table class="table">
-      <thead><tr><th>Course</th><th class="num">Bons pronos</th><th class="num">Gain</th><th></th></tr></thead><tbody>
+      <thead><tr><th>Course</th><th class="num">Bons pronos</th><th class="num">Gain</th></tr></thead><tbody>
       ${history.map(r => { const u = L.scores[r.id]?.users?.[uid]; return `<tr>
-        <td><b>${esc(raceTitle(r))}</b><br><span class="muted small">${esc(fmtDate(r.start))} · ${raceWhere(r)}</span></td>
+        <td><a class="row-link" href="#/resultats/${esc(r.id)}/pronos"><b>${esc(raceTitle(r))}</b> ${icon('chevron', 14)}</a><br><span class="muted small">${esc(fmtDate(r.start))} · ${raceWhere(r)}</span></td>
         <td class="num">${u?.predicted ? u.predHits : '<span class="muted">—</span>'}</td>
-        <td class="num ${u?.predMoney ? 'pos' : ''}"><b>${u?.predicted ? fmtM(u.predMoney, true) : '—'}</b></td>
-        <td class="num"><button class="btn sm ghost" data-action="detail" data-id="${esc(r.id)}">Détail</button></td></tr>`; }).join('')}
+        <td class="num ${u?.predMoney ? 'pos' : ''}"><b>${u?.predicted ? fmtM(u.predMoney, true) : '—'}</b></td></tr>`; }).join('')}
       </tbody></table></div>` : empty('Pas encore d\'historique', 'Vos gains apparaîtront après la validation des premiers résultats.');
 
     return `
@@ -233,16 +231,6 @@ export default {
       const all = L.predictions[r.id] || {};
       const rows = L.participants.map(p => `<div class="card sub"><h3>${esc(p.name)}</h3>${summary(L, r, all[p.uid])}</div>`).join('');
       c.openModal(`<h2>Pronostics · ${esc(raceTitle(r))}</h2>${rows}`, {}, { wide: true });
-    },
-    detail: (el, c) => {
-      const L = c.L, r = L.raceList.find(x => x.id === el.dataset.id);
-      const u = L.scores[r.id]?.users?.[c.state.user.uid];
-      const mine = L.predictions[r.id]?.[c.state.user.uid];
-      c.openModal(`<h2>${esc(raceTitle(r))}</h2><p class="muted">${esc(fmtDateTime(r.start))}</p>
-        <h3>Mon pronostic</h3>${summary(L, r, mine)}
-        <h3>Évaluation</h3>
-        ${u?.predLines?.length ? `<table class="table"><tbody>${u.predLines.map(x => `<tr><td>${x.ok ? `<span class="pos">${icon('check', 14)}</span>` : `<span class="neg">${icon('close', 14)}</span>`} ${esc(x.l)}</td><td class="num ${x.ok ? 'pos' : 'muted'}">${x.ok ? fmtM(x.m, true) : '0'}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="num"><b>${fmtM(u.predMoney, true)}</b></td></tr></tfoot></table>` : '<p class="muted">Aucun pronostic pour cette course.</p>'}
-        <a class="btn ghost block" href="#/resultats/${esc(r.id)}">Voir les résultats</a>`);
     },
   },
   submits: {
