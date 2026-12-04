@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-04T15:04:22.084Z"
+  "generatedAt": "2026-12-04T15:14:40.029Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12021,15 +12021,15 @@
   "final": false,
   "M": [
    "bl-campbell-wright",
-   "bl-justus-strelow",
    "bl-eric-perrot",
-   "bl-vetle-sjaastad-christiansen",
    "bl-philipp-nawrath",
+   "bl-justus-strelow",
    "bl-martin-uldal",
-   "bl-philipp-horn",
-   "bl-sebastian-samuelsson",
    "bl-johan-olav-smoerdal-botn",
-   "bl-niklas-hartweg"
+   "bl-vetle-sjaastad-christiansen",
+   "bl-philipp-horn",
+   "bl-sturla-holm-laegreid",
+   "bl-emilien-claude"
   ],
   "F": [
    "bl-elvira-oeberg",
