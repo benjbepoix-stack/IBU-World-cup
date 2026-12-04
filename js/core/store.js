@@ -319,7 +319,7 @@ export function globesWindow(raceArr) {
 
 function gageInfo(participants, settings) {
   const tally = new Map();
-  for (const p of participants) { const t = gageText(p.gage); if (!t) continue; const k = t.toLowerCase(); const e = tally.get(k) || { text: t, votes: 0, who: [] }; e.votes++; e.who.push(p.name); tally.set(k, e); }
+  for (const p of participants) { const t = gageText(p.gage); if (!t) continue; const k = t.toLowerCase(); const e = tally.get(k) || { text: t, votes: 0, who: [], voters: [] }; e.votes++; e.who.push(p.name); e.voters.push(p); tally.set(k, e); }
   return { final: String(settings.gageFinal || '').trim(), proposals: [...tally.values()].sort((a, b) => b.votes - a.votes) };
 }
 

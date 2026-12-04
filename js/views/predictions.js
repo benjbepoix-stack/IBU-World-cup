@@ -1,9 +1,9 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle } from '../ui.js';
+import { icon, formatTag, genderTag, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
-let openId;   // undefined : première course ouverte par défaut ; '' : tout fermé
+let openId;   // undefined : prochaine course ouverte par défaut ; '' : tout fermé (choix de l'utilisateur)
 
 function choices(L, race) {
   if (isRelay(race)) {
@@ -137,12 +137,11 @@ function globesCard(L, uid) {
         <div><span class="muted small">Dans le top 10 actuel</span><b>${st ? `${hits} / ${GLOBE_N * 2}` : '—'}</b></div>
       </div>
       ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
-      <button class="btn ghost block" data-action="globes-toggle">${globesOpen ? 'Réduire ▲' : 'Développer ▼'}</button>
       ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div><p class="muted small">${icon('check', 12)} place exacte · fond vert : dans le top 10 mais mal placé. Classement général ${st?.final ? 'final' : 'en cours'}.</p>` : ''}`;
   } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
   else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
   const done = mine && !globesIncomplete(mine);
-  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Gros globe de cristal</h2>${done ? `<span class="badge ok">${icon('lock', 13)} Définitif</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
+  return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Gros globe de cristal</h2>${done ? `<span class="row gap-s"><span class="badge ok">${icon('lock', 13)} Définitif</span>${foldBtn(globesOpen, 'globes-toggle', 'le détail des globes')}</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
 }
 
 // Écran affiché à l'arrivée dans la ligue tant que le pronostic des globes n'est pas complet.
@@ -164,11 +163,14 @@ export function submitGlobes(f, fd, btn, c) {
 }
 
 export default {
-  render({ L, state }, params) {
-    if (params[0]) { openId = params[0]; params[0] = null; }
+  // À chaque arrivée sur la page : la course demandée (lien depuis l'accueil) ou la prochaine course est ouverte
+  enter(c, params) { openId = params[0] || undefined; },
+  render({ L, state }) {
     const uid = state.user.uid;
     const mine = rid => L.predictions[rid]?.[uid] || null;
     const upcoming = L.upcoming.slice(0, 14);
+    // Course ouverte devenue verrouillée (départ donné) : on ouvre la suivante
+    if (openId && !upcoming.some(r => r.id === openId)) openId = undefined;
     if (openId === undefined && upcoming[0]) openId = upcoming[0].id;
     const locked = L.raceList.filter(r => r.locked && !r.validated && r.status !== 'cancelled').reverse();
     const history = L.validatedRaces.slice().reverse();

@@ -1359,3 +1359,44 @@ body[data-route="mercato"] .refresh-hint { bottom: calc(var(--nav-h) + var(--saf
 .squad-dock .mine-toggle small { opacity: 1; font-weight: 600; white-space: nowrap; }
 .squad-dock .mine-toggle.on { background: #fff; color: var(--navy); }
 .squad-dock .mine-toggle:active { transform: scale(.94); }
+
+/* Bouton discret déplier / replier : chevron seul */
+.fold-btn { flex: none; width: 34px; height: 34px; border-radius: 999px; border: 0; padding: 0; display: inline-grid; place-items: center; background: var(--surface-3); color: var(--text-2); cursor: pointer; transition: background .15s, color .15s; }
+.fold-btn .ico { transition: transform .2s ease-out; }
+.fold-btn.open { background: var(--accent-soft); color: var(--accent); }
+.fold-btn.open .ico { transform: rotate(180deg); }
+.fold-btn:active { transform: scale(.94); }
+.fold-head { cursor: pointer; flex-wrap: nowrap; }
+.fold-head + * { margin-top: 0; }
+.card-head.fold-head:last-child { margin-bottom: 0; }
+.sh-chev { flex: none; display: inline-grid; color: var(--text-2); opacity: .6; transition: transform .2s ease-out; }
+.sh-item[open] .sh-chev { transform: rotate(180deg); }
+
+/* Gage du dernier : propositions classées */
+.gage-lantern { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #e5484d 9%, var(--surface-2)); margin-bottom: 12px; }
+.gage-lantern small { display: block; font-size: 12px; color: #c4343a; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.gage-lantern b { font-size: 15.5px; }
+.gage-rank { font-family: var(--display); font-weight: 650; font-size: 20px; color: #c4343a; }
+.gage-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gage-list li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; background: var(--surface-2); }
+.gage-list li.mine { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.gage-list li > .grow { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.gage-list li b { font-size: 15px; line-height: 1.3; letter-spacing: -.01em; }
+.gage-pos { flex: none; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--surface-3); color: var(--text-2); }
+.gage-list li.lead .gage-pos { background: var(--accent); color: #fff; }
+.gage-bar { display: block; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.gage-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); opacity: .55; }
+.gage-list li.lead .gage-bar span { opacity: 1; }
+.gage-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gage-voters { display: inline-flex; align-items: center; }
+.gage-voters .avatar { box-shadow: 0 0 0 2px var(--surface-2); }
+.gage-voters .avatar + .avatar { margin-left: -7px; }
+.gage-voters .more { margin-left: 4px; font-size: 12px; color: var(--text-2); font-weight: 600; }
+.gage-card .gage-edit > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; }
+.gage-card .gage-edit > summary::-webkit-details-marker { display: none; }
+.gage-card .gage-edit[open] > summary { background: var(--surface-3); color: var(--text-2); }
+.gage-final-box { padding: 16px; border-radius: 18px; background: linear-gradient(135deg, var(--accent-soft), var(--surface-2)); margin-bottom: 12px; }
+.gage-final-box small { color: var(--text-2); font-size: 13px; }
+.gage-final-box .gage-final { margin: 6px 0 0; }
+.gage-title { display: block; }
+.gage-title .badge { vertical-align: 2px; margin-left: 4px; }
