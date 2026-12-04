@@ -1649,26 +1649,6 @@ a.mercato-banner > .ico { color: var(--muted); flex-shrink: 0; }
 .badges-more summary { cursor: pointer; margin-top: 8px; }
 .badges-more .badges { margin-top: 10px; }
 .chart.fit svg { height: auto; }
-/* Stage winners : choix à l'étoile sur les biathlètes de l'équipe */
-.sw-line { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); margin: 8px 0; }
-.sw-line small { color: var(--muted); font-size: 12px; }
-.sw-line b { font-size: 14px; }
-.sw-line.next { background: #fff6dc; }
-.sw-star { flex-shrink: 0; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: #c9ced6; cursor: pointer; padding: 0; filter: grayscale(1); opacity: .55; }
-.sw-star.on { border-color: #f5c451; background: linear-gradient(135deg, #ffe7a3, #f5c451); filter: none; opacity: 1; }
-.sw-star.static { width: 32px; height: 32px; }
-/* Filtres du mercato : recherche, H/F, puis pastilles déroulantes */
-.filters2 { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
-.filters2 .search { background: var(--surface); box-shadow: var(--shadow); border-radius: 14px; }
-.filters2 .search input { height: 44px; }
-.filters2 .f-gender { display: flex; }
-.chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.chip-row::-webkit-scrollbar { display: none; }
-.chip-sel { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 12px; height: 38px; border-radius: 19px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font: 600 13.5px var(--font); }
-.chip-sel select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font: inherit; color: inherit; padding: 0; height: 100%; width: auto; min-width: 0; box-shadow: none !important; outline: none; cursor: pointer; }
-.chip-sel .ico { color: var(--muted); pointer-events: none; }
-.chip-sel.on { background: var(--petrol, #12324a); border-color: transparent; color: #fff; }
-.chip-sel.on .ico { color: #fff; }
 
 /* Classements : liste compacte sans défilement horizontal */
 .st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -1681,7 +1661,11 @@ a.mercato-banner > .ico { color: var(--muted); flex-shrink: 0; }
 .st-who small b, .st-who small .pos { font-size: inherit; font-weight: 600; }
 .st-val { flex: none; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
 .feature-banner.slim { padding: 10px 14px; }
-.filters2 .chip-sel select { background: transparent !important; background-image: none !important; border: 0 !important; padding: 0 2px 0 0 !important; min-height: 0 !important; height: 36px; width: auto; border-radius: 0; font: 600 16px var(--font); color: inherit; }
-.filters2 .chip-sel.on select option { color: var(--text); }
-.filters2 .search input { background: transparent !important; border: 0 !important; }
-.filters2 .chip-sel { flex-direction: row; align-items: center; margin: 0; }
+
+/* Mercato : filtres en trois champs étiquetés, sans texte tronqué */
+.filters .f-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.filters .f-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+.filters .f-grid select { min-height: 40px; padding: 6px 26px 6px 10px; font-size: 16px; border-radius: 12px; background-position: right 9px center; text-overflow: ellipsis; }
+.filters .seg { display: flex; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; margin-bottom: 4px; }
+.rm-btn { flex-shrink: 0; color: var(--red, #d33); }

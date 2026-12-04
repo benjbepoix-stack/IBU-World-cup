@@ -64,13 +64,19 @@ function squadDock(L) {
   </div>`;
 }
 
+let fromTeam = false;   // arrivé depuis une place libre de Mon équipe : retour à l'équipe après l'achat
+
 export default {
+  enter(c, params) {
+    const g = params.query?.g;
+    fromTeam = !!g;
+    if (g) { F.gender = g; F.mine = false; F.q = ''; }
+  },
   render({ L }, params) {
-    if (params.query?.g && !F._fromQuery) { F.gender = params.query.g; F._fromQuery = true; }
     const me = L.me;
     const nations = [...new Set(L.athleteList.map(a => a.nation))].sort();
     return `
-    <section class="page-head"><div><p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1></div></section>
+    <section class="page-head"><div>${L.me && L.me.firstTeamAt !== null ? `<a class="back-link" href="#/equipe">${icon('back', 16)} Mon équipe</a>` : ''}<p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1></div></section>
     ${L.me && L.mercato.open && L.me.firstTeamAt === null ? `<div class="card first-team"><h2>Bienvenue ! Composez votre équipe</h2>
       <p>Recrutez <b>${L.settings.maxMen} hommes et ${L.settings.maxWomen} femmes</b> avec votre budget pour accéder au reste de l'application.</p>
       <div class="ft-bar"><span style="width:${Math.round((L.me.men + L.me.women) / (L.settings.maxMen + L.settings.maxWomen) * 100)}%"></span></div>
@@ -80,17 +86,17 @@ export default {
         <span class="muted small">${mercatoSub(L)}</span>
         ${L.mercato.open && L.transfers.limit ? `<span class="transfers-left ${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.unlimited ? 'Transferts illimités pendant cette ouverture' : `${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} restant${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}`}</span>` : ''}</div>
     </div>
-    <form class="filters2" data-live id="mercato-filters" onsubmit="return false">
+    <form class="filters card" data-live id="mercato-filters" onsubmit="return false">
       <label class="search">${icon('search', 18)}<input name="q" type="search" placeholder="Rechercher un biathlète" value="${esc(F.q)}" autocomplete="off"></label>
-      <div class="seg sm f-gender" role="group">
+      <div class="seg sm" role="group">
         ${[['', 'Tous'], ['M', 'Hommes'], ['F', 'Femmes']].map(([v, l]) => `<button type="button" class="${F.gender === v ? 'active' : ''}" data-action="m-gender" data-v="${v}">${l}</button>`).join('')}
       </div>
-      <div class="chip-row">
-        <label class="chip-sel ${F.nation ? 'on' : ''}"><select name="nation" aria-label="Nation"><option value="">Nation</option>${nations.map(n => `<option value="${n}" ${F.nation === n ? 'selected' : ''}>${esc(NATIONS[n] || n)}</option>`).join('')}</select>${icon('down', 14)}</label>
-        <label class="chip-sel ${F.maxPrice ? 'on' : ''}"><select name="maxPrice" aria-label="Prix maximum"><option value="">Prix max</option>${[5, 8, 10, 12, 15, 20].map(v => `<option value="${v}" ${String(F.maxPrice) === String(v) ? 'selected' : ''}>≤ ${v} M</option>`).join('')}</select>${icon('down', 14)}</label>
-        <label class="chip-sel sort"><select name="sort" aria-label="Tri">
-          ${[['price-desc', 'Prix ↓'], ['price-asc', 'Prix ↑'], ['points', 'Points saison'], ['value', 'Points / prix'], ['name', 'Nom A-Z']].map(([v, l]) => `<option value="${v}" ${F.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select>${icon('down', 14)}</label>
+      <div class="f-grid">
+        <label>Nation<select name="nation"><option value="">Toutes</option>${nations.map(n => `<option value="${n}" ${F.nation === n ? 'selected' : ''}>${esc(NATIONS[n] || n)}</option>`).join('')}</select></label>
+        <label>Prix max<select name="maxPrice"><option value="">Tous</option>${[5, 8, 10, 12, 15, 20].map(v => `<option value="${v}" ${String(F.maxPrice) === String(v) ? 'selected' : ''}>${v} M</option>`).join('')}</select></label>
+        <label>Trier par<select name="sort">
+          ${[['price-desc', 'Prix ↓'], ['price-asc', 'Prix ↑'], ['points', 'Points'], ['value', 'Points/prix'], ['name', 'Nom']].map(([v, l]) => `<option value="${v}" ${F.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select></label>
       </div>
     </form>
     <div id="mlist">${listHtml(L)}</div>
@@ -99,10 +105,14 @@ export default {
   mount(root, ctx) {
     const form = root.querySelector('#mercato-filters');
     const refresh = () => { root.querySelector('#mlist').innerHTML = listHtml(ctx.store.league()); };
-    form.addEventListener('input', e => { const t = e.target; if (t.name) F[t.name] = t.value; if (t.tagName === 'SELECT') t.closest('.chip-sel')?.classList.toggle('on', !!t.value && t.name !== 'sort'); refresh(); });
+    form.addEventListener('input', e => { const t = e.target; if (t.name) F[t.name] = t.value; refresh(); });
   },
   actions: {
     ...tradeActions(),
+    buy: async (el, c) => {
+      await tradeActions().buy(el, c);
+      if (fromTeam && c.store.league().me?.roster.some(x => x.id === el.dataset.id)) { fromTeam = false; location.hash = '#/equipe'; }
+    },
     'm-gender': (el, c) => { F.gender = el.dataset.v; c.rerender(); },
     'm-mine': (el, c) => {
       F.mine = !F.mine; c.rerender();
