@@ -72,9 +72,13 @@ export default {
   render({ L }) {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
-    const table = (list, cols) => list.length ? `<div class="table-wrap"><table class="table standings"><thead><tr><th>#</th><th>Participant</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join('')}</tr></thead><tbody>
-      ${list.map(p => `<tr class="${p.uid === meId ? 'me' : ''}"><td>${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</td><td><button class="link-row" data-action="see-team" data-uid="${esc(p.uid)}"><span class="who-av">${userAvatar(p, 28)}<b>${esc(p.name)}</b></span>${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</button></td>${cols.map(c => `<td class="num">${c[1](p)}</td>`).join('')}</tr>`).join('')}
-    </tbody></table></div>` : empty('Aucun participant');
+    // Classement en liste compacte (pas de défilement horizontal) : valeur principale à droite, détail sous le nom
+    const table = (list, cols) => list.length ? `<ol class="st-list">
+      ${list.map(p => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
+        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</span>${userAvatar(p, 30)}
+        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => `${c[0]} ${c[1](p)}`).join(' · ')}</small>` : ''}</span>
+        <span class="st-val">${cols[0][1](p)}</span></button></li>`).join('')}
+    </ol>` : empty('Aucun participant');
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
     if (!tabs.some(([k]) => k === tab)) tab = 'general';

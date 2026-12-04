@@ -13,6 +13,14 @@ function choices(L, race) {
   return L.athleteList.filter(a => a.gender === race.gender && a.active !== false).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
 }
 
+// Poursuite : une fois le sprint connu, les listes suivent l'ordre d'arrivée du sprint (= ordre de départ)
+function sprintOrder(race, opts) {
+  const R = race.startRanks;
+  if (race.format !== 'pursuit' || !R || !Object.keys(R).length) return opts;
+  const ranked = opts.filter(o => R[o.v]).sort((a, b) => R[a.v] - R[b.v]).map(o => ({ ...o, l: `${R[o.v]}. ${o.l}` }));
+  return [...ranked, ...opts.filter(o => !R[o.v])];
+}
+
 const sel = (name, opts, val, label) => `<label><span>${label}</span><select name="${name}"><option value="">—</option>${opts.map(o => `<option value="${esc(o.v)}" ${o.v === val ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></label>`;
 const pickName = (L, race, id) => !id ? '<span class="muted">—</span>' : isRelay(race) ? teamName(id) : athleteName(L, id);
 
@@ -30,12 +38,13 @@ function coupOptions(L, race, current = null) {
 const coupStillOk = (L, race, id) => !id || coupOptions(L, race).some(o => o.v === id);
 
 function formHtml(L, race, pred) {
-  const o = choices(L, race);
+  const o = sprintOrder(race, choices(L, race));
   const relay = isRelay(race);
   if (!o.length) return '<p class="muted">Aucun biathlète disponible pour cette course.</p>';
   const p = pred || {};
   return `<form data-submit="pred" class="pred-form">
     <input type="hidden" name="raceId" value="${esc(race.id)}">
+    ${race.format === 'pursuit' && race.startRanks ? '<p class="muted small keep sprint-note">Listes classées dans l\'ordre du sprint (ordre de départ de la poursuite).</p>' : ''}
     ${PODIUM_ONLY ? '' : `<div class="form-grid">${sel('winner', o, p.winner, relay ? 'Nation victorieuse' : 'Vainqueur')}</div>`}
     <fieldset class="podium-pick"><legend>Podium</legend><div class="form-grid three">
       ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}
@@ -49,7 +58,7 @@ function formHtml(L, race, pred) {
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
       <label>Français dans le top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
       ${race.format === 'pursuit' ? sel('bestComeback', o, p.bestComeback, 'Plus grosse remontée') : ''}
-      ${sel('coupDeCoeur', coupOptions(L, race, p.coupDeCoeur), p.coupDeCoeur, `Coup de cœur dans le top 10 <small class="muted">(hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison)</small>`)}
+      ${sel('coupDeCoeur', sprintOrder(race, coupOptions(L, race, p.coupDeCoeur)), p.coupDeCoeur, `Coup de cœur dans le top 10 <small class="muted">(hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison)</small>`)}
     </div>`}
     <div class="row between wrap">
       <span class="muted small">${icon('lock', 14)} Verrouillage au départ : ${esc(fmtDateTime(race.start))}</span>
