@@ -1,8 +1,9 @@
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
 import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
-import { weeklyCardHtml } from './minigame.js';
+import { weeklyCardHtml, REGLAGE_MAX } from './minigame.js';
 import { BADGES } from '../core/league-extras.js';
+import { mercatoSub } from './mercato.js';
 
 const dateRange = (a, b) => {
   if (!a) return 'Dates à venir';
@@ -72,13 +73,14 @@ export default {
       ${onboarding}
       <a class="mercato-banner ${L.mercato.open ? 'open' : 'closed'}" href="#/mercato">
         <span class="dot"></span>
-        <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, t)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, t)}` : ''}</small></span>
+        <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${mercatoSub(L)}</small></span>
         ${icon('arrow', 20)}
       </a>
       ${teamAlertBanner(L)}
       ${weeklyCardHtml(L)}
       ${L.stageWinner?.next && !L.stageWinner.next.pick && L.me?.roster.length && L.stageWinner.next.stage.first - t < 5 * 86400e3 ? `<a class="feature-banner" href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners : ${esc(stageTitle(L.stageWinner.next.stage))}</b><small>Choisissez un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} sur l'étape · ${countdownEl(L.stageWinner.next.stage.first, t)}</small></span>${icon('arrow', 20)}</a>` : ''}
       ${L.me && !L.minigame.mine ? `<a class="feature-banner" href="#" data-action="open-daily"><span class="fb-ico">${picto('tir', { size: 28 })}</span><span class="grow"><b>${L.minigame.special ? `⭐ Tir spécial · ${esc(L.minigame.special)}` : 'Tir du jour'}</b><small>5 cibles${L.minigame.special ? ' plus petites' : ''}, 1 essai : blanchissez-les toutes pour +${fmtPts(L.minigame.pts)} pts</small></span>${icon('arrow', 20)}</a>` : ''}
+      ${L.me ? `<a class="feature-banner slim" href="#" data-action="reglage-open"><span class="fb-ico">${picto('tir', { size: 24 })}</span><span class="grow"><b>Réglage du tir</b><small>${REGLAGE_MAX} essais par jour pour s'entraîner, sans points</small></span>${icon('arrow', 20)}</a>` : ''}
       ${L.pendingPred && L.pendingPred.id === L.nextRace?.id ? `<a class="feature-banner warn ${L.urgentPred ? 'urgent' : ''}" href="#/pronostics/${esc(L.pendingPred.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(L.pendingPred))}</b><small>Départ dans ${countdownEl(L.pendingPred.start, t)}. Remplissez votre podium avant le départ.</small></span>${icon('arrow', 20)}</a>` : ''}
       ${(() => { const s = L.stageList.find(x => x.championship && eventAnnounced(x, t)); return !s ? '' : `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">${picto('trophy', { size: 26 })}</span><span class="grow"><b>Championnats du monde · ${esc(stageTitle(s))}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })()}
       ${eventBanners(L, t)}

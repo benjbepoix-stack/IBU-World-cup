@@ -4,7 +4,7 @@ import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
-import { dailyHandlers, practiceSheetHtml, reglageSheetHtml, REGLAGE_MAX } from './views/minigame.js';
+import { dailyHandlers, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
 import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
@@ -460,14 +460,13 @@ const globalActions = {
     const item = (href, ic, label, sub) => `<a class="more-item" href="${href}" data-action="more-go">${icon(ic, 22)}<span><b>${label}</b><small>${sub}</small></span>${icon('chevron', 18)}</a>`;
     const me = s.member || {};
     openModal(`<h2>Plus</h2><div class="more-list">
-      <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Pseudo, photo et notifications</small></span>${icon('chevron', 18)}</button>
-      ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
-      ${item('#/trophees', 'trophy', 'Trophées', 'Le palmarès de la saison')}
       ${item('#/calendrier', 'calendar', 'Calendrier', 'Toutes les courses de la saison')}
       ${item('#/resultats', 'results', 'Résultats', 'Classements, temps et points distribués')}
-      ${c.L?.me ? `<button class="more-item" data-action="reglage-open">${picto('tir', { size: 22 })}<span><b>Réglage du tir</b><small>${REGLAGE_MAX} essais par jour pour s'entraîner, sans points</small></span>${icon('chevron', 18)}</button>` : ''}
+      ${item('#/trophees', 'trophy', 'Trophées', 'Le palmarès de la saison')}
+      ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
       <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>
       ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, biathlètes, résultats, barèmes') : ''}
+      <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Pseudo, photo et notifications</small></span>${icon('chevron', 18)}</button>
       <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>
     </div>`, {}, { sheet: true });
   },

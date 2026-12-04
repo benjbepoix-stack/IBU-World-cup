@@ -45,10 +45,12 @@ function listHtml(L) {
   }).join('')}</div>`;
 }
 
-// Mercato fermé : on ne prépare plus de sélection, on attend la réouverture.
-function selectionCard(L) {
-  if (L.mercato.open || !L.me) return '';
-  return `<p class="hint">${icon('info', 15)} Mercato fermé : les achats et les ventes reprendront à l'ouverture${L.mercato.nextOpen ? ` (dans ${countdownEl(L.mercato.nextOpen, L.now)})` : ''}.</p>`;
+// Sous-titre du mercato sans répétition : fermeture ou réouverture, sinon le libellé de la période
+export function mercatoSub(L) {
+  const m = L.mercato;
+  if (m.open) return m.until ? `Fermeture dans ${countdownEl(m.until, L.now)}` : esc(m.label);
+  if (m.nextOpen) return `Réouverture dans ${countdownEl(m.nextOpen, L.now)}`;
+  return /ferm/i.test(m.label || '') ? '' : esc(m.label || '');
 }
 
 // Compteur toujours visible pendant le défilement de la liste : hommes, femmes et budget restant.
@@ -75,21 +77,20 @@ export default {
       <p class="muted small keep">${L.me.men}/${L.settings.maxMen} hommes · ${L.me.women}/${L.settings.maxWomen} femmes · budget restant ${fmtM(L.me.budget)}</p></div>` : ''}
     <div class="mercato-bar card">
       <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Mercato ouvert' : 'Mercato fermé'}</b>
-        <span class="muted small">${esc(L.mercato.label)}${L.mercato.open && L.mercato.until ? ` · fermeture dans ${countdownEl(L.mercato.until, L.now)}` : ''}${!L.mercato.open && L.mercato.nextOpen ? ` · réouverture dans ${countdownEl(L.mercato.nextOpen, L.now)}` : ''}</span>
+        <span class="muted small">${mercatoSub(L)}</span>
         ${L.mercato.open && L.transfers.limit ? `<span class="transfers-left ${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.unlimited ? 'Transferts illimités pendant cette ouverture' : `${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} restant${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}`}</span>` : ''}</div>
     </div>
-    ${selectionCard(L)}
-    <form class="filters card" data-live id="mercato-filters" onsubmit="return false">
+    <form class="filters2" data-live id="mercato-filters" onsubmit="return false">
       <label class="search">${icon('search', 18)}<input name="q" type="search" placeholder="Rechercher un biathlète" value="${esc(F.q)}" autocomplete="off"></label>
-      <div class="seg sm" role="group">
+      <div class="seg sm f-gender" role="group">
         ${[['', 'Tous'], ['M', 'Hommes'], ['F', 'Femmes']].map(([v, l]) => `<button type="button" class="${F.gender === v ? 'active' : ''}" data-action="m-gender" data-v="${v}">${l}</button>`).join('')}
       </div>
-      <div class="filter-row">
-        <select name="nation" aria-label="Nationalité"><option value="">Toutes nationalités</option>${nations.map(n => `<option value="${n}" ${F.nation === n ? 'selected' : ''}>${esc(NATIONS[n] || n)}</option>`).join('')}</select>
-        <select name="maxPrice" aria-label="Valeur maximale"><option value="">Toutes valeurs</option>${[5, 8, 10, 12, 15, 20].map(v => `<option value="${v}" ${String(F.maxPrice) === String(v) ? 'selected' : ''}>≤ ${v} M</option>`).join('')}</select>
-        <select name="sort" aria-label="Tri">
-          ${[['price-desc', 'Prix décroissant'], ['price-asc', 'Prix croissant'], ['points', 'Points saison'], ['value', 'Rapport points/prix'], ['name', 'Nom']].map(([v, l]) => `<option value="${v}" ${F.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select>
+      <div class="chip-row">
+        <label class="chip-sel ${F.nation ? 'on' : ''}"><select name="nation" aria-label="Nation"><option value="">Nation</option>${nations.map(n => `<option value="${n}" ${F.nation === n ? 'selected' : ''}>${esc(NATIONS[n] || n)}</option>`).join('')}</select>${icon('down', 14)}</label>
+        <label class="chip-sel ${F.maxPrice ? 'on' : ''}"><select name="maxPrice" aria-label="Prix maximum"><option value="">Prix max</option>${[5, 8, 10, 12, 15, 20].map(v => `<option value="${v}" ${String(F.maxPrice) === String(v) ? 'selected' : ''}>≤ ${v} M</option>`).join('')}</select>${icon('down', 14)}</label>
+        <label class="chip-sel sort"><select name="sort" aria-label="Tri">
+          ${[['price-desc', 'Prix ↓'], ['price-asc', 'Prix ↑'], ['points', 'Points saison'], ['value', 'Points / prix'], ['name', 'Nom A-Z']].map(([v, l]) => `<option value="${v}" ${F.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>${icon('down', 14)}</label>
       </div>
     </form>
     <div id="mlist">${listHtml(L)}</div>
@@ -98,7 +99,7 @@ export default {
   mount(root, ctx) {
     const form = root.querySelector('#mercato-filters');
     const refresh = () => { root.querySelector('#mlist').innerHTML = listHtml(ctx.store.league()); };
-    form.addEventListener('input', e => { const t = e.target; if (t.name) F[t.name] = t.value; refresh(); });
+    form.addEventListener('input', e => { const t = e.target; if (t.name) F[t.name] = t.value; if (t.tagName === 'SELECT') t.closest('.chip-sel')?.classList.toggle('on', !!t.value && t.name !== 'sort'); refresh(); });
   },
   actions: {
     ...tradeActions(),
