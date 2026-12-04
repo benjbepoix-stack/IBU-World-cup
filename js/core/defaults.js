@@ -120,6 +120,10 @@ export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus
 // Revérifié au départ de la course : s'il est entré dans ces listes entre-temps, le choix reste mais ne rapporte rien.
 // Appliqué aux courses qui partent à partir du 1er décembre 2026 (décision de Benjamin du 01/12/2026).
 export const COUP_DE_COEUR_RECHECK_FROM = Date.parse('2026-12-01T00:00:00+01:00');
+// Pronostic « meilleur tireur » : tous les biathlètes ex-aequo au plus petit nombre de fautes sont vainqueurs
+// (ex. plusieurs 0 faute : chacun fait gagner le prono). Décision de Benjamin du 04/12/2026, courses à partir de cette date.
+// Le bonus Fantasy « Meilleur tireur » reste attribué à un seul biathlète (le mieux classé des ex-aequo).
+export const BEST_SHOOTER_TIES_FROM = Date.parse('2026-12-04T00:00:00+01:00');
 
 // Événements spéciaux de la saison (choisis par Benjamin le 01/12/2026).
 // Ils ne s'appliquent qu'à partir de cette date : aucun score passé ne change.
