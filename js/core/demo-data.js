@@ -4,7 +4,7 @@
 // avec l'espace "official".
 
 import { DEFAULT_SETTINGS, DEFAULT_SCORING, DEFAULT_REWARDS } from './defaults.js';
-import { computeRaceScores, adjustedPrice, ownershipAt } from './scoring.js';
+import { computeRaceScores, priceStep, ownershipAt } from './scoring.js';
 import { round1, fmtSeconds } from './utils.js';
 
 function rng(seed) {
@@ -184,7 +184,7 @@ export function buildDemoDataset(nowMs = Date.now()) {
     const t = race.start + 4 * 3600e3;
     pts.forEach(([id, v]) => {
       const a = athletes[id]; if (!a) return;
-      a.price = adjustedPrice(a.price, v.total, avg, settings, race);
+      ({ price: a.price, bonus: a.formBonus } = priceStep(a.price, a.formBonus, v.total, avg, settings, race, v.rank));
       a.history[t] = a.price;
     });
     sc.priceAdjusted = true;

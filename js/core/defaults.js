@@ -61,6 +61,11 @@ export const DEFAULT_SETTINGS = {
   priceAutoFactor: 0.08,        // variation relative par tranche de 100 points d'écart à la moyenne (équilibrage du 29/11 : 0,1 → 0,08)
   priceAutoMaxPct: 10,          // variation maximale par course (%) (15 → 10)
   priceMin: 2,
+  priceSurgeRank: 3,            // bond de forme (04/12/2026) : déclenché par un podium
+  priceSurgeFactor: 0.24,       // valeur visée = points Fantasy de la course × 0,24 M (plafonnée au prix max)
+  priceSurgePull: 0.5,          // part du chemin vers la valeur visée faite d'un coup
+  priceSurgeKeepRank: 15,       // le bonus de forme reste entier tant que le biathlète finit dans ce top
+  priceSurgeFade: 0.25,         // sinon il perd 25 % par course
   priceMax: 26,                 // (30 → 26) : la meilleure équipe devient abordable vers les Mondiaux, pas avant
   championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
   championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés

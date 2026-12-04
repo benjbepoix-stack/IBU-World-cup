@@ -2,16 +2,18 @@
 // Usage : node scripts/sim/simulate-season.mjs [nombreDeSaisons] [scénario]
 // Utilise les vraies fonctions de l'application (points, pronostics, valeurs, globes) et le vrai calendrier.
 import { readFileSync } from 'node:fs';
-import { analyze, athletePoints, evaluatePrediction, adjustedPrice, evaluateGlobes, isRelay } from '../../js/core/scoring.js';
+import { analyze, athletePoints, evaluatePrediction, priceStep, evaluateGlobes, isRelay } from '../../js/core/scoring.js';
 import { DEFAULT_SETTINGS, DEFAULT_SCORING, DEFAULT_REWARDS } from '../../js/core/defaults.js';
 
 const N = Number(process.argv[2]) || 200;
 const SCEN = process.argv[3] || 'actuel';
+const SURPRISES = Number(process.env.SURPRISES ?? 2);
 const season = JSON.parse(readFileSync(new URL('../../data/ibu/season.json', import.meta.url)));
 
 // Scénarios de réglages testés
 const SCENARIOS = {
   actuel: { settings: {}, scoring: {}, rewards: {} },
+  sansBond: { settings: { priceSurgeRank: 0 }, scoring: {}, rewards: {} }, // avant le bond de forme (04/12/2026)
   propose: { settings: { priceAutoMaxPct: 10, generalPredictionWeight: 10 }, scoring: { globeExact: 120, globePresence: 40, globePerfect: 250 }, rewards: { podiumExact: 0.8, podiumPresence: 0.3, perfectPodium: 1.5, coupDeCoeur: 1.5, bestComeback: 1.5 } },
 };
 const sc = SCENARIOS[SCEN] || JSON.parse(SCEN); // ou réglages en JSON : '{"settings":{...},"scoring":{...},"rewards":{...}}'
@@ -38,6 +40,8 @@ function runSeason() {
     ath[id] = { id, name: a.name, nation: a.nation, gender: a.gender, price: base, base,
       ski: base + gauss() * 2.2, shoot: 0.11 + rnd() * 0.1 - (base - 4) * 0.002, pts: 0, form: [] };
   }
+  // Révélations : quelques biathlètes à 4-6 M ont en réalité le niveau des meilleurs (cas Hedegart)
+  for (const g of ['M', 'F']) Object.values(ath).filter(a => a.gender === g && a.base <= 6).sort(() => rnd() - 0.5).slice(0, SURPRISES).forEach(a => { a.ski = 18 + rnd() * 4; });
   const list = g => Object.values(ath).filter(a => a.gender === g);
   const players = [
     { name: 'Le collectionneur de stars', style: 'stars', skill: 0.8, trades: 3 },
@@ -147,7 +151,7 @@ function runSeason() {
     // Valeurs marchandes (hors relais)
     if (!isRelay(race)) {
       const vals = Object.entries(ap); const avg = vals.reduce((s, [, v]) => s + v.total, 0) / vals.length;
-      for (const [id, v] of vals) { ath[id].price = adjustedPrice(ath[id].price, v.total, avg, settings, race); ath[id].form.push(v.total); }
+      for (const [id, v] of vals) { ({ price: ath[id].price, bonus: ath[id].bonus } = priceStep(ath[id].price, ath[id].bonus, v.total, avg, settings, race, v.rank)); ath[id].form.push(v.total); }
     }
     timeline.push({ race: race.id, stage: race.stageId, players: players.map(p => ({ wealth: p.cash + value(p), cash: p.cash, value: value(p), fantasy: p.fantasy, pred: p.pred })), dream: dream('M') + dream('F') });
   }
