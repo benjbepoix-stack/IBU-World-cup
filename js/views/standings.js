@@ -1,3 +1,4 @@
+import { gageText } from '../core/defaults.js';
 import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
 import { globesLiveHtml } from './globes-live.js';
 import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, athleteName, raceTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
@@ -28,18 +29,32 @@ function podium(top, medals = false) {
   return `<div class="card"><div class="podium">${step(top[1], 2)}${step(top[0], 1)}${step(top[2], 3)}</div></div>`;
 }
 
-// Gage du dernier : propositions des joueurs puis choix final après le Grand-Bornand
+// Gage du dernier : propositions des joueurs (classées par votes) puis choix final après le Grand-Bornand
 function gageCard(L) {
   const g = L.gage;
   const last = L.byGeneral.length > 1 ? L.byGeneral[L.byGeneral.length - 1] : null;
-  const mine = L.me?.gage;
-  if (g.final) return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="badge">Choix final</span></div>
-    <p class="gage-final">${esc(g.final)}</p>
-    ${last ? `<p class="muted small">Lanterne rouge actuelle : <b>${esc(last.name)}</b>. Le dernier du classement général en fin de saison relèvera ce gage.</p>` : ''}</div>`;
-  return `<div class="card gage-card"><div class="card-head"><h2>Gage du dernier</h2><span class="muted small">choix final après le Grand-Bornand</span></div>
-    ${g.proposals.length ? `<ol class="leader">${g.proposals.map(x => `<li><span class="grow">${esc(x.text)}<br><span class="muted small">${x.who.map(esc).join(', ')}</span></span><b>${x.votes} vote${x.votes > 1 ? 's' : ''}</b></li>`).join('')}</ol>` : '<p class="muted small">Aucune proposition pour l\'instant.</p>'}
-    ${L.me ? `<details class="gage-edit" ${mine ? '' : 'open'}><summary>${mine ? 'Modifier ma proposition' : 'Proposer un gage'}</summary>
-      <form data-submit="gage" class="stack">${gageFields(mine, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
+  const mineText = gageText(L.me?.gage).toLowerCase();
+  const lantern = last ? `<div class="gage-lantern">${userAvatar(last, 34)}<span class="grow"><small>Lanterne rouge actuelle</small><b>${esc(last.name)}</b></span><span class="gage-rank">${last.rank_general}<sup>e</sup></span></div>` : '';
+  const head = sub => `<div class="card-head"><h2>${picto('aim', { size: 22 })} Gage du dernier</h2>${sub}</div>`;
+  if (g.final) return `<div class="card gage-card">${head('<span class="badge gold">Choix final</span>')}
+    <div class="gage-final-box"><small>Le dernier du classement général en fin de saison devra</small><p class="gage-final">${esc(g.final)}</p></div>
+    ${lantern}</div>`;
+  const total = g.proposals.reduce((n, x) => n + x.votes, 0) || 1;
+  const stack = vs => `<span class="gage-voters">${vs.slice(0, 5).map(p => userAvatar(p, 22)).join('')}${vs.length > 5 ? `<span class="more">+${vs.length - 5}</span>` : ''}</span>`;
+  const props = g.proposals.length ? `<ol class="gage-list">${g.proposals.map((x, i) => {
+    const mine = x.text.toLowerCase() === mineText;
+    return `<li class="${mine ? 'mine' : ''} ${i === 0 ? 'lead' : ''}">
+      <span class="gage-pos">${i + 1}</span>
+      <span class="grow"><span class="gage-title"><b>${esc(x.text)}</b>${mine ? ' <span class="badge ok">Mon choix</span>' : ''}</span>
+        <span class="gage-bar"><span style="width:${Math.round(x.votes / total * 100)}%"></span></span>
+        <span class="gage-meta">${stack(x.voters || [])}<span class="muted small" title="${esc(x.who.join(', '))}">${x.votes} vote${x.votes > 1 ? 's' : ''}</span></span></span>
+    </li>`;
+  }).join('')}</ol>` : '<p class="muted small keep">Aucune proposition pour l\'instant. Lancez la première !</p>';
+  return `<div class="card gage-card">${head('<span class="muted small">choix final après le Grand-Bornand</span>')}
+    ${lantern}
+    ${props}
+    ${L.me ? `<details class="gage-edit" ${mineText ? '' : 'open'}><summary>${icon(mineText ? 'edit' : 'plus', 16)} ${mineText ? 'Changer mon vote' : 'Proposer ou voter pour un gage'}</summary>
+      <form data-submit="gage" class="stack">${gageFields(L.me?.gage, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
 }
 
 export default {
