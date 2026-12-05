@@ -1740,6 +1740,25 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .rcl .nm > .muted { overflow: visible; text-overflow: clip; }
 .rl-head span:first-child { width: 32px; }
 
+/* Accueil : carte « À faire » (jaune pour attirer l'œil), une ligne courte par action, cochée une fois faite */
+.todo-card { background: linear-gradient(160deg, #fff6d6, #ffeeb8); box-shadow: 0 0 0 1px rgba(214, 160, 20, .28), 0 10px 26px rgba(170, 120, 10, .14); }
+.todo-card h2 { color: #5a3e00; }
+.todo-card .card-head { margin-bottom: 6px; }
+.todo-card .badge.warn { background: #f5b800; color: #3b2a00; }
+.todo-card .badge { background: rgba(255, 255, 255, .7); color: #6b5200; }
+.todo-list { display: flex; flex-direction: column; }
+.todo-row { display: flex; align-items: center; gap: 8px; }
+.todo-row + .todo-row { border-top: 1px solid rgba(160, 110, 0, .16); }
+.todo-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 0; color: #2b2006; }
+.todo-main b { display: block; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.todo-main small { display: block; color: #7a6227; font-size: 13px; margin-top: 1px; }
+.todo-main > .ico:last-child { color: #b8922f; flex: none; }
+.todo-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: #fff; color: #b07800; box-shadow: 0 1px 3px rgba(150, 100, 0, .12); }
+.todo-row.warn .todo-ico { background: #f5b800; color: #fff; }
+.todo-row.done .todo-ico { background: rgba(255, 255, 255, .6); color: #1f9d55; box-shadow: none; }
+.todo-row.done b { font-weight: 500; color: #8a7440; }
+.todo-side { flex: none; border: 0; background: rgba(255, 255, 255, .75); color: #5a3e00; font: 600 12.5px/1 var(--font); padding: 8px 11px; border-radius: 99px; cursor: pointer; }
+
 /* ---------- Bandeau sous la barre d'état (iOS, web app sur l'écran d'accueil) ----------
    Depuis iOS 26/27, Safari ajoute un flou système en haut des web apps. Un élément
    fixe, opaque et collé au bord haut lui fait reprendre sa couleur au lieu de flouter.

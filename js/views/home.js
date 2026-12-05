@@ -1,7 +1,7 @@
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
 import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
-import { weeklyCardHtml, REGLAGE_MAX } from './minigame.js';
+import { weeklyCardHtml } from './minigame.js';
 import { BADGES } from '../core/league-extras.js';
 import { mercatoSub } from './mercato.js';
 
@@ -76,12 +76,8 @@ export default {
         <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${mercatoSub(L)}</small></span>
         ${icon('arrow', 20)}
       </a>
-      ${teamAlertBanner(L)}
       ${weeklyCardHtml(L)}
-      ${L.stageWinner?.next && !L.stageWinner.next.pick && L.me?.roster.length && L.stageWinner.next.stage.first - t < 5 * 86400e3 ? `<a class="feature-banner" href="#/equipe"><span class="fb-ico">${icon('bolt', 22)}</span><span class="grow"><b>Stage winners : ${esc(stageTitle(L.stageWinner.next.stage))}</b><small>Choisissez un homme et une femme de votre équipe, points ×${esc(L.scoring.stageWinnerCoef)} sur l'étape · ${countdownEl(L.stageWinner.next.stage.first, t)}</small></span>${icon('arrow', 20)}</a>` : ''}
-      ${L.me && !L.minigame.mine ? `<a class="feature-banner" href="#" data-action="open-daily"><span class="fb-ico">${picto('tir', { size: 28 })}</span><span class="grow"><b>${L.minigame.special ? `⭐ Tir spécial · ${esc(L.minigame.special)}` : 'Tir du jour'}</b><small>5 cibles${L.minigame.special ? ' plus petites' : ''}, 1 essai : blanchissez-les toutes pour +${fmtPts(L.minigame.pts)} pts</small></span>${icon('arrow', 20)}</a>` : ''}
-      ${L.me ? `<a class="feature-banner slim" href="#" data-action="reglage-open"><span class="fb-ico">${picto('tir', { size: 24 })}</span><span class="grow"><b>Réglage du tir</b><small>${REGLAGE_MAX} essais par jour pour s'entraîner, sans points</small></span>${icon('arrow', 20)}</a>` : ''}
-      ${L.pendingPred && L.pendingPred.id === L.nextRace?.id ? `<a class="feature-banner warn ${L.urgentPred ? 'urgent' : ''}" href="#/pronostics/${esc(L.pendingPred.id)}"><span class="fb-ico">${icon('target', 22)}</span><span class="grow"><b>Pronostic à faire : ${esc(raceTitle(L.pendingPred))}</b><small>Départ dans ${countdownEl(L.pendingPred.start, t)}. Remplissez votre podium avant le départ.</small></span>${icon('arrow', 20)}</a>` : ''}
+      ${todoCard(L, t, myPred)}
       ${(() => { const s = L.stageList.find(x => x.championship && eventAnnounced(x, t, L.stageList)); return !s ? '' : `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">${picto('trophy', { size: 26 })}</span><span class="grow"><b>Championnats du monde · ${esc(stageTitle(s))}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })()}
       ${eventBanners(L, t)}
 
@@ -102,6 +98,28 @@ export default {
     if (cur && tl) tl.scrollLeft = cur.offsetLeft - tl.clientWidth / 2 + cur.clientWidth / 2;
   },
 };
+
+// « À faire » : une ligne courte par action du moment, cochée une fois faite
+function todoCard(L, t, myPred) {
+  if (!L.me) return teamAlertBanner(L);
+  const rows = [];
+  const row = ({ href = '#', action = '', ico, title, sub = '', done = false, warn = false, side = '' }) => rows.push({ done, html: `<div class="todo-row${done ? ' done' : ''}${warn ? ' warn' : ''}">
+      <a class="todo-main" href="${href}"${action ? ` data-action="${action}"` : ''}><span class="todo-ico">${done ? icon('check', 18) : ico}</span><span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${side ? '' : icon('arrow', 18)}</a>${side}</div>` });
+  const a = L.teamAlert;
+  if (a) row({ href: '#/mercato', ico: icon('team', 18), warn: true, title: `Compléter l'équipe · ${a.men}/${L.settings.maxMen} H, ${a.women}/${L.settings.maxWomen} F`, sub: `Départ dans ${countdownEl(a.race.start, t)}` });
+  const sw = L.stageWinner?.next;
+  if (sw && L.me.roster.length && sw.stage.first - t < 5 * 86400e3) row({ href: '#/equipe', ico: icon('bolt', 18), done: !!sw.pick, title: sw.pick ? 'Stage winners choisis' : `Stage winners · ${esc(stageTitle(sw.stage))}`, sub: sw.pick ? '' : `Points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, t)}` });
+  const g = L.minigame;
+  if (!g.seasonOver) row({ action: g.mine ? '' : 'open-daily', href: g.mine ? '#/' : '#', ico: picto('tir', { size: 20 }), done: !!g.mine, title: g.mine ? `Tir du jour · ${g.mine.done ? `${g.mine.hits}/5` : 'en cours'}` : (g.special ? `⭐ Tir spécial · ${esc(g.special)}` : 'Tir du jour'), sub: g.mine ? '' : `5 cibles, 1 essai · +${fmtPts(g.pts)} pts`,
+    side: `<button type="button" class="todo-side" data-action="reglage-open">S'entraîner</button>` });
+  const r = L.nextRace;
+  if (r) { const done = !!myPred(r.id); row({ href: `#/pronostics/${esc(r.id)}`, ico: icon('target', 18), done, warn: !done && L.urgentPred, title: done ? `Pronostic fait · ${esc(raceTitle(r))}` : `Pronostic · ${esc(raceTitle(r))}`, sub: done ? '' : `Départ dans ${countdownEl(r.start, t)}` }); }
+  if (!rows.length) return '';
+  const left = rows.filter(x => !x.done).length;
+  rows.sort((x, y) => x.done - y.done);
+  return `<div class="card todo-card"><div class="card-head"><h2>${picto('flag', { size: 22 })} À faire</h2><span class="badge${left ? ' warn' : ''}">${left ? `${left} sur ${rows.length}` : 'Tout est fait'}</span></div>
+    <div class="todo-list">${rows.map(x => x.html).join('')}</div></div>`;
+}
 
 // Badges : seulement ceux gagnés ; ceux à gagner restent repliés
 function badgesCard(me) {
