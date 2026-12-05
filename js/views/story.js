@@ -115,11 +115,11 @@ function pageRecap(L, { force = false } = {}) {
     onShow: () => { if (showWeekly) markSeen(L, 'semaine', weeklyId(L)); } };
 }
 
-// Événements spéciaux : annoncés dans les 7 jours avant la 1re course de l'étape (ou pendant l'étape si on l'a manqué).
+// Événements spéciaux : annoncés à partir du lundi de la semaine de l'étape (règle dans utils.js), ou pendant l'étape si on l'a manqué.
 // Vu une seule fois par événement (mémorisé sur l'appareil).
 export function upcomingEvent(L) {
   const t = L.now;
-  const st = L.stageList.find(s => (s.home || s.finale || s.championship) && eventAnnounced(s, t));
+  const st = L.stageList.find(s => (s.home || s.finale || s.championship) && eventAnnounced(s, t, L.stageList));
   if (!st) return null;
   const S = L.settings;
   if (st.championship) return { id: 'mondiaux-' + st.id, stage: st, pk: 'trophy', kicker: 'Événement spécial', title: 'Les Mondiaux arrivent',

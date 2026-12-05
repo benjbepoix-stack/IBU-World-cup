@@ -1,9 +1,27 @@
 // Petits utilitaires partagés (formatage, échappement, temps).
 
-// Événements spéciaux (étape à domicile, Mondiaux, finale) : annoncés pendant les 7 jours avant la 1re course
-// de l'étape, puis jusqu'à sa dernière course. Même règle pour la pop-up (story) et les alertes de l'accueil.
-export const EVENT_ANNOUNCE_DAYS = 7;
-export const eventAnnounced = (s, t) => !!(s?.first && s.last && s.last > t && s.first - t <= EVENT_ANNOUNCE_DAYS * 86400e3);
+// Événements spéciaux (étape à domicile, Mondiaux, finale) : annoncés à partir du lundi 0 h (heure de Paris)
+// de la semaine de la 1re course, et jamais avant la dernière course de l'étape précédente ; puis jusqu'à la
+// dernière course de l'étape. Même règle pour la pop-up (story), les alertes de l'accueil et la notification push.
+const PARIS = 'Europe/Paris';
+const parisOffset = t => {   // décalage de Paris par rapport à UTC à l'instant t (ms)
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: PARIS, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
+};
+// Lundi 0 h (heure de Paris) de la semaine qui contient l'instant t
+export function parisMonday(t) {
+  const local = new Date(t + parisOffset(t));
+  const back = (local.getUTCDay() + 6) % 7;   // lundi = 0
+  const guess = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - back);
+  return guess - parisOffset(guess - parisOffset(guess));
+}
+// Début de l'annonce d'une étape : lundi de sa semaine, ou fin de l'étape précédente si elle est plus tardive
+export function eventAnnounceFrom(s, stageList = []) {
+  if (!s?.first) return null;
+  const prevLast = Math.max(0, ...stageList.filter(x => x !== s && x.id !== s.id && x.last && x.first && x.first < s.first).map(x => x.last));
+  return Math.max(parisMonday(s.first), prevLast ? prevLast + 1 : 0);
+}
+export const eventAnnounced = (s, t, stageList = []) => !!(s?.first && s.last && s.last > t && t >= eventAnnounceFrom(s, stageList));
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
