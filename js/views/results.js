@@ -262,11 +262,6 @@ function courseTab(L, race, a, pts, lg) {
   const name = id => relay ? teamName(id) : athleteName(L, id);
   const owners = ids => lg ? lg.list.filter(x => ids.some(id => x.u.owned?.[id] !== undefined)) : [];
   const myIds = new Set(Object.keys(lg?.me?.u.owned || {}));
-  const pod = [a.podium[1], a.podium[0], a.podium[2]];
-  const podRow = id => a.finished.find(r => (relay ? r.nation : r.athleteId) === id);
-  const podium = `<div class="card podium-card"><div class="podium">${pod.map((id, i) => { const n = [2, 1, 3][i]; if (!id) return '<div></div>'; const r = podRow(id);
-      return `<div class="pod p${n}">${relay ? `<span class="pod-flag">${flag(id)}</span>` : avatar(L.athletes[id], n === 1 ? 58 : 46)}<b>${relay ? esc(NATIONS[id] || id) : esc(lastName(L.athletes[id]?.name || id))}</b><span class="muted small">${relay ? '' : flag(L.athletes[id]?.nation || r?.nation) + ' '}${esc(r?.time || '')}</span><div class="step">${n}</div></div>`; }).join('')}</div>
-    ${relay ? '' : `<div class="facts"><div><span>Meilleur tireur</span><b>${(a.bestShooterIds?.length ? a.bestShooterIds : [a.bestShooterId]).filter(Boolean).map(id => esc(lastName(L.athletes[id]?.name || id))).join(', ') || '—'}</b></div><div><span>Français top 10</span><b>${a.frenchTop10 ?? '—'}</b></div><div><span>Fautes du vainqueur</span><b>${a.winnerMisses ?? '—'}</b></div></div>`}</div>`;
   const rows = a.rows.map(r => {
     const ids = relay ? relayMembers(r) : [r.athleteId];
     const mine = ids.some(id => myIds.has(id));
@@ -276,13 +271,13 @@ function courseTab(L, race, a, pts, lg) {
     return `<div class="rcl ${mine ? 'me' : ''}">${r.status === 'OK' ? rankBadge(r.rank) : `<span class="badge muted-b" title="${esc(STATUSES[r.status] || '')}">${esc(r.status)}</span>`}
       ${relay ? `<span class="pod-flag sm">${flag(r.nation)}</span>` : avatar(ath, 28)}
       <div class="grow nm"><b>${relay ? esc(NATIONS[r.nation] || r.nation) : name(r.athleteId)}</b><span class="muted small">${relay ? esc(ids.map(id => lastName(L.athletes[id]?.name || id)).join(', ')) : `${flag(ath?.nation || r.nation)} ${esc(r.time || '—')}`}</span></div>
-      <span class="f ${r.misses === 0 || isShoot ? 'pos' : ''}">${r.misses ?? '—'}</span><b class="p">${p != null ? fmtPts(p) : '—'}</b><span class="owners own">${owners(ids).slice(0, 4).map(x => userAvatar(x.p, 20)).join('')}${owners(ids).length > 4 ? `<span class="more">+${owners(ids).length - 4}</span>` : ''}</span></div>`;
+      <span class="f ${r.misses === 0 || isShoot ? 'pos' : ''}">${r.misses ?? '—'}</span><b class="p">${p != null ? fmtPts(p) : '—'}</b>${(o => `<span class="owners own">${o.slice(0, o.length > 3 ? 2 : 3).map(x => userAvatar(x.p, 18)).join('')}${o.length > 3 ? `<span class="more">+${o.length - 2}</span>` : ''}</span>`)(owners(ids))}</div>`;
   }).join('');
   const table = `<div class="card"><div class="card-head"><h2>Classement complet</h2><span class="muted small">${a.rows.length} ${relay ? 'équipes' : 'biathlètes'}</span></div>
     <div class="rl-head"><span>Rang</span><span class="grow">${relay ? 'Nation' : 'Biathlète'}</span><span>${relay ? 'Pioches' : 'Fautes'}</span><span>Pts</span><span class="own">Ligue</span></div>
     ${rows}
     <p class="muted small">${lg?.me ? 'Lignes surlignées : mes biathlètes. ' : ''}Pastilles : joueurs de la ligue qui les avaient au départ. Pts = points Fantasy du biathlète.</p></div>`;
-  return podium + table;
+  return table;
 }
 
 /* ----------------------------------------------------------------- Détail */

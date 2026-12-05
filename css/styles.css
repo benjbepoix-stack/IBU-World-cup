@@ -1698,3 +1698,11 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .hm-coef { font-weight: 600; font-size: 11.5px; color: rgba(255,255,255,.6); white-space: nowrap; }
 .pl { grid-template-columns: minmax(0, 1fr); }
 .pl-row { min-width: 0; }
+/* Classement complet : les vignettes des joueurs restent dans leur colonne et ne cachent plus les points */
+.rcl .own { flex: none; width: 46px; overflow: hidden; }
+.rcl .p, .rcl .f { flex: none; }
+.rcl .p { width: 38px; }
+.rl-head span:nth-child(4) { width: 38px; } .rl-head .own { width: 46px; }
+.rcl .owners .avatar.u { margin-left: -7px; }
+.rcl .owners .avatar.u:first-child { margin-left: 0; }
+.rcl .owners .more { flex: none; margin-left: 2px; font-weight: 700; }
