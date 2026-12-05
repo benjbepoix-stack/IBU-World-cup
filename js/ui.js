@@ -243,13 +243,13 @@ export function badgesHtml(p, { all = true } = {}) {
 }
 
 // Historique de l'équipe : une ligne par étape (la plus récente en haut), détail des biathlètes en dépliant
-export function stageHistoryHtml(L, p) {
+export function stageHistoryHtml(L, p, { openFirst = true } = {}) {
   const h = p?.stageHistory || [];
   if (!h.length) return '<p class="muted small keep">Aucune course validée pour l\'instant : l\'historique se remplira après la première étape.</p>';
   const best = Math.max(...h.map(x => x.pts), 1);
   return `<div class="stage-hist">${h.map((s, i) => {
     const rows = Object.entries(s.athletes).sort((a, b) => b[1] - a[1]);
-    return `<details class="sh-item" ${i === 0 ? 'open' : ''}><summary><span class="grow"><b>${esc(stageTitle(s.stage))}</b><small>${s.races} course${s.races > 1 ? 's' : ''}${s.incomplete ? ` · ${s.incomplete} sans point (équipe incomplète)` : ''}</small></span><span class="sh-bar"><span style="width:${Math.max(4, Math.round(s.pts / best * 100))}%"></span></span><b class="sh-pts">${fmtPts(s.pts)} pts</b><span class="sh-chev">${icon('down', 16)}</span></summary>
+    return `<details class="sh-item" ${i === 0 && openFirst ? 'open' : ''}><summary><span class="grow"><b>${esc(stageTitle(s.stage))}</b><small>${s.races} course${s.races > 1 ? 's' : ''}${s.incomplete ? ` · ${s.incomplete} sans point (équipe incomplète)` : ''}</small></span><span class="sh-bar"><span style="width:${Math.max(4, Math.round(s.pts / best * 100))}%"></span></span><b class="sh-pts">${fmtPts(s.pts)} pts</b><span class="sh-chev">${icon('down', 16)}</span></summary>
       <ol class="sh-list">${rows.map(([aid, v]) => { const a = L.athletes[aid] ? { id: aid, ...L.athletes[aid] } : { name: aid }; return `<li>${avatar(a, 28)}<span class="grow">${esc(a.name)}${p.uid && L.predictions?.['sw-' + s.stageId]?.[p.uid] && Object.values(L.predictions['sw-' + s.stageId][p.uid]).includes(aid) ? ` ${picto('star', { size: 13 })}` : ''}</span><b>${fmtPts(v)} pts</b></li>`; }).join('')}</ol></details>`;
   }).join('')}</div>`;
 }

@@ -1775,3 +1775,24 @@ body::before {
   background: var(--bg);
   pointer-events: none;
 }
+
+/* Équipe : stage winners compacts (jaune tant qu'ils ne sont pas choisis), effectif sans boutons tant qu'on ne modifie pas */
+.sw-line { display: flex; align-items: center; gap: 12px; }
+.sw-line b { display: block; font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+.sw-line small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.sw-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--ice); color: var(--accent); }
+.sw-chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.sw-chip { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw-form { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sw-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sw-selects label { font-size: 12.5px; }
+.sw-card.sw-todo { background: linear-gradient(160deg, #fff6d6, #ffeeb8); box-shadow: 0 0 0 1px rgba(214, 160, 20, .28), 0 10px 26px rgba(170, 120, 10, .14); }
+.sw-card.sw-todo .sw-ico { background: #f5b800; color: #fff; }
+.sw-card.sw-todo b { color: #3b2a00; }
+.sw-card.sw-todo small { color: #7a6227; }
+.sw-card.sw-todo select { background-color: rgba(255, 255, 255, .85); }
+.roster-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
+.roster-bar .muted { display: inline-flex; align-items: center; gap: 5px; }
+.rc-diff { font-size: 12px; font-weight: 600; }
+.rc-diff.pos { color: #1f9d55; }
+.rc-diff.neg { color: #d64545; }
