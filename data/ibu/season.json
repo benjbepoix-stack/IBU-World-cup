@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-05T14:00:17.912Z"
+  "generatedAt": "2026-12-05T14:10:34.951Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12,7 +12,7 @@
    "nation": "USA",
    "gender": "M",
    "active": true,
-   "price": 24.7,
+   "price": 25.3,
    "basePrice": 18.4,
    "formBonus": 2,
    "history": {
@@ -20,7 +20,7 @@
     "1795716900000": 22.2,
     "1795964400000": 23.4,
     "1796400900000": 24.3,
-    "1796488200000": 24.7
+    "1796488200000": 25.3
    }
   },
   "bl-justus-strelow": {
@@ -28,7 +28,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 19.2,
+   "price": 19.1,
    "basePrice": 16,
    "formBonus": 1,
    "history": {
@@ -36,7 +36,7 @@
     "1795716900000": 19,
     "1795964400000": 19.7,
     "1796400900000": 19.5,
-    "1796488200000": 19.2
+    "1796488200000": 19.1
    }
   },
   "bl-vetle-sjaastad-christiansen": {
@@ -60,7 +60,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 24.3,
+   "price": 24.4,
    "basePrice": 21.7,
    "formBonus": 0,
    "history": {
@@ -68,7 +68,7 @@
     "1795716900000": 22.7,
     "1795964400000": 22.6,
     "1796400900000": 23.1,
-    "1796488200000": 24.3
+    "1796488200000": 24.4
    }
   },
   "bl-niklas-hartweg": {
@@ -76,7 +76,7 @@
    "nation": "SUI",
    "gender": "M",
    "active": true,
-   "price": 13.7,
+   "price": 13.6,
    "basePrice": 13,
    "formBonus": 0,
    "history": {
@@ -84,7 +84,7 @@
     "1795716900000": 13.5,
     "1795964400000": 13.6,
     "1796400900000": 13.6,
-    "1796488200000": 13.7
+    "1796488200000": 13.6
    }
   },
   "bl-philipp-horn": {
@@ -92,7 +92,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 18.3,
+   "price": 18.4,
    "basePrice": 16.9,
    "formBonus": 0,
    "history": {
@@ -100,7 +100,7 @@
     "1795716900000": 17.5,
     "1795964400000": 17.8,
     "1796400900000": 18.1,
-    "1796488200000": 18.3
+    "1796488200000": 18.4
    }
   },
   "bl-martin-uldal": {
@@ -124,15 +124,15 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 13.7,
+   "price": 13,
    "basePrice": 11.8,
-   "formBonus": 0.6,
+   "formBonus": 0,
    "history": {
     "1793491200000": 11.8,
     "1795716900000": 12.1,
     "1795964400000": 12.3,
     "1796400900000": 12.6,
-    "1796488200000": 13.7
+    "1796488200000": 13
    }
   },
   "bl-lukas-hofer": {
@@ -155,7 +155,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 18.2,
+   "price": 18.5,
    "basePrice": 17.2,
    "formBonus": 0,
    "history": {
@@ -163,7 +163,7 @@
     "1795716900000": 17.6,
     "1795964400000": 17.9,
     "1796400900000": 18,
-    "1796488200000": 18.2
+    "1796488200000": 18.5
    }
   },
   "bl-eric-perrot": {
@@ -219,7 +219,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 22.6,
+   "price": 22.7,
    "basePrice": 19.6,
    "formBonus": 0,
    "history": {
@@ -227,7 +227,7 @@
     "1795716900000": 20,
     "1795964400000": 20.9,
     "1796400900000": 22.4,
-    "1796488200000": 22.6
+    "1796488200000": 22.7
    }
   },
   "bl-tuomas-harjula": {
@@ -251,7 +251,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 23.2,
+   "price": 23.3,
    "basePrice": 21.4,
    "formBonus": 0,
    "history": {
@@ -259,7 +259,7 @@
     "1795716900000": 21.7,
     "1795964400000": 22.3,
     "1796400900000": 22.8,
-    "1796488200000": 23.2
+    "1796488200000": 23.3
    }
   },
   "bl-joscha-burkhalter": {
@@ -347,7 +347,7 @@
    "nation": "ITA",
    "gender": "M",
    "active": true,
-   "price": 20.7,
+   "price": 20.6,
    "basePrice": 20.5,
    "formBonus": 0,
    "history": {
@@ -355,7 +355,7 @@
     "1795716900000": 20.7,
     "1795964400000": 21,
     "1796400900000": 21,
-    "1796488200000": 20.7
+    "1796488200000": 20.6
    }
   },
   "bl-grzegorz-galica": {
@@ -363,7 +363,7 @@
    "nation": "POL",
    "gender": "M",
    "active": true,
-   "price": 4,
+   "price": 3.9,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
@@ -371,7 +371,7 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 4
+    "1796488200000": 3.9
    }
   },
   "bl-florent-claude": {
@@ -489,7 +489,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 15.2,
+   "price": 15.1,
    "basePrice": 15.7,
    "formBonus": 0,
    "history": {
@@ -497,7 +497,7 @@
     "1795716900000": 15.7,
     "1795964400000": 15.6,
     "1796400900000": 15.4,
-    "1796488200000": 15.2
+    "1796488200000": 15.1
    }
   },
   "bl-gaetan-paturel": {
@@ -550,7 +550,7 @@
    "nation": "CZE",
    "gender": "M",
    "active": true,
-   "price": 16.1,
+   "price": 16.2,
    "basePrice": 16.3,
    "formBonus": 0,
    "history": {
@@ -558,7 +558,7 @@
     "1795716900000": 16.3,
     "1795964400000": 16.3,
     "1796400900000": 16.3,
-    "1796488200000": 16.1
+    "1796488200000": 16.2
    }
   },
   "bl-sebastian-samuelsson": {
@@ -566,7 +566,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 22.3,
+   "price": 22.2,
    "basePrice": 21.1,
    "formBonus": 0,
    "history": {
@@ -574,7 +574,7 @@
     "1795716900000": 21,
     "1795964400000": 22.2,
     "1796400900000": 22.4,
-    "1796488200000": 22.3
+    "1796488200000": 22.2
    }
   },
   "bl-timofei-lapshin": {
@@ -658,7 +658,7 @@
    "nation": "SUI",
    "gender": "M",
    "active": true,
-   "price": 13.6,
+   "price": 13.7,
    "basePrice": 13.3,
    "formBonus": 0,
    "history": {
@@ -666,7 +666,7 @@
     "1795716900000": 13.2,
     "1795964400000": 13.1,
     "1796400900000": 13.4,
-    "1796488200000": 13.6
+    "1796488200000": 13.7
    }
   },
   "bl-mikulas-karlik": {
@@ -719,7 +719,7 @@
    "nation": "ROU",
    "gender": "M",
    "active": true,
-   "price": 5.7,
+   "price": 5.8,
    "basePrice": 5.8,
    "formBonus": 0,
    "history": {
@@ -727,7 +727,7 @@
     "1795716900000": 5.8,
     "1795964400000": 5.8,
     "1796400900000": 5.8,
-    "1796488200000": 5.7
+    "1796488200000": 5.8
    }
   },
   "bl-andrejs-rastorgujevs": {
@@ -859,7 +859,7 @@
    "nation": "BEL",
    "gender": "M",
    "active": true,
-   "price": 6.3,
+   "price": 6.2,
    "basePrice": 6.1,
    "formBonus": 0,
    "history": {
@@ -867,7 +867,7 @@
     "1795716900000": 6,
     "1795964400000": 6.2,
     "1796400900000": 6.3,
-    "1796488200000": 6.3
+    "1796488200000": 6.2
    }
   },
   "bl-george-coltea": {
@@ -906,7 +906,7 @@
    "nation": "ITA",
    "gender": "M",
    "active": true,
-   "price": 4.1,
+   "price": 4.2,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
@@ -914,7 +914,7 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4.1,
-    "1796488200000": 4.1
+    "1796488200000": 4.2
    }
   },
   "bl-arttu-heikkinen": {
@@ -1208,7 +1208,7 @@
    "nation": "USA",
    "gender": "M",
    "active": true,
-   "price": 9.5,
+   "price": 9.7,
    "basePrice": 9.7,
    "formBonus": 0,
    "history": {
@@ -1216,7 +1216,7 @@
     "1795716900000": 9.6,
     "1795964400000": 9.5,
     "1796400900000": 9.5,
-    "1796488200000": 9.5
+    "1796488200000": 9.7
    }
   },
   "bl-renars-birkentals": {
@@ -1285,7 +1285,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 19.8,
+   "price": 19.6,
    "basePrice": 19,
    "formBonus": 0,
    "history": {
@@ -1293,7 +1293,7 @@
     "1795716900000": 18.7,
     "1795964400000": 18.9,
     "1796400900000": 19.2,
-    "1796488200000": 19.8
+    "1796488200000": 19.6
    }
   },
   "bl-anton-dudchenko": {
@@ -3311,14 +3311,14 @@
    "nation": "KAZ",
    "gender": "M",
    "active": true,
-   "price": 3.9,
+   "price": 4,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 4
    }
   },
   "bl-lara-wagner": {
@@ -3352,13 +3352,13 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 20.3,
+   "price": 20.5,
    "basePrice": 19.9,
    "formBonus": 0,
    "history": {
     "1793491200000": 19.9,
     "1796400900000": 19.9,
-    "1796488200000": 20.3
+    "1796488200000": 20.5
    }
   },
   "bl-tero-seppala": {
@@ -11698,313 +11698,313 @@
      "rank": 1,
      "athleteId": "bl-eric-perrot",
      "nation": "FRA",
-     "time": "1+0+0+0",
+     "time": "31:32.6",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 2,
      "athleteId": "bl-sturla-holm-laegreid",
      "nation": "NOR",
-     "time": "+20.0",
+     "time": "+22.7",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 3,
-     "athleteId": "bl-emilien-claude",
-     "nation": "FRA",
-     "time": "+31.5",
+     "athleteId": "bl-campbell-wright",
+     "nation": "USA",
+     "time": "+28.4",
      "skiTime": "",
-     "misses": 4,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 4,
-     "athleteId": "bl-quentin-fillon-maillet",
+     "athleteId": "bl-emilien-claude",
      "nation": "FRA",
-     "time": "+46.6",
+     "time": "+32.1",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 5,
-     "athleteId": "bl-einar-hedegart",
-     "nation": "NOR",
-     "time": "+55.9",
+     "athleteId": "bl-martin-ponsiluoma",
+     "nation": "SWE",
+     "time": "+33.0",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 6,
-     "athleteId": "bl-martin-ponsiluoma",
-     "nation": "SWE",
-     "time": "+58.0",
+     "athleteId": "bl-johan-olav-smoerdal-botn",
+     "nation": "NOR",
+     "time": "+34.6",
      "skiTime": "",
      "misses": 4,
      "status": "OK"
     },
     {
      "rank": 7,
-     "athleteId": "bl-johan-olav-smoerdal-botn",
+     "athleteId": "bl-einar-hedegart",
      "nation": "NOR",
-     "time": "+58.6",
+     "time": "+38.8",
      "skiTime": "",
      "misses": 4,
      "status": "OK"
     },
     {
      "rank": 8,
-     "athleteId": "bl-campbell-wright",
-     "nation": "USA",
-     "time": "+58.9",
+     "athleteId": "bl-quentin-fillon-maillet",
+     "nation": "FRA",
+     "time": "+49.9",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 9,
-     "athleteId": "bl-isak-leknes-frey",
-     "nation": "NOR",
-     "time": "+1:10.9",
+     "athleteId": "bl-philipp-horn",
+     "nation": "GER",
+     "time": "+59.5",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 10,
-     "athleteId": "bl-sebastian-stalder",
-     "nation": "SUI",
-     "time": "+1:13.9",
+     "athleteId": "bl-isak-leknes-frey",
+     "nation": "NOR",
+     "time": "+1:05.5",
      "skiTime": "",
-     "misses": 4,
+     "misses": 3,
      "status": "OK"
     },
     {
      "rank": 11,
-     "athleteId": "bl-philipp-horn",
-     "nation": "GER",
-     "time": "+1:15.8",
+     "athleteId": "bl-oscar-lombardot",
+     "nation": "FRA",
+     "time": "+1:06.7",
      "skiTime": "",
-     "misses": 4,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 12,
-     "athleteId": "bl-oscar-lombardot",
-     "nation": "FRA",
-     "time": "+1:16.9",
+     "athleteId": "bl-sebastian-stalder",
+     "nation": "SUI",
+     "time": "+1:08.9",
      "skiTime": "",
-     "misses": 4,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 13,
-     "athleteId": "bl-nicola-romanin",
-     "nation": "ITA",
-     "time": "+1:19.0",
+     "athleteId": "bl-philipp-nawrath",
+     "nation": "GER",
+     "time": "+1:31.6",
      "skiTime": "",
-     "misses": 4,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 14,
-     "athleteId": "bl-philipp-nawrath",
-     "nation": "GER",
-     "time": "+1:29.9",
+     "athleteId": "bl-nicola-romanin",
+     "nation": "ITA",
+     "time": "+1:36.2",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 15,
-     "athleteId": "bl-vytautas-strolia",
-     "nation": "LTU",
-     "time": "+1:33.6",
+     "athleteId": "bl-viktor-brandt",
+     "nation": "SWE",
+     "time": "+1:36.8",
      "skiTime": "",
-     "misses": 4,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 16,
-     "athleteId": "bl-viktor-brandt",
-     "nation": "SWE",
-     "time": "+1:34.9",
+     "athleteId": "bl-vytautas-strolia",
+     "nation": "LTU",
+     "time": "+1:40.6",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 17,
      "athleteId": "bl-fabien-claude",
      "nation": "FRA",
-     "time": "+1:46.7",
+     "time": "+1:41.1",
      "skiTime": "",
-     "misses": 4,
+     "misses": 3,
      "status": "OK"
     },
     {
      "rank": 18,
-     "athleteId": "bl-maxime-germain",
-     "nation": "USA",
-     "time": "+1:49.0",
+     "athleteId": "bl-simon-kaiser",
+     "nation": "GER",
+     "time": "+1:43.9",
      "skiTime": "",
-     "misses": 4,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 19,
-     "athleteId": "bl-simon-kaiser",
-     "nation": "GER",
-     "time": "+1:50.5",
+     "athleteId": "bl-maxime-germain",
+     "nation": "USA",
+     "time": "+1:44.8",
      "skiTime": "",
-     "misses": 4,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 20,
-     "athleteId": "bl-justus-strelow",
-     "nation": "GER",
-     "time": "+1:59.8",
+     "athleteId": "bl-martin-uldal",
+     "nation": "NOR",
+     "time": "+1:51.9",
      "skiTime": "",
-     "misses": 4,
+     "misses": 6,
      "status": "OK"
     },
     {
      "rank": 21,
-     "athleteId": "bl-vitezslav-hornig",
-     "nation": "CZE",
-     "time": "+2:03.6",
+     "athleteId": "bl-vetle-sjaastad-christiansen",
+     "nation": "NOR",
+     "time": "+1:53.1",
      "skiTime": "",
-     "misses": 4,
+     "misses": 5,
      "status": "OK"
     },
     {
      "rank": 22,
-     "athleteId": "bl-gaetan-paturel",
-     "nation": "FRA",
-     "time": "+2:04.0",
+     "athleteId": "bl-vitezslav-hornig",
+     "nation": "CZE",
+     "time": "+1:55.1",
      "skiTime": "",
-     "misses": 4,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 23,
-     "athleteId": "bl-martin-uldal",
-     "nation": "NOR",
-     "time": "+2:05.9",
+     "athleteId": "bl-justus-strelow",
+     "nation": "GER",
+     "time": "+2:06.0",
      "skiTime": "",
      "misses": 4,
      "status": "OK"
     },
     {
      "rank": 24,
-     "athleteId": "bl-vetle-sjaastad-christiansen",
-     "nation": "NOR",
-     "time": "+2:08.5",
-     "skiTime": "",
-     "misses": 4,
-     "status": "OK"
-    },
-    {
-     "rank": 25,
-     "athleteId": "bl-fabian-kaskel",
-     "nation": "GER",
-     "time": "+2:09.2",
-     "skiTime": "",
-     "misses": 4,
-     "status": "OK"
-    },
-    {
-     "rank": 19,
-     "athleteId": "bl-niklas-hartweg",
-     "nation": "SUI",
-     "time": "+1:27.8",
+     "athleteId": "bl-gaetan-paturel",
+     "nation": "FRA",
+     "time": "+2:06.4",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
-     "rank": 21,
-     "athleteId": "bl-lovro-planko",
-     "nation": "SLO",
-     "time": "+1:31.0",
+     "rank": 25,
+     "athleteId": "bl-niklas-hartweg",
+     "nation": "SUI",
+     "time": "+2:08.6",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
      "rank": 26,
-     "athleteId": "bl-olli-hiidensalo",
-     "nation": "FIN",
-     "time": "+1:52.1",
+     "athleteId": "bl-michal-krcmar",
+     "nation": "CZE",
+     "time": "+2:11.8",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 27,
      "athleteId": "bl-jakov-fak",
      "nation": "SLO",
-     "time": "+1:53.0",
+     "time": "+2:13.2",
      "skiTime": "",
-     "misses": 3,
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 28,
+     "athleteId": "bl-olli-hiidensalo",
+     "nation": "FIN",
+     "time": "+2:14.1",
+     "skiTime": "",
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 29,
-     "athleteId": "bl-grzegorz-galica",
-     "nation": "POL",
-     "time": "+2:07.8",
+     "athleteId": "bl-vitalii-mandzyn",
+     "nation": "UKR",
+     "time": "+2:15.9",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
      "rank": 30,
-     "athleteId": "bl-thierry-langer",
-     "nation": "BEL",
-     "time": "+2:09.3",
+     "athleteId": "bl-fabian-kaskel",
+     "nation": "GER",
+     "time": "+2:18.5",
      "skiTime": "",
-     "misses": 3,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 31,
      "athleteId": "bl-sebastian-samuelsson",
      "nation": "SWE",
-     "time": "+2:10.1",
+     "time": "+2:26.7",
      "skiTime": "",
-     "misses": 3,
+     "misses": 5,
+     "status": "OK"
+    },
+    {
+     "rank": 32,
+     "athleteId": "bl-vladislav-kireyev",
+     "nation": "KAZ",
+     "time": "+2:27.2",
+     "skiTime": "",
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 33,
-     "athleteId": "bl-dmytro-pidruchnyi",
-     "nation": "UKR",
-     "time": "+2:10.9",
+     "athleteId": "bl-lovro-planko",
+     "nation": "SLO",
+     "time": "+2:31.1",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
      "rank": 34,
-     "athleteId": "bl-vitalii-mandzyn",
-     "nation": "UKR",
-     "time": "+2:12.4",
+     "athleteId": "bl-jan-gunka",
+     "nation": "POL",
+     "time": "+2:34.0",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 35,
-     "athleteId": "bl-jan-gunka",
-     "nation": "POL",
-     "time": "+2:14.8",
+     "athleteId": "bl-dmytro-pidruchnyi",
+     "nation": "UKR",
+     "time": "+2:36.9",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
@@ -12013,133 +12013,133 @@
      "rank": 36,
      "athleteId": "bl-elia-zeni",
      "nation": "ITA",
-     "time": "+2:15.1",
+     "time": "+2:39.3",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 37,
-     "athleteId": "bl-michal-krcmar",
-     "nation": "CZE",
-     "time": "+2:16.0",
+     "athleteId": "bl-andrejs-rastorgujevs",
+     "nation": "LAT",
+     "time": "+2:39.9",
      "skiTime": "",
-     "misses": 3,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 38,
-     "athleteId": "bl-andrejs-rastorgujevs",
-     "nation": "LAT",
-     "time": "+2:16.9",
+     "athleteId": "bl-tommaso-giacomel",
+     "nation": "ITA",
+     "time": "+2:45.1",
      "skiTime": "",
-     "misses": 3,
+     "misses": 7,
      "status": "OK"
     },
     {
      "rank": 39,
-     "athleteId": "bl-tommaso-giacomel",
-     "nation": "ITA",
-     "time": "+2:17.4",
+     "athleteId": "bl-thierry-langer",
+     "nation": "BEL",
+     "time": "+2:51.0",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 40,
-     "athleteId": "bl-vladislav-kireyev",
-     "nation": "KAZ",
-     "time": "+2:18.5",
+     "athleteId": "bl-otto-invenius",
+     "nation": "FIN",
+     "time": "+2:51.5",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 41,
-     "athleteId": "bl-tuomas-harjula",
-     "nation": "FIN",
-     "time": "+2:20.9",
+     "athleteId": "bl-blagoy-todev",
+     "nation": "BUL",
+     "time": "+2:51.8",
      "skiTime": "",
-     "misses": 3,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 42,
-     "athleteId": "bl-konrad-badacz",
-     "nation": "POL",
-     "time": "+2:24.5",
+     "athleteId": "bl-tuomas-harjula",
+     "nation": "FIN",
+     "time": "+2:52.9",
      "skiTime": "",
-     "misses": 3,
+     "misses": 1,
      "status": "OK"
     },
     {
      "rank": 43,
-     "athleteId": "bl-blagoy-todev",
-     "nation": "BUL",
-     "time": "+2:27.0",
+     "athleteId": "bl-grzegorz-galica",
+     "nation": "POL",
+     "time": "+3:00.1",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
      "rank": 44,
-     "athleteId": "bl-dominic-unterweger",
-     "nation": "AUT",
-     "time": "+2:27.6",
+     "athleteId": "bl-kristo-siimer",
+     "nation": "EST",
+     "time": "+3:02.3",
      "skiTime": "",
-     "misses": 3,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 45,
-     "athleteId": "bl-tomas-mikyska",
-     "nation": "CZE",
-     "time": "+2:30.0",
+     "athleteId": "bl-dominic-unterweger",
+     "nation": "AUT",
+     "time": "+3:09.6",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
      "rank": 46,
-     "athleteId": "bl-joscha-burkhalter",
-     "nation": "SUI",
-     "time": "+2:30.4",
+     "athleteId": "bl-mark-markos-kehva",
+     "nation": "EST",
+     "time": "+3:13.7",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 47,
-     "athleteId": "bl-otto-invenius",
-     "nation": "FIN",
-     "time": "+2:31.2",
+     "athleteId": "bl-joscha-burkhalter",
+     "nation": "SUI",
+     "time": "+3:15.9",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
     },
     {
      "rank": 48,
-     "athleteId": "bl-mikulas-karlik",
+     "athleteId": "bl-tomas-mikyska",
      "nation": "CZE",
-     "time": "+2:34.1",
+     "time": "+3:18.9",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 49,
-     "athleteId": "bl-jonas-marecek",
-     "nation": "CZE",
-     "time": "+2:40.9",
+     "athleteId": "bl-konrad-badacz",
+     "nation": "POL",
+     "time": "+3:21.5",
      "skiTime": "",
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 50,
-     "athleteId": "bl-kristo-siimer",
-     "nation": "EST",
-     "time": "+2:42.9",
+     "athleteId": "bl-florent-claude",
+     "nation": "BEL",
+     "time": "+3:39.0",
      "skiTime": "",
      "misses": 3,
      "status": "OK"
@@ -12148,97 +12148,97 @@
      "rank": 51,
      "athleteId": "bl-dmitrii-shamaev",
      "nation": "ROU",
-     "time": "+2:43.7",
+     "time": "+3:41.5",
      "skiTime": "",
-     "misses": 3,
+     "misses": 0,
      "status": "OK"
     },
     {
      "rank": 52,
-     "athleteId": "bl-mark-markos-kehva",
-     "nation": "EST",
-     "time": "+2:51.0",
+     "athleteId": "bl-jesper-nelin",
+     "nation": "SWE",
+     "time": "+3:54.9",
      "skiTime": "",
-     "misses": 3,
+     "misses": 5,
      "status": "OK"
     },
     {
      "rank": 53,
-     "athleteId": "bl-florent-claude",
-     "nation": "BEL",
-     "time": "+2:52.0",
+     "athleteId": "bl-mikulas-karlik",
+     "nation": "CZE",
+     "time": "+4:01.3",
      "skiTime": "",
-     "misses": 3,
+     "misses": 6,
      "status": "OK"
     },
     {
      "rank": 54,
-     "athleteId": "bl-didier-bionaz",
-     "nation": "ITA",
-     "time": "+2:54.2",
+     "athleteId": "bl-jonas-marecek",
+     "nation": "CZE",
+     "time": "+4:06.5",
      "skiTime": "",
-     "misses": 3,
+     "misses": 5,
      "status": "OK"
     },
     {
      "rank": 55,
-     "athleteId": "bl-jesper-nelin",
-     "nation": "SWE",
-     "time": "+2:56.7",
+     "athleteId": "bl-didier-bionaz",
+     "nation": "ITA",
+     "time": "+4:36.0",
      "skiTime": "",
-     "misses": 3,
+     "misses": 9,
      "status": "OK"
     },
     {
      "rank": 56,
      "athleteId": "bl-fabian-muellauer",
      "nation": "AUT",
-     "time": "+3:56.9",
+     "time": "+4:39.1",
      "skiTime": "",
-     "misses": 3,
+     "misses": 8,
      "status": "OK"
     },
     {
      "rank": 57,
      "athleteId": "bl-martin-matko",
      "nation": "SVK",
-     "time": "+4:16.3",
+     "time": "+5:56.7",
      "skiTime": "",
-     "misses": 3,
+     "misses": 8,
      "status": "OK"
     },
     {
      "rank": 58,
      "athleteId": "bl-philip-lindkvist-floetten",
      "nation": "SWE",
-     "time": "+4:57.9",
+     "time": "+6:24.0",
      "skiTime": "",
-     "misses": 3,
+     "misses": 10,
      "status": "OK"
     },
     {
      "rank": 59,
-     "athleteId": "bl-jacques-jefferies",
-     "nation": "GBR",
-     "time": "+4:58.3",
+     "athleteId": "bl-asset-dyussenov",
+     "nation": "KAZ",
+     "time": "+6:36.4",
      "skiTime": "",
-     "misses": 3,
+     "misses": 8,
      "status": "OK"
     },
     {
      "rank": 60,
-     "athleteId": "bl-asset-dyussenov",
-     "nation": "KAZ",
-     "time": "+5:05.8",
+     "athleteId": "bl-jacques-jefferies",
+     "nation": "GBR",
+     "time": "+6:44.1",
      "skiTime": "",
-     "misses": 3,
+     "misses": 9,
      "status": "OK"
     }
    ],
    "source": "ibu",
    "provider": "biathlon.live",
    "official": false,
-   "ibuStatus": "Live"
+   "ibuStatus": "Provisional results"
   }
  },
  "prevRanking": {
