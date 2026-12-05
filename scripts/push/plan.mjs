@@ -10,6 +10,7 @@
 
 import { FORMATS, GENDERS } from '../../js/core/defaults.js';
 import { PUSH_TYPES, DEFAULT_PREFS } from '../../js/core/push-types.js';
+import { eventAnnounced } from '../../js/core/utils.js';
 
 const H = 3600e3, D = 24 * H;
 const TZ = 'Europe/Paris';
@@ -191,17 +192,19 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
     } else if (lastAt < memo.chatAt) upd.chatAt = lastAt;   // message supprimé
   }
 
-  // 9. Événements spéciaux : une semaine avant (étape à domicile, Mondiaux, finale)
+  // 9. Événements spéciaux (étape à domicile, Mondiaux, finale) : dès l'annonce, c.-à-d. le lundi de la semaine
+  //    de l'étape et jamais avant la fin de l'étape précédente (même règle que l'application, voir utils.js)
   if (!quiet) {
     for (const st of L.stageList || []) {
       if (!st.first || !(st.home || st.championship || st.finale)) continue;
       const dt = st.first - now;
-      if (dt <= 0 || dt > 7 * D || dt < 4 * D) continue;
+      if (dt <= 0 || !eventAnnounced(st, now, L.stageList)) continue;
       const days = Math.round(dt / D);
+      const soon = days >= 2 ? `Dans ${days} jours` : days === 1 ? 'Demain' : 'Aujourd\'hui';
       let title, body;
-      if (st.championship) { title = `Dans ${days} jours : les Mondiaux 🥇`; body = `${place(st)} : points Fantasy ×${num(S.championshipCoef)} et pronos ×${num(S.championshipPredCoef)}. Prépare ton équipe !`; }
-      else if (st.home) { title = `Dans ${days} jours : ${place(st)} 🇫🇷`; body = `Étape à domicile : les biathlètes français rapportent ×${num(S.homeStageCoef)} à leurs propriétaires. Prépare ton équipe !`; }
-      else { title = `Dans ${days} jours : la finale à ${place(st)} 🏆`; body = `Pronos ×${num(S.finalePredCoef)} et révélation des globes en direct. Dernière ligne droite !`; }
+      if (st.championship) { title = `${soon} : les Mondiaux 🥇`; body = `${place(st)} : points Fantasy ×${num(S.championshipCoef)} et pronos ×${num(S.championshipPredCoef)}. Prépare ton équipe !`; }
+      else if (st.home) { title = `${soon} : ${place(st)} 🇫🇷`; body = `Étape à domicile : les biathlètes français rapportent ×${num(S.homeStageCoef)} à leurs propriétaires. Prépare ton équipe !`; }
+      else { title = `${soon} : la finale à ${place(st)} 🏆`; body = `Pronos ×${num(S.finalePredCoef)} et révélation des globes en direct. Dernière ligne droite !`; }
       for (const r of recipients) add(r, 'events', `evt_${st.id}`, title, body, '#/calendrier');
     }
   }
