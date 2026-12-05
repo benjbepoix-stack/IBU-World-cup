@@ -46,11 +46,13 @@ function pageRace(L, isAdmin) {
     const second = (L.participants || []).filter(p => p.uid !== me.uid).reduce((a, p) => (!a || (p.general || 0) > (a.general || 0) ? p : a), null);
     const gap = rank === 1 ? (second ? me.general - (second.general || 0) : null) : leader ? (leader.general || 0) - me.general : null;
     const inStage = r?.stageId ? L.raceList.filter(x => x.stageId === r.stageId && x.status !== 'cancelled').length : 0;
-    rows = `<div class="sty-mini">
-      <div><span>Ton équipe</span><b class="${full ? '' : 'bad'}">${me.men} H · ${me.women} F${full ? ' ✓' : ''}</b></div>
-      ${inStage ? `<div><span>Courses dans l'étape</span><b>${inStage}</b></div>` : ''}
-      ${gap !== null && n > 1 ? `<div><span>${rank === 1 ? 'Avance sur le 2<sup>e</sup>' : 'Retard sur le 1<sup>er</sup>'}</span><b>${rank === 1 ? '+' : '−'}${fmtPts(Math.abs(gap))} pts</b></div>` : ''}
-    </div>`;
+    // Équipe complète : rien à signaler, la ligne n'apparaît que s'il manque quelqu'un
+    const lines = [
+      full ? '' : `<div><span>Ton équipe</span><b class="bad">${me.men} H · ${me.women} F</b></div>`,
+      inStage ? `<div><span>Courses dans l'étape</span><b>${inStage}</b></div>` : '',
+      gap !== null && n > 1 ? `<div><span>${rank === 1 ? 'Avance sur le 2<sup>e</sup>' : 'Retard sur le 1<sup>er</sup>'}</span><b>${rank === 1 ? '+' : '−'}${fmtPts(Math.abs(gap))} pts</b></div>` : '',
+    ].filter(Boolean);
+    rows = lines.length ? `<div class="sty-mini">${lines.join('')}</div>` : '';
   }
   const stats = me ? `<div class="sty-stats">
       <div><b>${rank ? `${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup>` : '–'}</b><small>sur ${n}</small></div>
@@ -86,8 +88,8 @@ function pageAlerts(L) {
   const team = teamAlertBanner(L, `${go} data-href="#/mercato"`);
   const n = [team, pred, swHtml].filter(Boolean).length;
   if (!n) return null;
-  return { key: 'alertes', label: '🔔 À faire', html: `
-    <div class="sty-center top">
+  return { key: 'alertes', label: `${picto('flag', { size: 18 })} À faire`, html: `
+    <div class="sty-center">
       ${picto('flag', { size: 56, chip: true, cls: 'tuto-pk' })}
       <h1>${n === 1 ? 'Une chose à faire' : `${n} choses à faire`}</h1>
       <p class="sty-lead">Touche une ligne pour t'en occuper.</p>
@@ -111,7 +113,7 @@ function pageRecap(L, { force = false } = {}) {
       <ol class="sty-rest">${R.slice(top.length >= 2 ? 3 : 0).map((x, k) => { const i = k + (top.length >= 2 ? 3 : 0); return `<li class="${x.uid === L.me?.uid ? 'me' : ''}"><span class="rk">${rankBadge(i + 1)}</span>${userAvatar(x, 28)}<span class="grow">${esc(x.name)}</span><b>${fmtPts(x.pts)} pts</b></li>`; }).join('')}</ol>`;
   }
   if (showWeekly) body += `<div class="sty-weekly">${weeklyCardHtml(L)}</div>`;
-  return { key: 'bilan', label: showRecap ? '🏁 Étape précédente' : '🗓️ La semaine', html: `<div class="sty-center top">${body}</div>`,
+  return { key: 'bilan', label: showRecap ? `${picto('trophy', { size: 18 })} Étape précédente` : `${picto('star', { size: 18 })} La semaine`, html: `<div class="sty-center top">${body}</div>`,
     onShow: () => { if (showWeekly) markSeen(L, 'semaine', weeklyId(L)); } };
 }
 
