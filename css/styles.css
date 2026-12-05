@@ -1712,3 +1712,4 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .rcl .f, .rl-head span:nth-child(3) { width: 30px; }
 .rl-head { gap: 6px; }
 .rcl .nm > .muted { overflow: visible; text-overflow: clip; }
+.rl-head span:first-child { width: 32px; }

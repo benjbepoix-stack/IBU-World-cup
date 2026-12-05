@@ -267,7 +267,7 @@ function courseTab(L, race, a, pts, lg) {
     const ath = relay ? null : L.athletes[r.athleteId];
     const isShoot = !relay && (a.bestShooterIds || [a.bestShooterId]).includes(r.athleteId);
     return `<div class="rcl ${mine ? 'me' : ''}">${r.status === 'OK' ? rankBadge(r.rank) : `<span class="badge muted-b" title="${esc(STATUSES[r.status] || '')}">${esc(r.status)}</span>`}
-      ${relay ? `<span class="pod-flag sm rcl-flag">${flag(r.nation)}</span>` : avatar(ath, 38)}
+      ${relay ? `<span class="pod-flag sm rcl-flag">${flag(r.nation)}</span>` : ''}
       <div class="grow nm"><b>${relay ? esc(NATIONS[r.nation] || r.nation) : name(r.athleteId)}</b><span class="muted small">${relay ? esc(ids.map(id => lastName(L.athletes[id]?.name || id)).join(', ')) : `${flag(ath?.nation || r.nation)} ${esc(r.time || '—')}`}</span></div>
       <span class="f ${r.misses === 0 || isShoot ? 'pos' : ''}">${r.misses ?? '—'}</span><b class="p">${p != null ? fmtPts(p) : '—'}</b>${(o => `<span class="owners own">${o.slice(0, o.length > 3 ? 2 : 3).map(x => userAvatar(x.p, 18)).join('')}${o.length > 3 ? `<span class="more">+${o.length - 2}</span>` : ''}</span>`)(owners(ids))}</div>`;
   }).join('');
