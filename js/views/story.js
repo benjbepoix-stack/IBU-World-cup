@@ -59,9 +59,9 @@ function pageRace(L, isAdmin) {
       <div><b>${fmtPts(me.general)}</b><small>points</small></div>
       <div><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></div>
     </div>` : '';
-  return { key: 'course', label: 'Le Petit Globe', dark: true, html: `
-    <div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}
-    <div class="sty-race">${head}</div>
+  return { key: 'course', label: 'Le Petit Globe', html: `
+    <div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}
+      <div class="sty-race">${head}</div></div>
     <div class="sty-sheet">${stats}${rows}</div>` };
 }
 
