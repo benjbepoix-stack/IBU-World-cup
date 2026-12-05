@@ -49,6 +49,7 @@ function listView(L) {
       const w = s?.winnerId || a?.winnerId;
       return `<a class="race-row res-row" href="#/resultats/${esc(r.id)}">
         <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
+        ${w ? (isRelay(r) ? `<span class="pod-flag win-flag">${flag(w)}</span>` : avatar(L.athletes[w], 38)) : ''}
         <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span>${chips(r)}</div>
         ${icon('arrow', 16)}</a>`;
     }).join('')}</div></div>`;
