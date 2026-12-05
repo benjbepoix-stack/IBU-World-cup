@@ -1669,3 +1669,7 @@ a.mercato-banner > .ico { color: var(--muted); flex-shrink: 0; }
 .filters .seg { display: flex; }
 .back-link { display: inline-flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; margin-bottom: 4px; }
 .rm-btn { flex-shrink: 0; color: var(--red, #d33); }
+/* Mercato simulé (administrateur) */
+.sim-note { border: 1.5px dashed #ff9f0a88; background: #ff9f0a12; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sim-note p { margin: 0; flex: 1 1 220px; }
+div.sim-note.mt { padding: 12px; border-radius: 12px; }

@@ -358,6 +358,7 @@ export function league() {
   const results = d.results || {};
   const races = withPursuitStarts(d.races || {}, results);
   const teams = d.teams || {};
+  const sim = mercatoSim();
   // Stage winners reconduits : sans nouveau choix, celui de l'étape précédente reste valable pour les étapes suivantes
   const swPreds = carriedStageWinners(stages, d.races || {}, state.predictions);
   const participantIds = [...entries(state.members).filter(([, m]) => !m.disabled).map(([uid]) => uid), ...Object.keys(d.bots || {})];
@@ -432,7 +433,8 @@ export function league() {
     } }
 
   for (const p of participants) {
-    const team = teams[p.uid];
+    // Mercato simulé (administrateur, cet appareil) : ses achats et ventes d'essai s'ajoutent à son équipe, ici seulement
+    const team = sim && p.uid === state.user?.uid ? { ...teams[p.uid], transactions: { ...teams[p.uid]?.transactions, ...sim.tx } } : teams[p.uid];
     const txs = sortedTransactions(team);
     const owned = ownershipAt(team);
     p.transactions = txs;
@@ -533,7 +535,8 @@ export function league() {
   participants.forEach(p => p.roster.forEach(x => { if (stats[x.id]) stats[x.id].owners++; }));
 
   const upcoming = raceList.filter(r => r.start > t && r.status !== 'cancelled');
-  const mercato = mercatoStatus({ settings, stages, races: raceList, periods: d.mercatoPeriods, now: t });
+  const realMercato = mercatoStatus({ settings, stages, races: raceList, periods: d.mercatoPeriods, now: t });
+  const mercato = sim ? { open: true, simulated: true, label: 'Simulation administrateur', since: sim.since, until: null, real: realMercato } : realMercato;
   const me = participants.find(p => p.uid === state.user?.uid) || null;
   // Transferts : nombre de ventes limité par période de mercato (les achats qui comblent une place libre sont libres)
   const limit = Number(settings.maxTransfers) || 0;
@@ -590,6 +593,40 @@ export function league() {
 // Aperçu du résumé de la semaine un autre jour que le lundi (administrateur, sur cet appareil)
 export const weeklyPreview = () => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } };
 export function toggleWeeklyPreview() { try { localStorage.setItem('lpg-weekly-preview', weeklyPreview() ? '0' : '1'); } catch { /* stockage indisponible */ } version++; emit(); }
+
+// Mercato simulé : l'administrateur ouvre le mercato pour lui seul, sur cet appareil. Rien n'est écrit dans Firebase :
+// les achats et ventes d'essai restent dans le navigateur et disparaissent à l'arrêt de la simulation.
+const SIM_KEY = 'lpg-mercato-sim';
+const simTxKey = () => `lpg-mercato-sim-tx:${state.ds}:${state.user?.uid}`;
+function mercatoSim() {
+  if (!state.isAdmin || !state.user) return null;
+  try {
+    const since = Number(localStorage.getItem(SIM_KEY));
+    if (!since) return null;
+    return { since, tx: JSON.parse(localStorage.getItem(simTxKey()) || '{}') || {} };
+  } catch { return null; }
+}
+export const mercatoSimOn = () => !!mercatoSim();
+export function toggleMercatoSim() {
+  try {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('lpg-mercato-sim-tx:'));
+    keys.forEach(k => localStorage.removeItem(k));
+    if (localStorage.getItem(SIM_KEY)) localStorage.removeItem(SIM_KEY); else localStorage.setItem(SIM_KEY, String(now()));
+  } catch { throw new Error('Stockage du navigateur indisponible.'); }
+  version++; emit();
+}
+function addSimTx(tx) {
+  const sim = mercatoSim();
+  if (!sim) throw new Error('La simulation est arrêtée.');
+  sim.tx['sim-' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = tx;
+  localStorage.setItem(simTxKey(), JSON.stringify(sim.tx));
+  version++; emit();
+}
+async function saveTx(L, tx) {
+  if (L.mercato.simulated) return addSimTx(tx);
+  const key = db().newKey(dsPath(`teams/${L.me.uid}/transactions`));
+  await db().set(dsPath(`teams/${L.me.uid}/transactions/${key}`), tx);
+}
 
 /* ------------------------------------------------------- Fil de discussion */
 const chatSeenKey = () => `lpg-chat-seen:${state.ds}:${state.user?.uid}`;
@@ -712,8 +749,7 @@ export async function buy(athleteId) {
   // Garder de quoi compléter l'équipe : après cet achat, il faut pouvoir payer les places encore vides au moins cher
   const reserve = budgetReserve(L, me, { ...a, id: athleteId });
   if (Number(a.price) + reserve > me.budget + 1e-9) throw new Error(`Gardez au moins ${round1(reserve)} M pour compléter votre équipe : il vous resterait ${round1(me.budget - Number(a.price))} M.`);
-  const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
-  await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'buy', athleteId, price: Number(a.price), at: now() });
+  await saveTx(L, { type: 'buy', athleteId, price: Number(a.price), at: now() });
 }
 
 export async function sell(athleteId) {
@@ -723,8 +759,7 @@ export async function sell(athleteId) {
   if (!L.mercato.open) throw new Error('Le mercato est fermé.');
   if (!me.roster.some(x => x.id === athleteId)) throw new Error('Ce biathlète n\'est pas dans votre équipe.');
   if (L.transfers.left <= 0) throw new Error(`Vous avez déjà fait vos ${L.transfers.limit} transferts pour ce mercato.`);
-  const key = db().newKey(dsPath(`teams/${me.uid}/transactions`));
-  await db().set(dsPath(`teams/${me.uid}/transactions/${key}`), { type: 'sell', athleteId, price: Number(a.price), at: now() });
+  await saveTx(L, { type: 'sell', athleteId, price: Number(a.price), at: now() });
 }
 
 // Journée du tir : date de Paris décalée de 5 h (le tir du jour ouvre à 5 h du matin).

@@ -326,7 +326,9 @@ function tabResultats(L) {
 function tabMercato(L) {
   const s = L.settings;
   return `<div class="card"><div class="card-head"><h2>Périodes de mercato</h2></div>
-    <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Ouvert' : 'Fermé'}</b><span class="muted">${esc(L.mercato.label)}</span></div>
+    ${(m => `<div class="mercato-state ${m.open ? 'open' : 'closed'}"><span class="dot"></span><b>${m.open ? 'Ouvert' : 'Fermé'}</b><span class="muted">${esc(m.label)}</span></div>`)(L.mercato.real || L.mercato)}
+    <div class="sim-note mt"><p class="muted small keep"><b>Simuler un mercato ouvert</b> · Pour tester achats et ventes quand le mercato est fermé. Vous seul le voyez, sur cet appareil ; rien n'est enregistré et vos essais disparaissent à l'arrêt.</p>
+      <button class="btn" data-action="mercato-sim">${L.mercato.simulated ? 'Arrêter la simulation' : '🧪 Simuler un mercato ouvert'}</button></div>
     <form data-submit="mercato-mode" class="form-grid mt">
       <label>Mode<select name="mercatoMode">
         ${[['auto', 'Automatique : ouvert entre les étapes'], ['periods', 'Périodes personnalisées'], ['open', 'Toujours ouvert'], ['closed', 'Fermé']].map(([k, l]) => `<option value="${k}" ${s.mercatoMode === k ? 'selected' : ''}>${l}</option>`).join('')}
@@ -492,6 +494,7 @@ export default {
   actions: {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
     'weekly-preview': (el, c) => c.store.toggleWeeklyPreview(),
+    'mercato-sim': (el, c) => c.run(() => c.store.toggleMercatoSim(), c.store.league().mercato.simulated ? 'Simulation arrêtée.' : 'Mercato simulé ouvert, pour vous seul.', el),
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c),
     'signup-demo': (el, c) => openSignupDemo(c.L),

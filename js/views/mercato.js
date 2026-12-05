@@ -48,6 +48,7 @@ function listHtml(L) {
 // Sous-titre du mercato sans répétition : fermeture ou réouverture, sinon le libellé de la période
 export function mercatoSub(L) {
   const m = L.mercato;
+  if (m.simulated) return 'Simulation : vous seul la voyez';
   if (m.open) return m.until ? `Fermeture dans ${countdownEl(m.until, L.now)}` : esc(m.label);
   if (m.nextOpen) return `Réouverture dans ${countdownEl(m.nextOpen, L.now)}`;
   return /ferm/i.test(m.label || '') ? '' : esc(m.label || '');
@@ -81,6 +82,7 @@ export default {
       <p>Recrutez <b>${L.settings.maxMen} hommes et ${L.settings.maxWomen} femmes</b> avec votre budget pour accéder au reste de l'application.</p>
       <div class="ft-bar"><span style="width:${Math.round((L.me.men + L.me.women) / (L.settings.maxMen + L.settings.maxWomen) * 100)}%"></span></div>
       <p class="muted small keep">${L.me.men}/${L.settings.maxMen} hommes · ${L.me.women}/${L.settings.maxWomen} femmes · budget restant ${fmtM(L.me.budget)}</p></div>` : ''}
+    ${L.mercato.simulated ? `<div class="card sim-note"><p><b>🧪 Mercato simulé</b> · Visible par vous seul, sur cet appareil. Vos achats et ventes ne sont pas enregistrés et disparaissent à l'arrêt. En vrai, le mercato est ${L.mercato.real.open ? 'ouvert' : 'fermé'}.</p><button class="btn sm" data-action="mercato-sim">Arrêter la simulation</button></div>` : ''}
     <div class="mercato-bar card">
       <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Mercato ouvert' : 'Mercato fermé'}</b>
         <span class="muted small">${mercatoSub(L)}</span>
@@ -113,6 +115,7 @@ export default {
       await tradeActions().buy(el, c);
       if (fromTeam && c.store.league().me?.roster.some(x => x.id === el.dataset.id)) { fromTeam = false; location.hash = '#/equipe'; }
     },
+    'mercato-sim': (el, c) => c.run(() => c.store.toggleMercatoSim(), 'Simulation arrêtée : retour au vrai mercato.', el),
     'm-gender': (el, c) => { F.gender = el.dataset.v; c.rerender(); },
     'm-mine': (el, c) => {
       F.mine = !F.mine; c.rerender();
