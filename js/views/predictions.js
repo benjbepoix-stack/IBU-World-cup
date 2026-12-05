@@ -1,6 +1,6 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF } from '../core/defaults.js';
-import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn } from '../ui.js';
+import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn, rankBadge } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
 let openId;   // undefined : prochaine course ouverte par défaut ; '' : tout fermé (choix de l'utilisateur)
@@ -136,16 +136,24 @@ function globesCard(L, uid) {
   if (mine && !globesIncomplete(mine)) {
     const inTop = (gd, id) => (st?.[gd] || []).slice(0, GLOBE_N).includes(id);
     const hits = ['M', 'F'].reduce((n, gd) => n + mine[gd].filter(id => inTop(gd, id)).length, 0);
-    const col = gd => `<div class="globe-col"><h3>${gd === 'M' ? 'Hommes' : 'Femmes'}</h3><table class="table globe-table"><thead><tr><th>#</th><th>Mon pronostic</th><th>Général actuel</th></tr></thead><tbody>
-      ${Array.from({ length: GLOBE_N }, (_, i) => { const id = mine[gd]?.[i], real = st?.[gd]?.[i];
-        const cls = id && real === id ? 'exact' : id && inTop(gd, id) ? 'near' : '';
-        return `<tr class="${cls}"><td class="num">${i + 1}</td><td>${cls === 'exact' ? `<span class="pos">${icon('check', 13)}</span> ` : ''}${nameOf(id)}</td><td class="muted">${real ? nameOf(real) : '—'}</td></tr>`; }).join('')}
-      </tbody></table></div>`;
+    // Une ligne par place : mon choix en gras, sa place actuelle au général à droite, le nom du biathlète actuellement à cette place en dessous.
+    const ord = n => `${n}<sup>e</sup>`;
+    const who = id => { const a = L.athletes[id]; return id ? `${a?.nation ? flag(a.nation) + ' ' : ''}${nameOf(id)}` : '<span class="muted">—</span>'; };
+    const col = gd => {
+      const list = st?.[gd] || [];
+      const n = (mine[gd] || []).filter(id => inTop(gd, id)).length;
+      return `<div class="globe-col"><div class="gp-head"><h3>${gd === 'M' ? 'Hommes' : 'Femmes'}</h3>${st ? `<span class="gp-score">${n}/${GLOBE_N} dans le top 10</span>` : ''}</div><ol class="gp-list">
+      ${Array.from({ length: GLOBE_N }, (_, i) => { const id = mine[gd]?.[i], real = list[i], at = id ? list.indexOf(id) + 1 : 0;
+        const cls = id && real === id ? 'exact' : id && inTop(gd, id) ? 'near' : st ? 'out' : '';
+        const chip = !st || !id ? '' : cls === 'exact' ? `<span class="gp-chip exact">${icon('check', 12)} Exact</span>` : at ? `<span class="gp-chip ${cls}">${ord(at)}</span>` : '<span class="gp-chip out">—</span>';
+        return `<li class="gp-row ${cls}">${rankBadge(i + 1, i < 3 ? 'season' : '')}<span class="gp-name"><b>${who(id)}</b>${st && real && real !== id ? `<small>${ord(i + 1)} actuel : ${nameOf(real)}</small>` : ''}</span>${chip}</li>`; }).join('')}
+      </ol></div>`;
+    };
     body = `<div class="globe-sum">
         <div><span class="muted small">Dans le top 10 actuel</span><b>${st ? `${hits} / ${GLOBE_N * 2}` : '—'}</b></div>
       </div>
       ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
-      ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div><p class="muted small">${icon('check', 12)} place exacte · fond vert : dans le top 10 mais mal placé. Classement général ${st?.final ? 'final' : 'en cours'}.</p>` : ''}`;
+      ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div><p class="gp-legend"><span class="gp-chip exact">${icon('check', 12)} Exact</span> bonne place · <span class="gp-chip near">4<sup>e</sup></span> dans le top 10 · <span class="gp-chip out">—</span> hors top 10. Général ${st?.final ? 'final' : 'en cours'}.</p>` : ''}`;
   } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
   else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
   const done = mine && !globesIncomplete(mine);
