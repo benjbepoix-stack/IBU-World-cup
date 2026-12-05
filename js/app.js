@@ -264,7 +264,7 @@ function tutoFinish() {
 const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && (!L.globes.preds[s.user.uid] || globesIncomplete(L.globes.preds[s.user.uid])) && L.athleteList.length);
 const needsGage = L => !L.me?.gage && !L.gage.final;
 // Premier mercato : un nouveau joueur constitue son équipe complète avant d'accéder au reste de l'application
-const needsTeam = L => !!(L.me && L.mercato.open && L.me.firstTeamAt === null && L.athleteList.length);   // même après une revente
+const needsTeam = L => !!(L.me && L.mercato.open && !L.mercato.simulated && L.me.firstTeamAt === null && L.athleteList.length);   // même après une revente
 function needsOnboarding(L, s) { return !!L.me && (needsGlobes(L, s) || needsGage(L)); }
 function onboarding(L, s) {
   if (needsGage(L)) return `<section class="page-head"><div><p class="eyebrow">Bienvenue dans la ligue · étape 1 sur ${needsGlobes(L, s) ? 2 : 1}</p><h1>Le gage du dernier</h1></div></section>
