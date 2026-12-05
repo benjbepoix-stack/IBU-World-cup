@@ -1706,3 +1706,12 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .rcl .owners .avatar.u { margin-left: -7px; }
 .rcl .owners .avatar.u:first-child { margin-left: 0; }
 .rcl .owners .more { flex: none; margin-left: 2px; font-weight: 700; }
+/* Résultats : rond du vainqueur, comme dans Mon équipe */
+.race-row .avatar b { display: inline; margin: 0; font-size: inherit; font-family: inherit; font-weight: inherit; color: inherit; text-transform: none; letter-spacing: 0; }
+.race-row .win-flag { width: 38px; height: 38px; flex: none; display: grid; place-items: center; font-size: 22px; }
+.res-row .grow { min-width: 0; }
+.res-row .my-chips { flex-wrap: wrap; }
+.res-row { gap: 10px; }
+.res-row > svg:last-child { display: none; }
+.res-row .mc { padding: 3px 8px !important; font-size: 12px; gap: 4px; }
+.res-row .my-chips { gap: 4px; }
