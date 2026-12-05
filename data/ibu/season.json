@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-05T14:10:34.951Z"
+  "generatedAt": "2026-12-05T14:41:23.740Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12237,8 +12237,8 @@
    ],
    "source": "ibu",
    "provider": "biathlon.live",
-   "official": false,
-   "ibuStatus": "Provisional results"
+   "official": true,
+   "ibuStatus": "Official results"
   }
  },
  "prevRanking": {
