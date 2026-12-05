@@ -206,17 +206,15 @@ function insights(L, race, lg) {
 
 function leagueRanking(L, race, lg) {
   const me = lg.me;
-  const myIds = new Set(Object.keys(me?.u.owned || {}));
   const max = Math.max(1, ...lg.list.map(x => ownedList(x).reduce((s, y) => s + Math.max(0, y.v), 0)));
   const rows = me ? [me, ...lg.byFantasy.filter(x => x !== me)] : lg.byFantasy;
-  const bar = x => `<div class="sbar" style="height:10px">${ownedList(x).filter(y => y.v > 0).map((y, i) => `<i style="flex:0 0 ${y.v / max * 100}%;background:${x === me ? BAR_COLORS[i] || BAR_COLORS[6] : myIds.has(y.id) ? '#cfe3f3' : '#f29b38'}"></i>`).join('')}</div>`;
+  const bar = x => `<div class="sbar" style="height:10px">${ownedList(x).filter(y => y.v > 0).map((y, i) => `<i style="flex:0 0 ${y.v / max * 100}%;background:${x === me ? BAR_COLORS[i] || BAR_COLORS[6] : '#f29b38'}"></i>`).join('')}</div>`;
   const top = x => `<span class="rank ${x.fantasyRank <= 3 ? 'r' + x.fantasyRank : ''}">${x.fantasyRank}</span>${userAvatar(x.p, 30)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>
     <span class="lr-pts"><b>${fmtPts(x.fantasy)}</b>${x === me || !me ? '<span class="muted small">pts</span>' : `<span class="diff ${x.fantasy > me.fantasy ? 'neg' : 'pos'}">${fmtPts(x.fantasy - me.fantasy, true)}</span>`}</span>`;
   return `<div class="card"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Fantasy</span></div>
-    ${me ? `<div class="res-legend small"><span><i style="background:#cfe3f3"></i> biathlètes en commun avec moi</span><span><i style="background:#f29b38"></i> les siens</span></div>` : ''}
     ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div>${bar(x)}</div>`
       : `<details class="lr"><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div>${bar(x)}</summary>
-        <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a ${myIds.has(y.id) ? 'shared' : 'theirs'}">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span>${me ? (myIds.has(y.id) ? '<span class="badge">en commun</span>' : '<span class="badge warn">pas chez moi</span>') : ''}<b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
+        <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
         ${x.u.incomplete ? '<p class="muted small">Équipe incomplète au départ : 0 point.</p>' : ''}
         ${me ? `<a class="btn sm ghost duel-btn" href="#/resultats/${esc(race.id)}/duel/${esc(x.p.uid)}">${picto('duo', { size: 18 })} Face-à-face avec ${esc(x.p.name)}</a>` : ''}</div></details>`).join('')}
   </div>`;
