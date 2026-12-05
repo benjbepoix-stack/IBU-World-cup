@@ -85,7 +85,15 @@ function predInfo(L, race, a, pred, line) {
   if ((m = /^Top 5 : (\d)e place/.exec(l))) { const i = m[1] - 1, pick = pred?.top5?.[i]; return { pick: nm(pick), real: nm(a.top5[i]), half: line.ok && pick !== a.top5[i] }; }
   if (l === 'Podium parfait') return { pick: '', real: '' };
   if (l === 'Vainqueur') return { pick: nm(pred?.winner), real: nm(a.winnerId) };
-  if (l === 'Meilleur tireur') return { pick: nm(pred?.bestShooter), real: (a.bestShooterIds?.length ? a.bestShooterIds : [a.bestShooterId]).filter(Boolean).map(nm).join(', ') || '—' };
+  if (l === 'Meilleur tireur') {
+    // Nombre de fautes plutôt que la liste (souvent longue) des meilleurs tireurs
+    const miss = id => { const v = a.rows.find(r => r.athleteId === id)?.misses; return v === null || v === undefined || v === '' ? null : Number(v); };
+    const faults = n => n === null ? '' : `${n} faute${n > 1 ? 's' : ''}`;
+    const best = (a.bestShooterIds?.length ? a.bestShooterIds : [a.bestShooterId]).filter(Boolean);
+    const pm = pred?.bestShooter ? miss(pred.bestShooter) : null, bm = best.length ? miss(best[0]) : null;
+    return { pick: pred?.bestShooter ? `${nm(pred.bestShooter)}${pm !== null ? ` · ${faults(pm)}` : ''}` : '—',
+      real: bm !== null ? `${faults(bm)}${best.length > 1 ? ` (${best.length} biathlètes)` : ` (${nm(best[0])})`}` : best.map(nm).join(', ') || '—' };
+  }
   if (l === 'Meilleur temps de ski') return { pick: nm(pred?.bestSki), real: nm(a.bestSkiId) };
   if (l === 'Fautes du vainqueur') return { pick: esc(pred?.winnerMisses ?? '—'), real: esc(a.winnerMisses ?? '—') };
   if (l === 'Français dans le top 10') return { pick: esc(pred?.frenchTop10 ?? '—'), real: esc(a.frenchTop10 ?? '—') };
