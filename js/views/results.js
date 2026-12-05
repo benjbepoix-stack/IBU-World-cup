@@ -1,12 +1,16 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, formatTag, genderTag, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
+import { icon, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
 // Mes résultats passent toujours en premier ; chaque joueur peut être comparé à moi (face-à-face).
 
 const ord = n => (n === 1 ? '1er' : `${n}e`);
+const pl = (n, one, many = one + 's') => `${n} ${n > 1 ? many : one}`;
+// « 2 faute(s) » → « 2 fautes », « 0 faute(s) » → « 0 faute »
+const plural = t => String(t).replace(/(\d+) ([^\s(]+)\(s\)/g, (m, n, w) => `${n} ${w}${Number(n) > 1 ? 's' : ''}`);
+const hits = n => pl(n, 'bon prono', 'bons pronos');
 const W = L => Number(L.settings.generalPredictionWeight || 0);
 const lastName = s => String(s || '').split(' ').filter(w => w.length > 1 && w === w.toUpperCase()).join(' ') || String(s || '').split(' ').slice(-1)[0];
 const BAR_COLORS = ['#2289d1', '#4fa6e6', '#7fc0ef', '#b0d9f6', '#dcedfa', '#cfe3f3', '#e7f1f9'];
@@ -34,7 +38,7 @@ function listView(L) {
     const lg = leagueOn(L, r);
     if (!lg) return '';
     const m = lg.me;
-    if (!m) return `<span class="my-chips"><span class="mc r">${lg.list.length} joueur(s)</span></span>`;
+    if (!m) return `<span class="my-chips"><span class="mc r">${pl(lg.list.length, 'joueur')}</span></span>`;
     const top = m.generalRank === 1;
     return `<span class="my-chips"><span class="mc f">${fmtPts(m.fantasy)} pts</span><span class="mc p ${m.money ? '' : 'zero'}">${m.u.predicted ? fmtM(m.money, true) : 'pas de prono'}</span><span class="mc r ${top ? 'top' : ''}">${top ? picto('crown', { size: 14 }) : ''}${ord(m.generalRank)}/${lg.list.length}</span></span>`;
   };
@@ -48,7 +52,7 @@ function listView(L) {
         <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span>${chips(r)}</div>
         ${icon('arrow', 16)}</a>`;
     }).join('')}</div></div>`;
-  const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length}/${s.races.length} course(s) terminée(s)`, s.done, s)).join('')
+  const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length === s.races.length ? pl(s.races.length, 'course terminée', 'courses terminées') : `${s.done.length} sur ${pl(s.races.length, 'course')} ${s.done.length > 1 ? 'terminées' : 'terminée'}`}`, s.done, s)).join('')
     + (orphan.length ? card('Courses hors étape', '', orphan) : '');
 
   // Mon bilan sur la dernière étape avec des résultats
@@ -93,40 +97,30 @@ const lineKey = l => (/^Coup de cœur/.test(l) ? 'Coup de cœur' : l);
 const lineLabel = l => ({ 'Podium 1e place': '1re place', 'Podium 2e place': '2e place', 'Podium 3e place': '3e place', 'Français dans le top 10': 'Français top 10', 'Coup de cœur dans le top 10': 'Coup de cœur' }[l] || (/^Coup de cœur/.test(l) ? 'Coup de cœur' : l));
 const lineState = (line, info) => (line.void ? 'none' : !line.ok ? 'ko' : info.half ? 'half' : 'ok');
 
+// Une ligne de pronostic : question, choix et réalité sur deux lignes courtes, gain à droite.
+function predRow(L, race, a, pred, x, who) {
+  const info = predInfo(L, race, a, pred, x), st = lineState(x, info);
+  const detail = x.void ? `<span>${esc(x.l)}</span>` : `${info.pick ? `<span>${who} : ${info.pick}</span>` : ''}${info.real && info.real !== info.pick ? `<span>Réel : ${info.real}</span>` : ''}${st === 'half' ? '<span class="pl-half">Sur le podium, mauvaise place</span>' : ''}`;
+  return `<div class="pl-row ${st}"><span class="pl-ic">${st === 'ko' || st === 'none' ? icon('close', 14) : icon('check', 14)}</span><div class="grow"><b>${esc(lineLabel(x.l))}</b><span class="pl-d">${detail}</span></div><b class="pl-m">${x.ok ? fmtM(x.m, true) : '0'}</b></div>`;
+}
+
 function pronosTab(L, race, a, lg) {
   const preds = L.predictions?.[race.id] || {};
   const me = lg.me;
   let mine = '';
   if (me?.u.predicted) {
     const lines = me.u.predLines || [];
-    mine = `<div class="card hero-prono"><div class="hm-top">${picto('tir', { size: 34, chip: true })}<div class="grow"><span class="hm-k">Mes pronos</span><b class="hm-name">${fmtM(me.money, true)} · ${me.u.predHits} bon(s)</b></div><span class="badge gold-b">${ord(me.moneyRank)} de la ligue</span></div>
-      <div class="pl">${lines.map(x => { const info = predInfo(L, race, a, preds[me.p.uid], x); const st = lineState(x, info);
-        return `<div class="pl-row ${st}"><span class="pl-ic">${st === 'ko' || st === 'none' ? icon('close', 14) : icon('check', 14)}</span><div class="grow"><b>${esc(lineLabel(x.l))}</b><span class="muted small">${x.void ? esc(x.l) : `${info.pick ? `Mon choix : ${info.pick}` : ''}${info.real ? ` · Réel : ${info.real}` : ''}${st === 'half' ? ' (sur le podium, mauvaise place)' : ''}`}</span></div><b class="pl-m">${x.ok ? fmtM(x.m, true) : '0'}</b></div>`; }).join('') || '<p class="muted small">Aucune ligne évaluée.</p>'}</div>
-      ${lg.w ? `<p class="muted small pl-note keep">Au général, 1 M de pronos = ${fmtPts(lg.w)} pts : mes ${fmtM(me.money)} valent ${fmtPts(me.money * lg.w)} pts.</p>` : ''}</div>`;
+    mine = `<div class="card hero-prono"><div class="hm-top">${picto('tir', { size: 34, chip: true })}<div class="grow"><span class="hm-k">Mes pronos · ${ord(me.moneyRank)} de la ligue</span><b class="hm-name">${fmtM(me.money, true)}</b><span class="hm-sub2">${hits(me.u.predHits)} sur ${lines.length}</span></div></div>
+      <div class="pl">${lines.map(x => predRow(L, race, a, preds[me.p.uid], x, 'Mon choix')).join('') || '<p class="muted small">Aucune ligne évaluée.</p>'}</div>
+      ${lg.w ? `<p class="muted small pl-note">Au général, 1 M de pronos = ${fmtPts(lg.w)} pts : mes ${fmtM(me.money)} valent ${fmtPts(me.money * lg.w)} pts.</p>` : ''}</div>`;
   } else if (me) mine = `<div class="card"><p class="muted">Je n'avais pas fait de pronostic sur cette course.</p></div>`;
 
-  // Grille : une ligne par question, une colonne par joueur (moi d'abord)
-  const players = lg.list.filter(x => x.u.predicted).sort((x, y) => (y === me) - (x === me) || y.money - x.money);
-  if (!players.length) return mine + `<div class="card"><p class="muted small">Aucun pronostic sur cette course.</p></div>`;
-  const keys = [];
-  players.forEach(x => (x.u.predLines || []).forEach(l => { const k = lineKey(l.l); if (!keys.includes(k)) keys.push(k); }));
-  const show = players.slice(0, 7);
+  // Les autres joueurs : une ligne par joueur, le détail se déplie
+  const players = lg.list.filter(x => x.u.predicted && x !== me).sort((x, y) => y.money - x.money);
+  if (!players.length) return mine + (me?.u.predicted ? '' : `<div class="card"><p class="muted small">Aucun pronostic sur cette course.</p></div>`);
   const grid = `<div class="card"><div class="card-head"><h2>${picto('tir', { size: 22 })} Les pronos de tout le monde</h2></div>
-    <div class="pg-wrap"><table class="pg"><thead><tr><th></th>${show.map(x => `<th class="${x === me ? 'mecol' : ''}">${userAvatar(x.p, 26)}<span>${x === me ? 'Moi' : esc(x.p.name)}</span></th>`).join('')}</tr></thead>
-    <tbody>${keys.map(k => {
-      const sample = players.map(x => (x.u.predLines || []).find(l => lineKey(l.l) === k)).find(Boolean);
-      const real = sample ? predInfo(L, race, a, {}, sample).real : '';
-      return `<tr><th>${esc(lineLabel(k))}${real && real !== '—' ? `<span>${real}</span>` : ''}</th>${show.map(x => {
-        const line = (x.u.predLines || []).find(l => lineKey(l.l) === k);
-        if (!line) return `<td class="pc none ${x === me ? 'mecol' : ''}">·</td>`;
-        const info = predInfo(L, race, a, preds[x.p.uid], line), st = lineState(line, info);
-        return `<td class="pc ${st} ${x === me ? 'mecol' : ''}" title="${esc(x.p.name)} : ${info.pick.replace(/"/g, '')}"><b>${st === 'ok' || st === 'half' ? '+' + fmtPts(line.m) : st === 'none' ? '—' : '✕'}</b></td>`;
-      }).join('')}</tr>`;
-    }).join('')}
-    <tr class="tot"><th>Total</th>${show.map(x => `<td class="${x === me ? 'mecol' : ''}"><b>${fmtPts(x.money, true)}</b><span class="small muted">M</span></td>`).join('')}</tr></tbody></table></div>
-    <p class="res-legend small"><span><i class="ok"></i> exact</span><span><i class="half"></i> sur le podium, mauvaise place</span><span><i class="ko"></i> raté</span>${players.length > show.length ? `<span>+ ${players.length - show.length} joueur(s) non affiché(s)</span>` : ''}</p>
-    ${players.map(x => `<details class="calc"><summary><span class="row gap-s">${userAvatar(x.p, 22)} <b>${x === me ? 'Moi' : esc(x.p.name)}</b></span><span class="${x.money ? 'pos' : 'muted'}">${fmtM(x.money, true)} · ${x.u.predHits} bon(s)</span></summary>
-      <table class="table"><tbody>${(x.u.predLines || []).map(l => { const info = predInfo(L, race, a, preds[x.p.uid], l); return `<tr><td>${l.ok ? `<span class="pos">${icon('check', 13)}</span>` : `<span class="neg">${icon('close', 13)}</span>`} ${esc(lineLabel(l.l))} <span class="muted small">${info.pick}</span></td><td class="num ${l.ok ? 'pos' : 'muted'}">${l.ok ? fmtM(l.m, true) : '0'}</td></tr>`; }).join('')}</tbody></table></details>`).join('')}
+    ${players.map(x => `<details class="calc pp"><summary>${userAvatar(x.p, 26)}<span class="pp-name">${esc(x.p.name)}<small>${hits(x.u.predHits)}</small></span><b class="${x.money ? 'pos' : 'muted'}">${fmtM(x.money, true)}</b>${icon('down', 14)}</summary>
+      <div class="pl">${(x.u.predLines || []).map(l => predRow(L, race, a, preds[x.p.uid], l, 'Choix')).join('')}</div></details>`).join('')}
   </div>`;
   return mine + grid;
 }
@@ -137,7 +131,6 @@ function athleteLines(L, race, pts, id, ownedV) {
   const p = pts[id];
   if (!p) return [{ l: 'N\'a pas couru', v: 0 }];
   const lines = (p.lines || []).map(x => ({ l: x.l, v: x.v }));
-  if (p.coef && p.coef !== 1) lines.push({ l: `Format × ${fmtPts(p.coef)}`, v: null });
   const extra = round1(ownedV - (Number(p.total) || 0));
   if (extra) lines.push({ l: ownedV === 0 ? 'Équipe incomplète' : 'Bonus (stage winner, étape, Mondiaux)', v: extra });
   return lines;
@@ -155,16 +148,16 @@ function heroMe(L, race, lg, pts) {
   return `<div class="card hero-me">
     <div class="hm-top">${userAvatar(me.p, 40)}<div class="grow"><span class="hm-k">Ma course</span><b class="hm-name">${ord(me.generalRank)} sur ${lg.list.length} de la ligue</b></div>${me.generalRank <= 3 ? picto('bib' + me.generalRank, { size: 30, chip: true }) : ''}</div>
     <div class="hm-kpis">
-      <div><span>Fantasy</span><b>${fmtPts(me.fantasy)}<small> pts</small></b><em>${ord(me.fantasyRank)}${first && first !== me ? ` · 1er : ${fmtPts(first.fantasy)}` : ''}</em></div>
-      <div><span>Pronos</span><b class="gold">${me.u.predicted ? fmtM(me.money, true) : '—'}</b><em>${me.u.predicted ? `${me.u.predHits} bon(s)${lg.w ? ` · ${fmtPts(me.money * lg.w)} pts` : ''}` : 'pas de prono'}</em></div>
-      <div><span>Au général</span><b>${fmtPts(me.general, true)}<small> pts</small></b><em>${ord(me.generalRank)} de la course</em></div>
+      <div><span>Fantasy</span><b>${fmtPts(me.fantasy)}<small> pts</small></b><em>${ord(me.fantasyRank)} sur ${lg.list.length}</em></div>
+      <div><span>Pronos</span><b class="gold">${me.u.predicted ? fmtM(me.money, true) : '—'}</b><em>${me.u.predicted ? hits(me.u.predHits) : 'pas de prono'}</em></div>
+      <div><span>Au général</span><b>${fmtPts(me.general)}<small> pts</small></b><em>${ord(me.generalRank)} sur ${lg.list.length}</em></div>
     </div>
     ${me.u.incomplete ? `<p class="hm-warn">${icon('info', 14)} Équipe incomplète au départ : aucun point Fantasy sur cette course.</p>` : ''}
-    ${mine.length ? `<p class="hm-sub">D'où viennent mes ${fmtPts(me.fantasy)} pts Fantasy</p>
+    ${mine.length ? `<p class="hm-sub">D'où viennent mes ${fmtPts(me.fantasy)} pts Fantasy${(c => c && c !== 1 ? ` <span class="hm-coef">format × ${fmtPts(c)}</span>` : '')(pts[mine[0]?.id]?.coef)}</p>
     <div class="sbar" style="height:14px">${mine.filter(x => x.v > 0).map((x, i) => `<i style="flex:0 0 ${x.v / tot * 100}%;background:${BAR_COLORS[i] || BAR_COLORS[6]}"></i>`).join('')}</div>
     <div class="hm-ath">${mine.map((x, i) => `<div class="hm-row"><i class="dot" style="background:${x.v > 0 ? BAR_COLORS[i] || BAR_COLORS[6] : 'transparent'}"></i>${avatar(L.athletes[x.id], 30)}
-      <div class="grow"><b>${nm(x.id)}</b><span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(l.l)}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></div>
-      <div class="right"><b>${fmtPts(x.v)}</b><span class="muted small">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div></div>`).join('')}</div>${idle ? `<p class="hm-idle">+ ${idle} biathlète(s) de mon équipe non engagé(s) sur cette course</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
+      <div class="grow"><b>${nm(x.id)}</b><span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></div>
+      <div class="right"><b>${fmtPts(x.v)}</b><span class="muted small">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div></div>`).join('')}</div>${idle ? `<p class="hm-idle">${idle > 1 ? `${idle} biathlètes de mon équipe n'étaient pas au départ` : '1 biathlète de mon équipe n\'était pas au départ'}</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
   </div>`;
 }
 const relayName = (L, race, id) => esc(L.athletes[id]?.name || id);
@@ -295,7 +288,7 @@ function detailView(L, race, params) {
   const tab = ['ligue', 'pronos', 'course', 'duel'].includes(params[1]) ? params[1] : (lg ? 'ligue' : 'course');
 
   const header = `<a class="back" href="#/resultats">${icon('back', 18)} Résultats</a>
-    <section class="page-head"><div><p class="eyebrow">${formatTag(race)} ${genderTag(race.gender)} ${demoBadge(L)}</p><h1>${esc(raceTitle(race))}</h1><p class="muted">${raceWhere(race)} · ${esc(fmtDateTime(race.start))}</p></div></section>`;
+    <section class="page-head"><div><p class="eyebrow">Résultat ${demoBadge(L)}</p><h1>${esc(raceTitle(race))}</h1><p class="muted">${raceWhere(race)} · ${esc(fmtDateTime(race.start))}</p></div></section>`;
   const hints = `${race.provisional ? `<p class="hint warn">${icon('info', 15)} Résultats non encore officialisés par l'IBU : les points se mettront à jour automatiquement en cas de changement.</p>` : ''}
     ${result && result.source !== 'ibu' && result.source !== 'demo' && L.feed ? `<p class="hint">${icon('edit', 15)} Résultat saisi ou corrigé manuellement par l'administrateur.</p>` : ''}
     ${result?.source === 'demo' ? `<p class="hint">${icon('info', 15)} Résultat <b>fictif</b> (données de démonstration).</p>` : ''}

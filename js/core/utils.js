@@ -22,7 +22,7 @@ export const entries = o => (o ? Object.entries(o).filter(([, v]) => v) : []);
 export function fmtM(n, signed = false) {
   const v = round1(n);
   const s = v.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return (signed && v > 0 ? '+' : '') + s + ' M';
+  return (signed && v > 0 ? '+' : '') + s + '\u00a0M';
 }
 
 export function fmtPts(n, signed = false) {
