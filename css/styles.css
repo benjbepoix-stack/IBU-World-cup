@@ -1236,31 +1236,32 @@ html { background: #f3f8fb; }
 .sty-bilan { background: radial-gradient(110% 50% at 50% 12%, #fbefc9 0%, rgba(251, 239, 201, 0) 70%), linear-gradient(180deg, #fbf9f4, #f1f3f6); }
 .sty-globes, .sty-evenement { background: radial-gradient(110% 55% at 50% 15%, #f8ecd0 0%, rgba(248, 236, 208, 0) 70%), linear-gradient(180deg, #fbf9f4, #f1f3f6); }
 
-/* Page 1 : prochaine course, photo sur toute la hauteur, chiffres sur verre dépoli */
-.sty-page.sty-course { padding: 0 0 var(--sty-foot); display: flex; flex-direction: column; background: #0b1d2e; color: #fff; }
+/* Page 1 : prochaine course, photo du site en carte (titre posé dessus), chiffres en tuiles dessous */
+.sty-page.sty-course { padding: calc(var(--safe-t, env(safe-area-inset-top)) + 76px) 20px var(--sty-foot); display: flex; flex-direction: column; gap: 14px; background: radial-gradient(110% 45% at 50% 0%, #dcecfa 0%, rgba(220, 236, 250, 0) 70%), linear-gradient(180deg, #f6f9fc, #edf2f7); }
+.sty-banner { position: relative; flex: none; width: 100%; max-width: 440px; align-self: center; aspect-ratio: 1 / .9; max-height: 52vh; border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; color: #fff; box-shadow: 0 0 0 1px rgba(12, 32, 51, .06), 0 16px 36px rgba(12, 32, 51, .18); }
 .sty-photo { position: absolute; inset: 0; overflow: hidden; background: #0b1d2e; }
 .sty-photo .dh-img, .sty-photo .dh-bg { position: absolute; inset: 0; background-size: cover; background-position: 50% 40%; }
 .sty-photo .dh-bg { filter: blur(18px) saturate(1.1); transform: scale(1.2); }
-.sty-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 20, .55) 0%, rgba(6, 12, 20, 0) 18%, rgba(6, 12, 20, 0) 32%, rgba(6, 12, 20, .55) 52%, rgba(6, 12, 20, .9) 72%, #060c14 100%); }
-.sty-course .dh-edit { position: absolute; top: calc(var(--safe-t, env(safe-area-inset-top)) + 80px); right: 14px; z-index: 3; }
-.sty-race { position: relative; z-index: 2; margin-top: auto; padding: 0 22px 18px; max-width: 460px; width: 100%; align-self: center; display: flex; flex-direction: column; text-shadow: 0 1px 3px rgba(0, 0, 0, .3); pointer-events: none; }
+.sty-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 20, .1) 0%, rgba(6, 12, 20, .05) 30%, rgba(6, 12, 20, .55) 62%, rgba(6, 12, 20, .82) 100%); }
+.sty-course .dh-edit { position: absolute; top: 12px; right: 12px; z-index: 3; }
+.sty-race { position: relative; z-index: 2; margin-top: auto; padding: 0 22px 22px; display: flex; flex-direction: column; text-shadow: 0 1px 3px rgba(0, 0, 0, .3); pointer-events: none; }
 .sty-eyebrow { margin: 0; font: 600 12.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
 .sty-eyebrow::first-letter { text-transform: uppercase; }
-.sty-race h1 { font: 700 42px/1.02 var(--display); letter-spacing: -.025em; margin: 10px 0 8px; color: #fff; text-wrap: balance; }
-.sty-where { margin: 0; font-size: 15px; opacity: .9; }
-.sty-count { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; margin-top: 14px; padding: 8px 13px; border-radius: 99px; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; }
-.sty-sheet { position: relative; z-index: 2; padding: 0 20px 4px; display: flex; flex-direction: column; gap: 10px; max-width: 460px; width: 100%; align-self: center; }
+.sty-race h1 { font: 700 36px/1.04 var(--display); letter-spacing: -.025em; margin: 10px 0 8px; color: #fff; text-wrap: balance; }
+.sty-where { margin: 0; font-size: 15px; opacity: .92; }
+.sty-count { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; margin-top: 14px; padding: 8px 13px; border-radius: 99px; background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.sty-sheet { display: flex; flex-direction: column; gap: 10px; max-width: 440px; width: 100%; align-self: center; }
 .sty-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sty-stats div, .sty-mini { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); border-radius: 18px; }
+.sty-stats div, .sty-mini { background: #fff; border-radius: 18px; box-shadow: 0 0 0 1px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); }
 .sty-stats div { padding: 14px 6px 12px; text-align: center; }
-.sty-stats b { display: block; font: 700 clamp(20px, 6.4vw, 25px)/1 var(--display); color: #fff; font-variant-numeric: tabular-nums; }
+.sty-stats b { display: block; font: 700 clamp(20px, 6.4vw, 25px)/1 var(--display); color: #0c1620; font-variant-numeric: tabular-nums; }
 .sty-stats b sup { font-size: 13px; }
-.sty-stats small { display: block; margin-top: 6px; font-size: 12px; color: rgba(255, 255, 255, .66); }
-.sty-mini { display: flex; flex-direction: column; padding: 4px 16px; font-size: 14.5px; color: rgba(255, 255, 255, .78); }
+.sty-stats small { display: block; margin-top: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #6c7e8f; }
+.sty-mini { display: flex; flex-direction: column; padding: 4px 16px; font-size: 14.5px; color: #4a5d70; }
 .sty-mini div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; }
-.sty-mini div + div { border-top: 1px solid rgba(255, 255, 255, .1); }
-.sty-mini b { color: #fff; font-variant-numeric: tabular-nums; }
-.sty-mini b.bad { color: #ff8a8a; }
+.sty-mini div + div { border-top: 1px solid rgba(12, 32, 51, .08); }
+.sty-mini b { color: #0c1620; font-variant-numeric: tabular-nums; }
+.sty-mini b.bad { color: #d64545; }
 
 /* Page 2 : tir du jour */
 .sty-wind { display: inline-flex; gap: 6px; padding: 8px 14px; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); font-size: 15px; color: #0c2033; }
