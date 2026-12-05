@@ -13,7 +13,6 @@ const plural = t => String(t).replace(/(\d+) ([^\s(]+)\(s\)/g, (m, n, w) => `${n
 const hits = n => pl(n, 'bon prono', 'bons pronos');
 const W = L => Number(L.settings.generalPredictionWeight || 0);
 const lastName = s => String(s || '').split(' ').filter(w => w.length > 1 && w === w.toUpperCase()).join(' ') || String(s || '').split(' ').slice(-1)[0];
-const BAR_COLORS = ['#2289d1', '#4fa6e6', '#7fc0ef', '#b0d9f6', '#dcedfa', '#cfe3f3', '#e7f1f9'];
 
 // Scores de la ligue sur une course : un objet par joueur, rangs Fantasy et général de la course.
 function leagueOn(L, race) {
@@ -151,7 +150,6 @@ function heroMe(L, race, lg, pts) {
   const all = ownedList(me);
   const mine = all.filter(x => pts[x.id]);
   const idle = all.length - mine.length;
-  const tot = mine.reduce((s, x) => s + Math.max(0, x.v), 0) || 1;
   const nm = id => relayName(L, race, id);
   return `<div class="card hero-me">
     <div class="hm-top">${userAvatar(me.p, 40)}<div class="grow"><span class="hm-k">Ma course</span><b class="hm-name">${ord(me.generalRank)} sur ${lg.list.length} de la ligue</b></div>${me.generalRank <= 3 ? picto('bib' + me.generalRank, { size: 30, chip: true }) : ''}</div>
@@ -162,8 +160,7 @@ function heroMe(L, race, lg, pts) {
     </div>
     ${me.u.incomplete ? `<p class="hm-warn">${icon('info', 14)} Équipe incomplète au départ : aucun point Fantasy sur cette course.</p>` : ''}
     ${mine.length ? `<p class="hm-sub">D'où viennent mes ${fmtPts(me.fantasy)} pts Fantasy${(c => c && c !== 1 ? ` <span class="hm-coef">format × ${fmtPts(c)}</span>` : '')(pts[mine[0]?.id]?.coef)}</p>
-    <div class="sbar" style="height:14px">${mine.filter(x => x.v > 0).map((x, i) => `<i style="flex:0 0 ${x.v / tot * 100}%;background:${BAR_COLORS[i] || BAR_COLORS[6]}"></i>`).join('')}</div>
-    <div class="hm-ath">${mine.map((x, i) => `<div class="hm-row"><i class="dot" style="background:${x.v > 0 ? BAR_COLORS[i] || BAR_COLORS[6] : 'transparent'}"></i>${avatar(L.athletes[x.id], 30)}
+    <div class="hm-ath">${mine.map((x, i) => `<div class="hm-row">${avatar(L.athletes[x.id], 30)}
       <div class="grow"><b>${nm(x.id)}</b><span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></div>
       <div class="right"><b>${fmtPts(x.v)}</b><span class="muted small">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div></div>`).join('')}</div>${idle ? `<p class="hm-idle">${idle > 1 ? `${idle} biathlètes de mon équipe n'étaient pas au départ` : '1 biathlète de mon équipe n\'était pas au départ'}</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
   </div>`;
@@ -206,14 +203,12 @@ function insights(L, race, lg) {
 
 function leagueRanking(L, race, lg) {
   const me = lg.me;
-  const max = Math.max(1, ...lg.list.map(x => ownedList(x).reduce((s, y) => s + Math.max(0, y.v), 0)));
   const rows = me ? [me, ...lg.byFantasy.filter(x => x !== me)] : lg.byFantasy;
-  const bar = x => `<div class="sbar" style="height:10px">${ownedList(x).filter(y => y.v > 0).map((y, i) => `<i style="flex:0 0 ${y.v / max * 100}%;background:${x === me ? BAR_COLORS[i] || BAR_COLORS[6] : '#f29b38'}"></i>`).join('')}</div>`;
   const top = x => `<span class="rank ${x.fantasyRank <= 3 ? 'r' + x.fantasyRank : ''}">${x.fantasyRank}</span>${userAvatar(x.p, 30)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>
     <span class="lr-pts"><b>${fmtPts(x.fantasy)}</b>${x === me || !me ? '<span class="muted small">pts</span>' : `<span class="diff ${x.fantasy > me.fantasy ? 'neg' : 'pos'}">${fmtPts(x.fantasy - me.fantasy, true)}</span>`}</span>`;
   return `<div class="card"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Fantasy</span></div>
-    ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div>${bar(x)}</div>`
-      : `<details class="lr"><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div>${bar(x)}</summary>
+    ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div></div>`
+      : `<details class="lr"><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div></summary>
         <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
         ${x.u.incomplete ? '<p class="muted small">Équipe incomplète au départ : 0 point.</p>' : ''}
         ${me ? `<a class="btn sm ghost duel-btn" href="#/resultats/${esc(race.id)}/duel/${esc(x.p.uid)}">${picto('duo', { size: 18 })} Face-à-face avec ${esc(x.p.name)}</a>` : ''}</div></details>`).join('')}
