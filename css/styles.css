@@ -1740,44 +1740,25 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .rcl .nm > .muted { overflow: visible; text-overflow: clip; }
 .rl-head span:first-child { width: 32px; }
 
-/* Accueil allégé : haut de page compact, carte « À faire », carte « Ma ligue » */
-.home-hero { min-height: 0; }
-.home-hero .hh-center { padding: 22px 16px 20px; flex: none; }
+/* Accueil : carte « À faire » (jaune pour attirer l'œil), une ligne courte par action, cochée une fois faite */
+.todo-card { background: linear-gradient(160deg, #fff6d6, #ffeeb8); box-shadow: 0 0 0 1px rgba(214, 160, 20, .28), 0 10px 26px rgba(170, 120, 10, .14); }
+.todo-card h2 { color: #5a3e00; }
 .todo-card .card-head { margin-bottom: 6px; }
+.todo-card .badge.warn { background: #f5b800; color: #3b2a00; }
+.todo-card .badge { background: rgba(255, 255, 255, .7); color: #6b5200; }
 .todo-list { display: flex; flex-direction: column; }
 .todo-row { display: flex; align-items: center; gap: 8px; }
-.todo-row + .todo-row { border-top: 1px solid var(--line, rgba(12, 32, 51, .08)); }
-.todo-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 0; color: var(--text); }
+.todo-row + .todo-row { border-top: 1px solid rgba(160, 110, 0, .16); }
+.todo-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 0; color: #2b2006; }
 .todo-main b { display: block; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
-.todo-main small { display: block; color: var(--muted); font-size: 13px; margin-top: 1px; }
-.todo-main > .ico:last-child { color: #c3c6cc; flex: none; }
-.todo-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--ice); color: var(--accent); }
-.todo-row.warn .todo-ico { background: var(--amber-soft); color: var(--amber); }
-.todo-row.done .todo-ico { background: #e3f5ea; color: #1f9d55; }
-.todo-row.done b { font-weight: 500; color: var(--muted); }
-.todo-side { flex: none; border: 0; background: var(--surface-3, #eef1f4); color: var(--text-2, #44586b); font: 600 12.5px/1 var(--font); padding: 8px 11px; border-radius: 99px; cursor: pointer; }
-.news-card { display: flex; flex-direction: column; gap: 2px; }
-.news-card p { margin: 4px 0 0; color: var(--text-2, #44586b); font-size: 14px; }
-.ml-me { display: flex; align-items: center; gap: 16px; padding: 4px 4px 14px; margin-bottom: 8px; border-bottom: 1px solid var(--line, rgba(12, 32, 51, .08)); }
-.ml-rank { flex: none; text-align: center; min-width: 64px; }
-.ml-rank b { display: block; font: 700 38px/1 var(--display); color: var(--navy, #0c1620); letter-spacing: -.03em; }
-.ml-rank b sup { font-size: 16px; }
-.ml-rank small { color: var(--muted); font-size: 12.5px; }
-.ml-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--text-2, #44586b); }
-.ml-lines div { display: flex; justify-content: space-between; gap: 8px; }
-.ml-lines b { color: var(--navy, #0c1620); font-variant-numeric: tabular-nums; }
-.ml-lines b.up { color: #1f9d55; }
-.ml-lines b.down { color: #d64545; }
-.badges-row { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line, rgba(12, 32, 51, .08)); }
-.badges-row summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.badges-row summary::-webkit-details-marker { display: none; }
-.br-icons { flex: 1; min-width: 0; display: flex; gap: 6px; flex-wrap: wrap; }
-.br-ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(180deg, #fffaf0, #fbefd3); box-shadow: 0 0 0 .5px rgba(184, 137, 43, .35); }
-.br-n { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
-.br-n .ico { transition: transform .2s; }
-.badges-row[open] .br-n .ico { transform: rotate(90deg); }
-.badges-row .badges { margin-top: 12px; }
-.br-more { margin: 14px 0 0; }
+.todo-main small { display: block; color: #7a6227; font-size: 13px; margin-top: 1px; }
+.todo-main > .ico:last-child { color: #b8922f; flex: none; }
+.todo-ico { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: #fff; color: #b07800; box-shadow: 0 1px 3px rgba(150, 100, 0, .12); }
+.todo-row.warn .todo-ico { background: #f5b800; color: #fff; }
+.todo-row.done .todo-ico { background: rgba(255, 255, 255, .6); color: #1f9d55; box-shadow: none; }
+.todo-row.done b { font-weight: 500; color: #8a7440; }
+.todo-side { flex: none; border: 0; background: rgba(255, 255, 255, .75); color: #5a3e00; font: 600 12.5px/1 var(--font); padding: 8px 11px; border-radius: 99px; cursor: pointer; }
+
 /* ---------- Bandeau sous la barre d'état (iOS, web app sur l'écran d'accueil) ----------
    Depuis iOS 26/27, Safari ajoute un flou système en haut des web apps. Un élément
    fixe, opaque et collé au bord haut lui fait reprendre sa couleur au lieu de flouter.

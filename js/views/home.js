@@ -1,5 +1,6 @@
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, round1 } from '../core/utils.js';
-import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
+import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
+import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
 import { BADGES } from '../core/league-extras.js';
 import { mercatoSub } from './mercato.js';
@@ -21,6 +22,13 @@ export default {
     const current = stages.find(s => s.last && s.last + 6 * 3600e3 >= t) || stages[stages.length - 1] || null;
     const upcoming = L.upcoming.slice(0, 8);
     const myPred = rid => L.predictions[rid]?.[state.user.uid];
+
+    const autoNews = L.validatedRaces.slice(-3).reverse().map(r => {
+      const s = L.scores[r.id]?.summary || {};
+      const w = s.winnerId ? (isRelay(r) ? teamName(s.winnerId) : athleteName(L, s.winnerId)) : '—';
+      return { at: L.scores[r.id]?.computedAt || r.start, title: `Résultats : ${raceTitle(r)}`, html: `Victoire de ${w}. Points Fantasy et gains distribués.`, link: `#/resultats/${r.id}` };
+    });
+    const news = [...L.news.map(n => ({ at: n.at, title: n.title, html: esc(n.body || '') })), ...autoNews].sort((a, b) => b.at - a.at).slice(0, 3);
 
     const timeline = stages.length ? `<div class="timeline" id="timeline">
       ${stages.map((s, i) => `<a class="tl-item ${s === current ? 'active' : ''} ${s.last && s.last < t && s !== current ? 'past' : ''}" href="#/calendrier" ${s === current ? 'data-current' : ''}>
@@ -47,14 +55,14 @@ export default {
           : '<p>L\'administrateur n\'a pas encore saisi les biathlètes et le calendrier de la saison. Revenez bientôt !</p>'}
       </div>` : '';
 
-    const top = L.byGeneral.slice(0, 3);
+    const top = L.byGeneral.slice(0, 5);
     return `
     <section class="home-hero">
       ${timeline}
       <div class="hh-center">
         <p class="kicker ${current?.championship ? 'gold' : ''}">${current ? stageKind(current) : 'Coupe du monde'} ${demoBadge(L)}</p>
         ${current ? `<a class="glass-pill" href="#/calendrier">${esc(stageTitle(current))} ${icon('arrow', 22)}</a>
-          ${(() => { const extra = [current.championship ? `points ×${esc(L.settings.championshipCoef)}` : '', current.home ? `Français ×${esc(L.settings.homeStageCoef)}` : '', current.finale ? `pronos ×${esc(L.settings.finalePredCoef)}` : ''].filter(Boolean); return extra.length ? `<p class="hh-sub">${extra.join(' · ')}</p>` : ''; })()}`
+          <p class="hh-sub">${current.country ? flag(current.country) + ' · ' : ''}${esc(dateRange(current.first, current.last))}${current.championship ? ` · points ×${esc(L.settings.championshipCoef)}` : ''}${current.home ? ` · Français ×${esc(L.settings.homeStageCoef)}` : ''}${current.finale ? ` · pronos ×${esc(L.settings.finalePredCoef)}` : ''}</p>`
           : `<a class="glass-pill" href="#/calendrier">Calendrier ${icon('arrow', 22)}</a>`}
         ${next ? `<p class="hh-count">${icon('clock', 15)} Prochain départ dans ${countdownEl(next.start, t)}</p>` : ''}
       </div>
@@ -73,8 +81,15 @@ export default {
       ${(() => { const s = L.stageList.find(x => x.championship && eventAnnounced(x, t, L.stageList)); return !s ? '' : `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico">${picto('trophy', { size: 26 })}</span><span class="grow"><b>Championnats du monde · ${esc(stageTitle(s))}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })()}
       ${eventBanners(L, t)}
 
-      ${leagueNews(L)}
-      ${leagueCard(L, me, top)}
+      <div class="card">
+        <div class="card-head"><h2>${icon('news')} Dernières actualités</h2></div>
+        ${news.length ? `<ul class="news">${news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><div><b>${n.link ? `<a href="${n.link}">${esc(n.title)}</a>` : esc(n.title)}</b><p>${n.html}</p></div></li>`).join('')}</ul>` : empty('Pas encore d\'actualité')}
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
+        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
+      </div>
+      ${me ? badgesCard(me) : ''}
     </section>`;
   },
   mount(root) {
@@ -106,42 +121,13 @@ function todoCard(L, t, myPred) {
     <div class="todo-list">${rows.map(x => x.html).join('')}</div></div>`;
 }
 
-// Actus écrites par l'administrateur (les résultats sont déjà dans Résultats) : seulement les 10 derniers jours
-function leagueNews(L) {
-  const n = L.news.filter(x => L.now - x.at < 10 * 86400e3).sort((a, b) => b.at - a.at)[0];
-  return n ? `<div class="card news-card"><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><b>${esc(n.title)}</b>${n.body ? `<p>${esc(n.body)}</p>` : ''}</div>` : '';
-}
-
-// « Ma ligue » : mon rang, l'écart, ma dernière course, le podium et les badges en une rangée
-function leagueCard(L, me, top) {
-  if (!top.length) return `<div class="card">${empty('Aucun participant')}</div>`;
-  let head = '';
-  if (me) {
-    const rank = me.rank_general, n = L.participants.length;
-    const others = L.byGeneral.filter(p => p.uid !== me.uid);
-    const ref = rank === 1 ? others[0] : L.byGeneral[0];
-    const gap = ref ? Math.abs((me.general || 0) - (ref.general || 0)) : null;
-    const lastR = L.validatedRaces[L.validatedRaces.length - 1];
-    const u = lastR ? L.scores[lastR.id]?.users?.[me.uid] : null;
-    const lastPts = u ? round1((u.fantasy || 0) + (u.predMoney || 0) * Number(L.settings.generalPredictionWeight || 0)) : null;
-    head = `<div class="ml-me">
-      <div class="ml-rank"><b>${rank ? `${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup>` : '–'}</b><small>sur ${n}</small></div>
-      <div class="ml-lines">
-        ${gap !== null && n > 1 ? `<div><span>${rank === 1 ? 'Avance sur le 2<sup>e</sup>' : 'Retard sur le 1<sup>er</sup>'}</span><b class="${rank === 1 ? 'up' : 'down'}">${rank === 1 ? '+' : '−'}${fmtPts(gap)} pts</b></div>` : ''}
-        ${lastPts !== null ? `<div><span>Dernière course</span><b>+${fmtPts(lastPts)} pts</b></div>` : ''}
-      </div></div>`;
-  }
-  const list = `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>`;
-  return `<div class="card league-card"><div class="card-head"><h2>${icon('trophy')} Ma ligue</h2><a href="#/classement" class="link">Classement</a></div>${head}${list}${me ? badgesRow(me) : ''}</div>`;
-}
-
-// Badges en une rangée d'icônes ; le détail (et ceux à gagner) se déplie au toucher
-function badgesRow(me) {
-  const got = BADGES.filter(b => me.badges?.[b.id]);
+// Badges : seulement ceux gagnés ; ceux à gagner restent repliés
+function badgesCard(me) {
+  const n = Object.keys(me.badges || {}).length;
   const locked = BADGES.filter(b => !me.badges?.[b.id]);
-  return `<details class="badges-row"><summary><span class="br-icons">${got.length ? got.map(b => `<span class="br-ico" title="${esc(b.label)}">${picto(b.pk, { size: 22 })}</span>`).join('') : '<span class="muted small">Aucun badge pour l\'instant</span>'}</span><span class="br-n">${got.length} badge${got.length > 1 ? 's' : ''} ${icon('chevron', 14)}</span></summary>
-    ${got.length ? badgesHtml(me, { all: false }) : ''}
-    ${locked.length ? `<p class="muted small keep br-more">À gagner</p><div class="badges">${locked.map(b => `<div class="badge-item locked" title="${esc(b.desc)}">${picto(b.pk, { size: 30, chip: true })}<b>${esc(b.label)}</b><small>${esc(b.desc)}</small></div>`).join('')}</div>` : ''}</details>`;
+  return `<div class="card badges-card"><div class="card-head"><h2>${picto('trophy', { size: 22 })} Mes badges</h2><span class="badge">${n}</span></div>
+    ${n ? badgesHtml(me, { all: false }) : '<p class="muted small keep">Aucun badge pour l\'instant.</p>'}
+    ${locked.length ? `<details class="badges-more"><summary class="muted small">${locked.length} badge${locked.length > 1 ? 's' : ''} à gagner</summary><div class="badges">${locked.map(b => `<div class="badge-item locked" title="${esc(b.desc)}">${picto(b.pk, { size: 30, chip: true })}<b>${esc(b.label)}</b><small>${esc(b.desc)}</small></div>`).join('')}</div></details>` : ''}</div>`;
 }
 
 // Événements spéciaux : étape à domicile (Grand-Bornand) et finale de saison (Holmenkollen),
