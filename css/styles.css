@@ -1696,3 +1696,5 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .rcl .nm b { white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
 .hm-idle { line-height: 1.35; }
 .hm-coef { font-weight: 600; font-size: 11.5px; color: rgba(255,255,255,.6); white-space: nowrap; }
+.pl { grid-template-columns: minmax(0, 1fr); }
+.pl-row { min-width: 0; }
