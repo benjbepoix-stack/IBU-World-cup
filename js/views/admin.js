@@ -20,7 +20,7 @@ function photoCard(L) {
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
     <p class="muted small keep">Inclut la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>.</p>
-    <p class="muted small">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
+    <p class="muted small howto">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
     <div class="pp-list">${rows}</div></div>`;
 }
 
@@ -36,7 +36,7 @@ function bandRatio(k) {
 function editorHtml(L) {
   const t = PHOTOS.tabs[pe.k] || {};
   return `<div class="pe">
-    <div class="pe-head"><h2>Photo · ${esc(t.label || pe.k)}</h2><p class="muted small">Un doigt : déplacer · deux doigts : zoomer</p></div>
+    <div class="pe-head"><h2>Photo · ${esc(t.label || pe.k)}</h2><p class="muted small howto">Un doigt : déplacer · deux doigts : zoomer</p></div>
     <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' ? 'home' : ''}"></div>
       <div class="pe-frame"></div></div>
     <div class="pe-zoom"><button type="button" class="btn ghost" data-action="pe-z" data-d="-1" aria-label="Élargir">−</button>
@@ -232,7 +232,7 @@ function tabCalendrier(L) {
   </div>
   <div class="card"><div class="card-head"><h2>Courses (${L.raceList.length})</h2>
     <div class="row gap-s"><button class="btn sm ghost" data-action="import-races">${icon('upload', 15)} Import CSV</button><button class="btn sm primary" data-action="edit-race" ${L.stageList.length ? '' : 'disabled title="Créez d\'abord une étape"'}>${icon('plus', 15)} Course</button></div></div>
-    <p class="muted small">Saisissez le calendrier à partir des informations officielles publiées par l'IBU. Heures dans votre fuseau horaire.</p>
+    <p class="muted small howto">Saisissez le calendrier à partir des informations officielles publiées par l'IBU. Heures dans votre fuseau horaire.</p>
     ${L.raceList.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Course</th><th>Étape</th><th>Statut</th><th></th></tr></thead><tbody>
       ${L.raceList.map(r => `<tr><td class="small nowrap">${esc(fmtDateTime(r.start))}</td><td>${formatTag(r)} ${genderTag(r.gender)}</td><td class="small">${esc(r.stage?.name || '—')}</td><td>${raceStatus(r, L.now)}</td>
       <td class="num nowrap"><button class="btn sm ghost" data-action="edit-race" data-id="${esc(r.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
@@ -381,7 +381,7 @@ function tabBaremes(L) {
       <div class="form-grid">${Object.entries(REWARD_LABELS).filter(([k]) => (k !== 'bestSki' || BEST_SKI_PREDICTION) && (!PODIUM_ONLY || !['winner', 'top5Exact', 'top5Presence'].includes(k))).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
       <div class="row end"><button class="btn primary">Enregistrer les gains</button></div>
     </form>
-    <p class="muted small">Après une modification de barème, utilisez « Recalculer toutes les courses validées » (onglet Résultats) pour l'appliquer rétroactivement.</p>
+    <p class="muted small howto">Après une modification de barème, utilisez « Recalculer toutes les courses validées » (onglet Résultats) pour l'appliquer rétroactivement.</p>
   </div>`;
 }
 
@@ -611,7 +611,7 @@ export default {
     },
     'import-athletes': (el, c) => {
       c.openModal(`<h2>Importer des biathlètes</h2>
-        <p class="muted small">Une ligne par biathlète : <code>nom ; genre (H/F) ; nation (code IOC) ; valeur en M ; URL photo (facultatif)</code>. Séparateur « ; » ou tabulation. Un nom existant est mis à jour.</p>
+        <p class="muted small howto">Une ligne par biathlète : <code>nom ; genre (H/F) ; nation (code IOC) ; valeur en M ; URL photo (facultatif)</code>. Séparateur « ; » ou tabulation. Un nom existant est mis à jour.</p>
         <form data-submit="imp-ath" class="stack"><textarea name="txt" rows="10" placeholder="Prénom Nom;H;FRA;12.5"></textarea><button class="btn primary">Importer</button></form>`, {
         submits: {
           'imp-ath': async (f, fd, btn, cc) => {
@@ -674,7 +674,7 @@ export default {
     },
     'import-races': (el, c) => {
       c.openModal(`<h2>Importer des courses</h2>
-        <p class="muted small">Une ligne par course : <code>étape ; lieu ; pays (code IOC) ; AAAA-MM-JJ HH:MM ; format ; genre (H/F/X)</code>.<br>Formats acceptés : ${Object.values(FORMATS).map(f => esc(f.label)).join(', ')}. L'étape est créée si elle n'existe pas. Heure dans votre fuseau horaire.</p>
+        <p class="muted small howto">Une ligne par course : <code>étape ; lieu ; pays (code IOC) ; AAAA-MM-JJ HH:MM ; format ; genre (H/F/X)</code>.<br>Formats acceptés : ${Object.values(FORMATS).map(f => esc(f.label)).join(', ')}. L'étape est créée si elle n'existe pas. Heure dans votre fuseau horaire.</p>
         <form data-submit="imp-races" class="stack"><textarea name="txt" rows="10" placeholder="Étape 1;Lieu;SWE;2026-12-01 14:15;Sprint;F"></textarea><button class="btn primary">Importer</button></form>`, {
         submits: {
           'imp-races': async (f, fd, btn, cc) => {
@@ -713,7 +713,7 @@ export default {
       const race = c.L.races[draft.raceId];
       const relay = isRelay(race);
       c.openModal(`<h2>Coller un classement</h2>
-        <p class="muted small">${relay ? 'Une ligne par équipe : <code>rang ; nation (code IOC) ; relayeurs séparés par des virgules ; temps ; tours de pénalité ; balles de pioche ; statut</code>'
+        <p class="muted small howto">${relay ? 'Une ligne par équipe : <code>rang ; nation (code IOC) ; relayeurs séparés par des virgules ; temps ; tours de pénalité ; balles de pioche ; statut</code>'
           : '<b>Le plus simple :</b> sélectionnez le tableau de résultats sur biathlonresults.com, copiez-le et collez-le ici tel quel (rang, nom, nation, tirs et temps sont reconnus ; les biathlètes inconnus sont ajoutés automatiquement).<br>Format manuel possible : <code>rang ; nom ; temps ; temps de ski ; fautes ; statut (OK/DNF/DNS/DSQ/LAP) ; position de départ</code>'}. Séparateur « ; » ou tabulation. Les noms sont reconnus même inversés (NOM Prénom).</p>
         <form data-submit="paste" class="stack"><textarea name="txt" rows="12"></textarea>
         <label class="check"><input type="checkbox" name="replace" checked> Remplacer les lignes existantes</label>

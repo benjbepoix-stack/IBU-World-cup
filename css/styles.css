@@ -954,7 +954,7 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .modal.full:has(.pe) .modal-close { background: var(--surface-3); color: var(--text); }
 .refresh-hint.update { background: var(--green); }
 
-/* Aide repliée : petit bouton discret, texte explicatif au toucher */
+/* Infos / Aide repliées : petit bouton discret, texte explicatif au toucher */
 details.help { margin: 6px 0 10px; }
 details.help > summary { list-style: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; }
 details.help > summary::-webkit-details-marker { display: none; }

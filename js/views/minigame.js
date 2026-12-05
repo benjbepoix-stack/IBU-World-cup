@@ -43,7 +43,7 @@ function gameHtml(w, chrono = true) {
       </svg>
       <div class="tir-breath"><span id="tir-breath-bar"></span></div>
     </div>
-    <p class="muted small tir-help" id="tir-help">Maintenez pour retenir votre respiration, relâchez quand la croix est dans la cible noire. Le vent pousse la visée : visez un peu contre le vent, et ne retenez pas trop longtemps !</p>
+    <p class="muted small howto tir-help" id="tir-help">Maintenez pour retenir votre respiration, relâchez quand la croix est dans la cible noire. Le vent pousse la visée : visez un peu contre le vent, et ne retenez pas trop longtemps !</p>
     <button class="btn primary block tir-btn" id="tir-btn" type="button">Maintenir pour viser</button>
   </div>`;
 }

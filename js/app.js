@@ -74,14 +74,15 @@ export function openModal(html, handlers = {}, { wide = false, sheet = false, fu
   requestAnimationFrame(() => wrap.classList.add('in'));
   return wrap;
 }
-// Interface épurée : les longs textes explicatifs sont repliés derrière un petit bouton « Aide »
-// (un paragraphe peut être forcé avec la classe "explain", ou laissé visible avec "keep").
+// Interface épurée : les longs textes explicatifs sont repliés derrière un petit bouton « Infos »
+// (« Aide » pour un mode d'emploi, classe "howto" ; un paragraphe peut être forcé avec la classe "explain", ou laissé visible avec "keep").
 function foldHelp(root) {
   root.querySelectorAll('p.muted.small, p.explain').forEach(p => {
     if (p.closest('details.help, .keep') || p.classList.contains('keep')) return;
     if (!p.classList.contains('explain') && p.textContent.trim().length < 55) return;
     const d = document.createElement('details'); d.className = 'help';
-    d.innerHTML = `<summary>${icon('info', 14)}<span>Aide</span></summary>`;
+    const label = p.classList.contains('howto') ? 'Aide' : 'Infos';
+    d.innerHTML = `<summary aria-label="${label}">${icon('info', 14)}<span>${label}</span></summary>`;
     p.replaceWith(d); d.appendChild(p);
   });
 }
@@ -486,7 +487,7 @@ const globalActions = {
     const accounts = store.auth.localAccounts?.() || [];
     const email = $('#f-login [name=email]')?.value.trim() || accounts[0] || '';
     openModal(`<h2>Nouveau mot de passe</h2>
-      <p class="muted small">Mode local : les comptes sont enregistrés sur cet appareil. Choisissez un nouveau mot de passe pour votre compte.</p>
+      <p class="muted small howto">Mode local : les comptes sont enregistrés sur cet appareil. Choisissez un nouveau mot de passe pour votre compte.</p>
       <form data-submit="reset-pw-local" class="stack">
         <label>E-mail du compte<input name="email" type="email" list="local-accounts" value="${esc(email)}" required></label>
         <datalist id="local-accounts">${accounts.map(a => `<option value="${esc(a)}">`).join('')}</datalist>
