@@ -161,7 +161,7 @@ function heroMe(L, race, lg, pts) {
     ${me.u.incomplete ? `<p class="hm-warn">${icon('info', 14)} Équipe incomplète au départ : aucun point Fantasy sur cette course.</p>` : ''}
     ${mine.length ? `<p class="hm-sub">D'où viennent mes ${fmtPts(me.fantasy)} pts Fantasy${(c => c && c !== 1 ? ` <span class="hm-coef">format × ${fmtPts(c)}</span>` : '')(pts[mine[0]?.id]?.coef)}</p>
     <div class="hm-ath">${mine.map((x, i) => `<div class="hm-row">${avatar(L.athletes[x.id], 30)}
-      <div class="grow"><b>${nm(x.id)}</b><span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></div>
+      <div class="grow"><b>${nm(x.id)} ${flag(L.athletes[x.id]?.nation)}</b><span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></div>
       <div class="right"><b>${fmtPts(x.v)}</b><span class="muted small">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div></div>`).join('')}</div>${idle ? `<p class="hm-idle">${idle > 1 ? `${idle} biathlètes de mon équipe n'étaient pas au départ` : '1 biathlète de mon équipe n\'était pas au départ'}</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
   </div>`;
 }
@@ -209,7 +209,7 @@ function leagueRanking(L, race, lg) {
   return `<div class="card"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Fantasy</span></div>
     ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div></div>`
       : `<details class="lr"><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div></summary>
-        <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
+        <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} ${flag(L.athletes[y.id]?.nation)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
         ${x.u.incomplete ? '<p class="muted small">Équipe incomplète au départ : 0 point.</p>' : ''}
         ${me ? `<a class="btn sm ghost duel-btn" href="#/resultats/${esc(race.id)}/duel/${esc(x.p.uid)}">${picto('duo', { size: 18 })} Face-à-face avec ${esc(x.p.name)}</a>` : ''}</div></details>`).join('')}
   </div>`;
