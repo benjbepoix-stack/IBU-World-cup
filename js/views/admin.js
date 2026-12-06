@@ -1,5 +1,5 @@
 // Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
-import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, photoStage, venueKey, stageVenue } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, photoStage, venueKey, stageVenue, eventAnnounceFrom } from '../core/utils.js';
 import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
@@ -10,8 +10,8 @@ import { openSignupDemo } from './signup-demo.js';
 
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
 function photoCard(L) {
-  // La photo de l'accueil se règle désormais stade par stade (Photos des étapes)
-  const rows = Object.entries(PHOTOS.tabs || {}).filter(([k]) => k !== 'accueil').map(([k, t]) => {
+  // Les photos de l'accueil et de la pop-up se règlent stade par stade (Photos des étapes)
+  const rows = Object.entries(PHOTOS.tabs || {}).filter(([k]) => k !== 'accueil' && k !== 'aujourdhui').map(([k, t]) => {
     const f = photoFrame(L.settings, k, { base: true }), ls = layerStyles(f);
     const z = Math.round(f.z * 100);
     return `<button type="button" class="pp-prev" data-action="photo-edit" data-k="${k}" aria-label="Régler la photo ${esc(t.label || k)}">
@@ -20,15 +20,15 @@ function photoCard(L) {
       <span class="pp-edit">${icon('edit', 15)} Régler</span></button>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
-    <p class="muted small keep">Inclut la <b>1re page de la pop-up</b> d'ouverture, la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>.</p>
+    <p class="muted small keep">Inclut la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>. L'accueil et la pop-up se règlent dans <b>Photos des étapes</b>, plus bas.</p>
     <p class="muted small howto">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
-    ${L.settings.stageBg ? `<p class="muted small keep">Cette semaine, la pop-up affiche la photo de l'étape <b>${esc(L.settings.stageBg.label)}</b> (Photos des étapes, plus bas).</p>` : ''}
     <div class="pp-list">${rows}</div></div>`;
 }
 
 // Photos des étapes : deux par stade (accueil, pop-up) ; pendant la semaine de l'étape, elles remplacent les photos habituelles.
 function stagePhotoCard(L) {
   const seen = new Set(), cur = venueKey(photoStage(L.stageList.filter(s => s.first), L.now));
+  let nextShown = false;
   const tile = (k, name, what) => {
     const f = photoFrame(L.settings, 'stage:' + k), ls = layerStyles(f);
     return `<button type="button" class="pp-prev ${f.custom ? '' : 'pp-empty'}" data-action="photo-edit" data-k="stage:${esc(k)}" data-label="${esc(name)} · ${what}" aria-label="Photo ${what} de l'étape ${esc(name)}">
@@ -39,7 +39,8 @@ function stagePhotoCard(L) {
   const rows = L.stageList.filter(s => { const k = venueKey(s); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(s => {
     const k = venueKey(s), name = stageVenue(s);
     const when = s.first ? fmtDate(s.first, { day: 'numeric', month: 'short' }) : '';
-    return `<div class="ps-stage"><p class="ps-head"><b>${esc(name)}</b>${s.country ? ' ' + flag(s.country) : ''}${when ? `<span class="muted small"> · ${esc(when)}</span>` : ''}${k === cur ? ' <span class="ps-now">Cette semaine</span>' : ''}</p>
+    const from = eventAnnounceFrom(s, L.stageList), soon = k !== cur && from && from > L.now && !nextShown && (nextShown = true);
+    return `<div class="ps-stage"><p class="ps-head"><b>${esc(name)}</b>${s.country ? ' ' + flag(s.country) : ''}${when ? `<span class="muted small"> · ${esc(when)}</span>` : ''}${k === cur ? ' <span class="ps-now">Cette semaine</span>' : ''}${soon ? ` <span class="muted small">· affichée dès ${esc(fmtDateTime(from))}</span>` : ''}</p>
       <div class="pp-list">${tile(k, name, 'Accueil')}${tile(k + POPUP_SUFFIX, name, 'Pop-up')}</div></div>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des étapes</h2></div>
