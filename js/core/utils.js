@@ -15,6 +15,14 @@ export function parisMonday(t) {
   const guess = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - back);
   return guess - parisOffset(guess - parisOffset(guess));
 }
+// Minuit (heure de Paris) du jour qui contient l'instant t
+export function parisDayStart(t) {
+  const local = t + parisOffset(t);
+  const guess = t - (((local % 86400e3) + 86400e3) % 86400e3);
+  return guess + (parisOffset(t) - parisOffset(guess));
+}
+// Étape affichée sur l'accueil (texte et photo) : la dernière commencée jusqu'à 6 h après sa dernière course, puis la suivante
+export const homeStage = (stageList = [], t = Date.now()) => { const l = stageList.filter(s => s.first); return l.find(s => s.last && s.last + 6 * 3600e3 >= t) || l[l.length - 1] || null; };
 // Début de l'annonce d'une étape : lundi de sa semaine, ou fin de l'étape précédente si elle est plus tardive
 export function eventAnnounceFrom(s, stageList = []) {
   if (!s?.first) return null;

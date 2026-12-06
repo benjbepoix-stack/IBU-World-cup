@@ -4,7 +4,7 @@
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart } from '../core/utils.js';
 import { FORMATS, NATIONS, IBU_POINTS } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
@@ -25,7 +25,7 @@ function markSeen(L, kind, id) {
   seenMem[k] = String(id);
   try { localStorage.setItem(k, String(id)); } catch {}
 }
-export const RECAP_DAYS = 3;
+export const RECAP_DAYS = 2;   // bilan affiché jusqu'au soir du 2e jour après la fin de l'étape (dimanche → mardi soir)
 const weeklyId = L => L.weekly ? String(L.weekly.from) : null;
 
 /* ---------- Pages ---------- */
@@ -182,8 +182,9 @@ function pageAlerts(L) {
 
 function pageRecap(L, { force = false } = {}) {
   const ls = L.lastStage;
-  // Bilan visible à chaque lancement pendant 3 jours après la fin de l'étape (bilan disponible 6 h après la dernière course)
-  const showRecap = ls && (force || L.now < (ls.stage.last || 0) + 6 * 3600e3 + RECAP_DAYS * 86400e3);
+  // Bilan visible à chaque lancement dès 6 h après la dernière course, jusqu'à minuit (Paris) du 2e jour qui suit
+  const recapEnd = ls ? parisDayStart(ls.stage.last || 0) + (RECAP_DAYS + 1) * 86400e3 : 0;
+  const showRecap = ls && (force || L.now < Math.max(recapEnd, (ls.stage.last || 0) + 30 * 3600e3));
   const showWeekly = L.weekly && (force || !seen(L, 'semaine', weeklyId(L)));
   if (!showRecap && !showWeekly) return null;
   let body = '';
