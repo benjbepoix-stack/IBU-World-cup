@@ -568,7 +568,8 @@ export function league() {
   }
   // Rappel : entre deux étapes (ou à moins de 5 jours de la suivante), tant que l'homme ET la femme ne sont pas choisis
   const nx = stageWinner.next;
-  if (curStage && nx) nx.locked = true;   // pendant une étape, le choix de la suivante est bloqué (comme le mercato)
+  // Pendant une étape, le choix de la suivante est bloqué, exactement comme le mercato : il rouvre dès que le mercato rouvre
+  if (curStage && nx && !realMercato.open) nx.locked = true;
   stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length);
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
@@ -795,7 +796,7 @@ export async function saveStageWinner(stageId, pick) {
   if (!st) throw new Error('Étape introuvable.');
   const first = L.stageList.find(x => x.id === stageId)?.first;
   if (!first || first <= now()) throw new Error('L\'étape a commencé : le choix est verrouillé.');
-  if (L.stageWinner?.current) throw new Error('Une étape est en cours : le choix des stage winners rouvre à la fin de l\'étape.');
+  if (L.stageWinner?.next?.locked) throw new Error('Une étape est en cours : le choix des stage winners rouvre à la fin de l\'étape.');
   const mine = new Set(L.me?.roster.map(x => x.id));
   for (const g of ['M', 'F']) if (pick[g] && (!mine.has(pick[g]) || L.athletes[pick[g]]?.gender !== g)) throw new Error('Choisissez un biathlète de votre équipe.');
   if (!pick.M && !pick.F) throw new Error('Choisissez au moins un biathlète.');
