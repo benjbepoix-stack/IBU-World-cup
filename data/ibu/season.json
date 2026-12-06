@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-06T15:00:10.927Z"
+  "generatedAt": "2026-12-06T17:20:11.271Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12350,7 +12350,33 @@
      "time": "1:07:01.4",
      "penalties": 0,
      "misses": 3,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-camille-bened",
+       "pen": 0,
+       "spare": 0,
+       "split": "16:51.8"
+      },
+      {
+       "id": "bl-oceane-michelon",
+       "pen": 0,
+       "spare": 1,
+       "split": "33:40.8"
+      },
+      {
+       "id": "bl-justine-braisaz-bouchet",
+       "pen": 0,
+       "spare": 2,
+       "split": "50:29.8"
+      },
+      {
+       "id": "bl-julia-simon",
+       "pen": 0,
+       "spare": 0,
+       "split": "1:07:01.4"
+      }
+     ]
     },
     {
      "rank": 2,
@@ -12392,7 +12418,33 @@
      "time": "+1:10.0",
      "penalties": 0,
      "misses": 9,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-marlene-fichtner",
+       "pen": 0,
+       "spare": 2,
+       "split": "17:13.9"
+      },
+      {
+       "id": "bl-vanessa-voigt",
+       "pen": 0,
+       "spare": 2,
+       "split": "34:11.2"
+      },
+      {
+       "id": "bl-julia-tannheimer",
+       "pen": 0,
+       "spare": 3,
+       "split": "51:24.1"
+      },
+      {
+       "id": "bl-janina-hettich-walz",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:08:11.4"
+      }
+     ]
     },
     {
      "rank": 5,
@@ -12406,7 +12458,33 @@
      "time": "+1:39.9",
      "penalties": 0,
      "misses": 8,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-dunja-zdouc",
+       "pen": 0,
+       "spare": 1,
+       "split": "17:08.6"
+      },
+      {
+       "id": "bl-anna-gandler",
+       "pen": 0,
+       "spare": 1,
+       "split": "33:52.2"
+      },
+      {
+       "id": "bl-anna-juppe",
+       "pen": 0,
+       "spare": 2,
+       "split": "51:34.9"
+      },
+      {
+       "id": "bl-anna-andexer",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:08:41.3"
+      }
+     ]
     },
     {
      "rank": 6,
@@ -12420,7 +12498,33 @@
      "time": "+1:55.8",
      "penalties": 0,
      "misses": 9,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-natalia-sidorowicz",
+       "pen": 0,
+       "spare": 3,
+       "split": "17:12.1"
+      },
+      {
+       "id": "bl-kamila-zuk",
+       "pen": 0,
+       "spare": 1,
+       "split": "33:58.3"
+      },
+      {
+       "id": "bl-monika-hojnisz-starega",
+       "pen": 0,
+       "spare": 0,
+       "split": "51:29.0"
+      },
+      {
+       "id": "bl-joanna-jakiela",
+       "pen": 0,
+       "spare": 5,
+       "split": "1:08:57.2"
+      }
+     ]
     },
     {
      "rank": 7,
@@ -12434,7 +12538,33 @@
      "time": "+2:23.0",
      "penalties": 1,
      "misses": 8,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-jessica-jislova",
+       "pen": 0,
+       "spare": 2,
+       "split": "17:14.6"
+      },
+      {
+       "id": "bl-lucie-charvatova",
+       "pen": 1,
+       "spare": 4,
+       "split": "34:59.9"
+      },
+      {
+       "id": "bl-lucie-jandurova",
+       "pen": 0,
+       "spare": 1,
+       "split": "52:25.4"
+      },
+      {
+       "id": "bl-tereza-vobornikova",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:09:24.4"
+      }
+     ]
     },
     {
      "rank": 8,
@@ -12448,7 +12578,33 @@
      "time": "+2:47.1",
      "penalties": 2,
      "misses": 12,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-fabiana-carpella",
+       "pen": 2,
+       "spare": 6,
+       "split": "18:35.0"
+      },
+      {
+       "id": "bl-michela-carrara",
+       "pen": 0,
+       "spare": 3,
+       "split": "35:57.8"
+      },
+      {
+       "id": "bl-lisa-vittozzi",
+       "pen": 0,
+       "spare": 2,
+       "split": "52:52.0"
+      },
+      {
+       "id": "bl-hannah-auchentaller",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:09:48.5"
+      }
+     ]
     },
     {
      "rank": 9,
@@ -12462,7 +12618,33 @@
      "time": "+3:02.6",
      "penalties": 1,
      "misses": 8,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-inka-hamalainen",
+       "pen": 0,
+       "spare": 1,
+       "split": "17:38.5"
+      },
+      {
+       "id": "bl-venla-lehtonen",
+       "pen": 0,
+       "spare": 2,
+       "split": "34:56.6"
+      },
+      {
+       "id": "bl-sonja-leinamo",
+       "pen": 1,
+       "spare": 4,
+       "split": "52:38.9"
+      },
+      {
+       "id": "bl-erika-janka",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:10:04.0"
+      }
+     ]
     },
     {
      "rank": 10,
@@ -12476,7 +12658,33 @@
      "time": "+3:22.1",
      "penalties": 0,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-susan-kuelm",
+       "pen": 0,
+       "spare": 2,
+       "split": "17:15.6"
+      },
+      {
+       "id": "bl-regina-ermits",
+       "pen": 0,
+       "spare": 4,
+       "split": "34:54.1"
+      },
+      {
+       "id": "bl-tuuli-tomingas",
+       "pen": 0,
+       "spare": 1,
+       "split": "52:23.7"
+      },
+      {
+       "id": "bl-hanna-brita-kaasik",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:10:23.5"
+      }
+     ]
     },
     {
      "rank": 11,
@@ -12490,7 +12698,33 @@
      "time": "+4:07.4",
      "penalties": 0,
      "misses": 8,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-deedra-irwin",
+       "pen": 0,
+       "spare": 2,
+       "split": "17:35.9"
+      },
+      {
+       "id": "bl-chloe-levins",
+       "pen": 0,
+       "spare": 1,
+       "split": "35:35.5"
+      },
+      {
+       "id": "bl-lucinda-anderson",
+       "pen": 0,
+       "spare": 2,
+       "split": "52:56.4"
+      },
+      {
+       "id": "bl-margie-freed",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:11:08.8"
+      }
+     ]
     },
     {
      "rank": 12,
@@ -12504,7 +12738,33 @@
      "time": "+4:10.2",
      "penalties": 0,
      "misses": 10,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-valentina-dimitrova",
+       "pen": 0,
+       "spare": 2,
+       "split": "17:25.1"
+      },
+      {
+       "id": "bl-lora-hristova",
+       "pen": 0,
+       "spare": 1,
+       "split": "34:40.9"
+      },
+      {
+       "id": "bl-milena-todorova",
+       "pen": 0,
+       "spare": 4,
+       "split": "52:38.5"
+      },
+      {
+       "id": "bl-raya-adzhamova",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:11:11.6"
+      }
+     ]
     },
     {
      "rank": 13,
@@ -12518,7 +12778,33 @@
      "time": "+4:12.3",
      "penalties": 0,
      "misses": 10,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-maya-cloetens",
+       "pen": 0,
+       "spare": 2,
+       "split": "18:02.2"
+      },
+      {
+       "id": "bl-eve-bouvard",
+       "pen": 0,
+       "spare": 1,
+       "split": "35:18.0"
+      },
+      {
+       "id": "bl-lotte-lie",
+       "pen": 0,
+       "spare": 2,
+       "split": "52:57.1"
+      },
+      {
+       "id": "bl-marisa-emonts",
+       "pen": 0,
+       "spare": 5,
+       "split": "1:11:13.7"
+      }
+     ]
     },
     {
      "rank": 14,
@@ -12532,7 +12818,33 @@
      "time": "+4:29.9",
      "penalties": 2,
      "misses": 8,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-olena-horodna",
+       "pen": 2,
+       "spare": 4,
+       "split": "18:34.5"
+      },
+      {
+       "id": "bl-anastasiya-merkushyna",
+       "pen": 0,
+       "spare": 1,
+       "split": "36:05.8"
+      },
+      {
+       "id": "bl-tetiana-tarasiuk",
+       "pen": 0,
+       "spare": 1,
+       "split": "54:12.7"
+      },
+      {
+       "id": "bl-oleksandra-merkushyna",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:11:31.3"
+      }
+     ]
     },
     {
      "rank": 15,
@@ -12546,7 +12858,33 @@
      "time": "+5:11.5",
      "penalties": 3,
      "misses": 10,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-aita-gasparin",
+       "pen": 2,
+       "spare": 3,
+       "split": "18:13.2"
+      },
+      {
+       "id": "bl-amy-baserga",
+       "pen": 0,
+       "spare": 2,
+       "split": "35:41.3"
+      },
+      {
+       "id": "bl-lydia-mettler",
+       "pen": 1,
+       "spare": 4,
+       "split": "54:42.7"
+      },
+      {
+       "id": "bl-lea-meier",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:12:12.9"
+      }
+     ]
     },
     {
      "rank": 16,
@@ -12560,7 +12898,33 @@
      "time": "+5:46.0",
      "penalties": 4,
      "misses": 18,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-lena-repinc",
+       "pen": 0,
+       "spare": 3,
+       "split": "17:25.5"
+      },
+      {
+       "id": "bl-polona-klemencic",
+       "pen": 1,
+       "spare": 5,
+       "split": "35:30.4"
+      },
+      {
+       "id": "bl-manca-caserman",
+       "pen": 2,
+       "spare": 4,
+       "split": "54:44.8"
+      },
+      {
+       "id": "bl-ela-sever",
+       "pen": 1,
+       "spare": 6,
+       "split": "1:12:47.4"
+      }
+     ]
     },
     {
      "rank": 17,
@@ -12638,7 +13002,33 @@
      "time": "1:13:57.2",
      "penalties": 0,
      "misses": 8,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-martin-uldal",
+       "pen": 0,
+       "spare": 2,
+       "split": "18:25.8"
+      },
+      {
+       "id": "bl-sturla-holm-laegreid",
+       "pen": 0,
+       "spare": 1,
+       "split": "37:01.3"
+      },
+      {
+       "id": "bl-johan-olav-smoerdal-botn",
+       "pen": 0,
+       "spare": 3,
+       "split": "55:51.6"
+      },
+      {
+       "id": "bl-vetle-sjaastad-christiansen",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:13:57.2"
+      }
+     ]
     },
     {
      "rank": 2,
@@ -12708,7 +13098,33 @@
      "time": "+1:04.9",
      "penalties": 1,
      "misses": 5,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-arttu-heikkinen",
+       "pen": 0,
+       "spare": 1,
+       "split": "19:23.6"
+      },
+      {
+       "id": "bl-tuomas-harjula",
+       "pen": 0,
+       "spare": 1,
+       "split": "37:48.3"
+      },
+      {
+       "id": "bl-olli-hiidensalo",
+       "pen": 0,
+       "spare": 0,
+       "split": "56:15.2"
+      },
+      {
+       "id": "bl-otto-invenius",
+       "pen": 1,
+       "spare": 3,
+       "split": "1:15:02.1"
+      }
+     ]
     },
     {
      "rank": 7,
@@ -12722,7 +13138,33 @@
      "time": "+1:45.7",
      "penalties": 0,
      "misses": 9,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-vincent-bonacci",
+       "pen": 0,
+       "spare": 2,
+       "split": "19:26.9"
+      },
+      {
+       "id": "bl-maxime-germain",
+       "pen": 0,
+       "spare": 2,
+       "split": "38:01.2"
+      },
+      {
+       "id": "bl-vaclav-cervenka",
+       "pen": 0,
+       "spare": 1,
+       "split": "57:29.4"
+      },
+      {
+       "id": "bl-campbell-wright",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:15:42.9"
+      }
+     ]
     },
     {
      "rank": 8,
@@ -12736,7 +13178,33 @@
      "time": "+1:59.6",
      "penalties": 1,
      "misses": 10,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-konrad-badacz",
+       "pen": 0,
+       "spare": 1,
+       "split": "18:43.6"
+      },
+      {
+       "id": "bl-jan-gunka",
+       "pen": 0,
+       "spare": 3,
+       "split": "37:57.0"
+      },
+      {
+       "id": "bl-grzegorz-galica",
+       "pen": 0,
+       "spare": 0,
+       "split": "56:17.5"
+      },
+      {
+       "id": "bl-marcin-zawol",
+       "pen": 1,
+       "spare": 6,
+       "split": "1:15:56.8"
+      }
+     ]
     },
     {
      "rank": 9,
@@ -12750,7 +13218,33 @@
      "time": "+2:12.4",
      "penalties": 0,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-miha-dovzan",
+       "pen": 0,
+       "spare": 2,
+       "split": "18:53.5"
+      },
+      {
+       "id": "bl-lovro-planko",
+       "pen": 0,
+       "spare": 5,
+       "split": "37:50.3"
+      },
+      {
+       "id": "bl-jakov-fak",
+       "pen": 0,
+       "spare": 1,
+       "split": "56:28.8"
+      },
+      {
+       "id": "bl-ruj-groselj-simic",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:16:09.6"
+      }
+     ]
     },
     {
      "rank": 10,
@@ -12764,7 +13258,33 @@
      "time": "+2:13.0",
      "penalties": 0,
      "misses": 7,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-james-pacal",
+       "pen": 0,
+       "spare": 2,
+       "split": "19:06.5"
+      },
+      {
+       "id": "bl-niklas-hartweg",
+       "pen": 0,
+       "spare": 2,
+       "split": "37:39.2"
+      },
+      {
+       "id": "bl-sebastian-stalder",
+       "pen": 0,
+       "spare": 1,
+       "split": "56:34.9"
+      },
+      {
+       "id": "bl-joscha-burkhalter",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:16:10.2"
+      }
+     ]
     },
     {
      "rank": 11,
@@ -12778,7 +13298,33 @@
      "time": "+2:30.0",
      "penalties": 3,
      "misses": 9,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-tomas-mikyska",
+       "pen": 1,
+       "spare": 3,
+       "split": "19:25.5"
+      },
+      {
+       "id": "bl-vitezslav-hornig",
+       "pen": 0,
+       "spare": 0,
+       "split": "37:46.7"
+      },
+      {
+       "id": "bl-mikulas-karlik",
+       "pen": 2,
+       "spare": 4,
+       "split": "57:40.1"
+      },
+      {
+       "id": "bl-michal-krcmar",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:16:27.2"
+      }
+     ]
     },
     {
      "rank": 12,
@@ -12792,7 +13338,33 @@
      "time": "+3:15.8",
      "penalties": 2,
      "misses": 9,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-rene-zahkna",
+       "pen": 0,
+       "spare": 4,
+       "split": "18:58.6"
+      },
+      {
+       "id": "bl-kristo-siimer",
+       "pen": 0,
+       "spare": 1,
+       "split": "37:47.2"
+      },
+      {
+       "id": "bl-mark-markos-kehva",
+       "pen": 0,
+       "spare": 1,
+       "split": "56:43.5"
+      },
+      {
+       "id": "bl-karl-rasmus-tiislar",
+       "pen": 2,
+       "spare": 3,
+       "split": "1:17:13.0"
+      }
+     ]
     },
     {
      "rank": 13,
@@ -12806,7 +13378,33 @@
      "time": "+3:27.9",
      "penalties": 0,
      "misses": 10,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-dominic-unterweger",
+       "pen": 0,
+       "spare": 2,
+       "split": "18:48.3"
+      },
+      {
+       "id": "bl-magnus-oberhauser",
+       "pen": 0,
+       "spare": 2,
+       "split": "38:10.7"
+      },
+      {
+       "id": "bl-fredrik-muehlbacher",
+       "pen": 0,
+       "spare": 3,
+       "split": "58:04.0"
+      },
+      {
+       "id": "bl-lukas-haslinger",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:17:25.1"
+      }
+     ]
     },
     {
      "rank": 14,
@@ -12820,7 +13418,33 @@
      "time": "+3:56.6",
      "penalties": 1,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-bohdan-borkovskyi",
+       "pen": 0,
+       "spare": 2,
+       "split": "19:14.7"
+      },
+      {
+       "id": "bl-vitalii-mandzyn",
+       "pen": 0,
+       "spare": 1,
+       "split": "37:59.3"
+      },
+      {
+       "id": "bl-anton-dudchenko",
+       "pen": 1,
+       "spare": 3,
+       "split": "58:39.3"
+      },
+      {
+       "id": "bl-dmytro-pidruchnyi",
+       "pen": 0,
+       "spare": 5,
+       "split": "1:17:53.8"
+      }
+     ]
     },
     {
      "rank": 15,
@@ -12834,7 +13458,33 @@
      "time": "+4:06.9",
      "penalties": 1,
      "misses": 9,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-konstantin-vasilev",
+       "pen": 0,
+       "spare": 1,
+       "split": "19:09.8"
+      },
+      {
+       "id": "bl-vasil-zashev",
+       "pen": 0,
+       "spare": 2,
+       "split": "38:15.0"
+      },
+      {
+       "id": "bl-vladimir-iliev",
+       "pen": 1,
+       "spare": 4,
+       "split": "58:19.5"
+      },
+      {
+       "id": "bl-georgi-dzhorgov",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:18:04.1"
+      }
+     ]
     },
     {
      "rank": 16,
@@ -12848,7 +13498,33 @@
      "time": "+4:57.9",
      "penalties": 3,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-renars-birkentals",
+       "pen": 0,
+       "spare": 2,
+       "split": "18:48.9"
+      },
+      {
+       "id": "bl-andrejs-rastorgujevs",
+       "pen": 0,
+       "spare": 1,
+       "split": "38:11.4"
+      },
+      {
+       "id": "bl-aleksandrs-patrijuks",
+       "pen": 1,
+       "spare": 3,
+       "split": "58:51.3"
+      },
+      {
+       "id": "bl-rihards-lozbers",
+       "pen": 2,
+       "spare": 5,
+       "split": "1:18:55.1"
+      }
+     ]
     },
     {
      "rank": 17,
@@ -12862,7 +13538,33 @@
      "time": "+5:25.3",
      "penalties": 1,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-jakub-borgula",
+       "pen": 0,
+       "spare": 3,
+       "split": "20:12.9"
+      },
+      {
+       "id": "bl-markus-sklenarik",
+       "pen": 0,
+       "spare": 1,
+       "split": "40:06.5"
+      },
+      {
+       "id": "bl-martin-matko",
+       "pen": 1,
+       "spare": 4,
+       "split": "1:00:09.2"
+      },
+      {
+       "id": "bl-simon-adamov",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:19:22.5"
+      }
+     ]
     },
     {
      "rank": 18,
@@ -12876,7 +13578,33 @@
      "time": "+5:26.2",
      "penalties": 2,
      "misses": 14,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-vladislav-kireyev",
+       "pen": 0,
+       "spare": 4,
+       "split": "18:52.8"
+      },
+      {
+       "id": "bl-asset-dyussenov",
+       "pen": 1,
+       "spare": 3,
+       "split": "38:37.5"
+      },
+      {
+       "id": "bl-kirill-bauer",
+       "pen": 1,
+       "spare": 4,
+       "split": "59:57.0"
+      },
+      {
+       "id": "bl-alexandr-mukhin",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:19:23.4"
+      }
+     ]
     },
     {
      "rank": 19,
@@ -12890,7 +13618,33 @@
      "time": "+5:34.7",
      "penalties": 2,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-nikita-cigak",
+       "pen": 0,
+       "spare": 0,
+       "split": "19:26.0"
+      },
+      {
+       "id": "bl-vytautas-strolia",
+       "pen": 0,
+       "spare": 3,
+       "split": "38:15.3"
+      },
+      {
+       "id": "bl-jokubas-mackine",
+       "pen": 0,
+       "spare": 3,
+       "split": "58:49.9"
+      },
+      {
+       "id": "bl-maksim-fomin",
+       "pen": 2,
+       "spare": 5,
+       "split": "1:19:31.9"
+      }
+     ]
     },
     {
      "rank": 20,
@@ -12904,7 +13658,33 @@
      "time": "+5:41.0",
      "penalties": 2,
      "misses": 16,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-florent-claude",
+       "pen": 0,
+       "spare": 3,
+       "split": "19:27.6"
+      },
+      {
+       "id": "bl-thierry-langer",
+       "pen": 0,
+       "spare": 3,
+       "split": "38:52.4"
+      },
+      {
+       "id": "bl-marek-mackels",
+       "pen": 2,
+       "spare": 6,
+       "split": "59:40.4"
+      },
+      {
+       "id": "bl-sam-parmantier",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:19:38.2"
+      }
+     ]
     },
     {
      "rank": 21,
@@ -12918,7 +13698,33 @@
      "time": "+7:04.7",
      "penalties": 3,
      "misses": 13,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-dmitrii-shamaev",
+       "pen": 0,
+       "spare": 0,
+       "split": "19:07.0"
+      },
+      {
+       "id": "bl-george-coltea",
+       "pen": 0,
+       "spare": 4,
+       "split": "38:44.4"
+      },
+      {
+       "id": "bl-cornel-puchianu",
+       "pen": 0,
+       "spare": 3,
+       "split": "59:02.9"
+      },
+      {
+       "id": "bl-horia-urs",
+       "pen": 3,
+       "spare": 6,
+       "split": "1:21:01.9"
+      }
+     ]
     }
    ],
    "source": "ibu",
