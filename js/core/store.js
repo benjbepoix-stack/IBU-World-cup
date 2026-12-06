@@ -158,16 +158,17 @@ function subscribeDataset(ds) {
   }
 }
 
-// Non-admin : seules les photos (accueil, pop-up) du stade de la semaine sont lues (les autres restent sur le serveur).
+// Non-admin : seules les photos (accueil, pop-up) du stade de la semaine et de la prochaine course sont lues (les autres restent sur le serveur).
 // Si les règles Firebase ne l'autorisent pas encore, l'accueil garde simplement sa photo habituelle.
-function syncStagePhotoSub(key) {
+function syncStagePhotoSub(keys) {
   if (!backend || state.isAdmin || !state.ds || !state.user) return;
-  const id = 'stagePhoto:' + (key || '');
+  const list = [...new Set(keys.filter(Boolean))];
+  const id = 'stagePhoto:' + list.join('|');
   if (subs.has(id)) return;
   unsub(k => k.startsWith('stagePhoto:'));
-  if (!key) return;
+  if (!list.length) return;
   const ds = state.ds, got = {};
-  const offs = [key, key + '--popup'].map(k => backend.db.on(`datasets/${ds}/stagePhotos/${k}`, v => {
+  const offs = list.flatMap(key => [key, key + '--popup']).map(k => backend.db.on(`datasets/${ds}/stagePhotos/${k}`, v => {
     if (state.ds !== ds) return;
     if (v) got[k] = v; else delete got[k];
     state.data = { ...state.data, stagePhotos: { ...got } }; emit();
@@ -406,12 +407,16 @@ export function league() {
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
   // Photo du stade de la semaine : remplace le fond de l'accueil et de la pop-up (Administration > Photos des étapes)
   // Aperçu demandé par l'administrateur (Photos des étapes > Voir) : les photos d'un autre stade, le temps de regarder
+  // La pop-up, elle, suit le stade de la prochaine course qu'elle annonce (dès la fin de l'étape précédente).
   { const pv = state.photoPreview && stageList.find(s => venueKey(s) === state.photoPreview);
     const ps = pv || photoStage(stageList.filter(s => s.first), t), key = venueKey(ps);
-    syncStagePhotoSub(key);
+    const ns = pv || stageList.find(s => s.last && s.last > t), nkey = venueKey(ns);
+    syncStagePhotoSub([key, nkey]);
     settings.stagePhotos = d.stagePhotos || {};
-    const home = !!(key && settings.stagePhotos[key]?.custom), popup = !!(key && settings.stagePhotos[key + '--popup']?.custom);
-    settings.stageBg = home || popup ? { key, label: stageVenue(ps), home, popup } : null; }
+    const bgOf = (st, k) => { const home = !!(k && settings.stagePhotos[k]?.custom), popup = !!(k && settings.stagePhotos[k + '--popup']?.custom);
+      return home || popup ? { key: k, label: stageVenue(st), home, popup } : null; };
+    settings.stageBg = bgOf(ps, key);
+    settings.popupBg = bgOf(ns, nkey) || settings.stageBg; }
   // Événements spéciaux, course par course (affichage)
   const stageById = Object.fromEntries(stageList.map(s => [s.id, s]));
   raceList.forEach(r => { const st = stageById[r.stageId]; r.home = !!(st?.home && r.start >= SEASON_EVENTS_FROM); r.finale = !!(st?.finale && r.start >= SEASON_EVENTS_FROM); });

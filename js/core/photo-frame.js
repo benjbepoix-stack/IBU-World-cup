@@ -12,10 +12,10 @@ const narrowScreen = () => typeof window !== 'undefined' && window.innerWidth < 
 // Cadrage d'une photo : { src, x, y, z, custom } (x, y en %, z = zoom, 1 = 100 %)
 // route « stage:<lieu> » = photo d'accueil d'un stade, « stage:<lieu>--popup » = sa photo de pop-up (settings.stagePhotos).
 // Accueil et pop-up affichent les photos du stade de la semaine (settings.stageBg) s'il y en a, sauf avec { base: true }.
-// La pop-up prend la photo d'accueil du stade si elle n'a pas la sienne.
+// La pop-up suit le stade de sa prochaine course (settings.popupBg) et prend sa photo d'accueil s'il n'a pas de photo de pop-up.
 export const POPUP_SUFFIX = '--popup';
 export function photoFrame(settings, route, { draft, base } = {}) {
-  const st = settings || {}, bg = st.stageBg;
+  const st = settings || {}, bg = route === 'aujourdhui' ? (st.popupBg || st.stageBg) : st.stageBg;
   if (!draft && !base && bg?.key) {
     const k = route === 'accueil' && bg.home ? bg.key : route === 'aujourdhui' && (bg.popup || bg.home) ? bg.key + (bg.popup ? POPUP_SUFFIX : '') : null;
     if (k) return { ...photoFrame(st, 'stage:' + k), route, hasPos: true, stage: bg };
