@@ -158,7 +158,7 @@ function subscribeDataset(ds) {
   }
 }
 
-// Non-admin : seule la photo du stade de la semaine est lue (les autres restent sur le serveur).
+// Non-admin : seules les photos (accueil, pop-up) du stade de la semaine sont lues (les autres restent sur le serveur).
 // Si les règles Firebase ne l'autorisent pas encore, l'accueil garde simplement sa photo habituelle.
 function syncStagePhotoSub(key) {
   if (!backend || state.isAdmin || !state.ds || !state.user) return;
@@ -166,11 +166,13 @@ function syncStagePhotoSub(key) {
   if (subs.has(id)) return;
   unsub(k => k.startsWith('stagePhoto:'));
   if (!key) return;
-  const ds = state.ds;
-  subs.set(id, { off: backend.db.on(`datasets/${ds}/stagePhotos/${key}`, v => {
+  const ds = state.ds, got = {};
+  const offs = [key, key + '--popup'].map(k => backend.db.on(`datasets/${ds}/stagePhotos/${k}`, v => {
     if (state.ds !== ds) return;
-    state.data = { ...state.data, stagePhotos: v ? { [key]: v } : {} }; emit();
-  }, () => {}) });
+    if (v) got[k] = v; else delete got[k];
+    state.data = { ...state.data, stagePhotos: { ...got } }; emit();
+  }, () => {}));
+  subs.set(id, { off: () => offs.forEach(f => f()) });
 }
 
 // Non-admin : on lit son propre pronostic avant le départ, et tous les pronostics après le départ.
@@ -406,8 +408,8 @@ export function league() {
   { const ps = photoStage(stageList.filter(s => s.first), t), key = venueKey(ps);
     syncStagePhotoSub(key);
     settings.stagePhotos = d.stagePhotos || {};
-    const sp = key && settings.stagePhotos[key];
-    settings.stageBg = sp?.custom ? { key, label: stageVenue(ps) } : null; }
+    const home = !!(key && settings.stagePhotos[key]?.custom), popup = !!(key && settings.stagePhotos[key + '--popup']?.custom);
+    settings.stageBg = home || popup ? { key, label: stageVenue(ps), home, popup } : null; }
   // Événements spéciaux, course par course (affichage)
   const stageById = Object.fromEntries(stageList.map(s => [s.id, s]));
   raceList.forEach(r => { const st = stageById[r.stageId]; r.home = !!(st?.home && r.start >= SEASON_EVENTS_FROM); r.finale = !!(st?.finale && r.start >= SEASON_EVENTS_FROM); });

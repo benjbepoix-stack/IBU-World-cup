@@ -449,7 +449,7 @@ const globalActions = {
     const depth = modalStack.length;
     // Pendant la semaine d'une étape qui a sa photo, c'est elle qui est affichée : on règle donc celle-là.
     const bg = store.league().settings.stageBg;
-    if (bg) openPhotoEditor('stage:' + bg.key, c, bg.label); else openPhotoEditor('aujourdhui', c);
+    if (bg) openPhotoEditor('stage:' + bg.key + '--popup', c, bg.label + ' · Pop-up'); else openPhotoEditor('aujourdhui', c);
     const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); setTimeout(refresh, 100); } });
     mo.observe(document.body, { childList: true });
   },
