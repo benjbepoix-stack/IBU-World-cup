@@ -953,7 +953,9 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .pe-format { margin: 6px 0 0; font-size: 13px; color: var(--muted, #6b7785); }
 .pe-format svg { vertical-align: -2px; margin-right: 4px; }
 .pp-prev span.pp-see { right: 8px; top: 7px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; background: rgba(255, 255, 255, .92); color: #111; padding: 3px 9px; border-radius: 999px; }
-.preview-strip { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 31; display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 8px 16px 0; padding: 11px 14px; border: 0; border-radius: 14px; background: #ffd43b; color: #1a1a1a; font: inherit; font-size: 14px; text-align: left; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+.preview-strip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 9px 14px; border: 0; border-radius: 999px; background: #ffd43b; color: #1a1a1a; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
+/* Aperçu : la page telle que la voit un joueur (aucun bouton d'administration) */
+body.photo-preview .topbar [data-nav="admin"], body.photo-preview .dh-edit { display: none !important; }
 .preview-strip[hidden] { display: none; }
 .ps-stage { margin-top: 14px; }
 .ps-head { margin: 0 0 8px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -964,7 +966,7 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .pe { display: flex; flex-direction: column; gap: 14px; }
 .pe-head h2 { margin: 0; }
 .pe-head p { margin: 2px 0 0; }
-.pe-stage { position: relative; width: 100%; max-height: 62vh; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #222; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+.pe-stage { position: relative; width: min(100%, calc(62vh * var(--ar, 1))); flex: none; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #222; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
 .pe-stage.grab { cursor: grabbing; }
 .pe-img { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; will-change: transform; }
 .pe-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(6, 12, 20, .45) 0%, rgba(6, 12, 20, .15) 40%, rgba(6, 12, 20, .2) 75%, rgba(6, 12, 20, .35) 100%); }
