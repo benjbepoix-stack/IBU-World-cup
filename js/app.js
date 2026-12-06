@@ -443,19 +443,27 @@ function openProfile() {
   }, { sheet: true });
 }
 
+let previewBack = null;   // stade regardé depuis Photos des étapes (pour y revenir)
 const globalActions = {
   'open-daily': (el, c) => openStory(c, { start: 'tir' }),
   // Photos des étapes > Voir : la vraie page d'accueil ou la vraie pop-up, avec les photos de ce stade
   'photo-preview': (el, c) => {
     if (!c.state.isAdmin) return;
     store.setPhotoPreview(el.dataset.k);
-    if (el.dataset.w === 'home') { location.hash = '#/accueil'; return; }
+    if (el.dataset.w === 'home') { previewBack = el.dataset.k; location.hash = '#/accueil'; return; }
     const depth = modalStack.length;
     openStory({ ...c, L: store.league() }, { manual: true });
     const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); store.setPhotoPreview(null); } });
     mo.observe(document.body, { childList: true });
   },
-  'photo-preview-end': () => { store.setPhotoPreview(null); location.hash = '#/admin'; },
+  // Retour dans l'admin au niveau du stade regardé, pas en haut de la page
+  'photo-preview-end': () => {
+    const k = previewBack; previewBack = null;
+    store.setPhotoPreview(null); location.hash = '#/admin';
+    if (!k) return;
+    let n = 0; const find = () => { const el = document.querySelector(`.ps-stage[data-stage="${CSS.escape(k)}"]`); if (el) el.scrollIntoView({ block: 'center' }); else if (n++ < 20) setTimeout(find, 100); };
+    setTimeout(find, 150);
+  },
   // Photo de la fenêtre « Aujourd'hui » réglable depuis la fenêtre elle-même ; l'en-tête est rafraîchi après l'enregistrement
   'daily-photo-edit': (el, c) => {
     if (!c.state.isAdmin) return;

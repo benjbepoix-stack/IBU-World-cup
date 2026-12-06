@@ -41,7 +41,7 @@ function stagePhotoCard(L) {
     const k = venueKey(s), name = stageVenue(s);
     const when = s.first ? fmtDate(s.first, { day: 'numeric', month: 'short' }) : '';
     const from = eventAnnounceFrom(s, L.stageList), soon = k !== cur && from && from > L.now && !nextShown && (nextShown = true);
-    return `<div class="ps-stage"><p class="ps-head"><b>${esc(name)}</b>${s.country ? ' ' + flag(s.country) : ''}${when ? `<span class="muted small"> · ${esc(when)}</span>` : ''}${k === cur ? ' <span class="ps-now">Cette semaine</span>' : ''}${soon ? ` <span class="muted small">· affichée dès ${esc(fmtDateTime(from))}</span>` : ''}</p>
+    return `<div class="ps-stage" data-stage="${esc(k)}"><p class="ps-head"><b>${esc(name)}</b>${s.country ? ' ' + flag(s.country) : ''}${when ? `<span class="muted small"> · ${esc(when)}</span>` : ''}${k === cur ? ' <span class="ps-now">Cette semaine</span>' : ''}${soon ? ` <span class="muted small">· affichée dès ${esc(fmtDateTime(from))}</span>` : ''}</p>
       <div class="pp-list">${tile(k, name, 'Accueil')}${tile(k + POPUP_SUFFIX, name, 'Pop-up')}</div></div>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des étapes</h2></div>
@@ -55,14 +55,21 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function bandRatio(k) {
   const w = window.innerWidth || 390, h = window.innerHeight || 844;
   if (k.startsWith('stage:')) k = k.endsWith(POPUP_SUFFIX) ? 'aujourdhui' : 'accueil';
-  if (k === 'aujourdhui') { const r = document.querySelector('.sty-photo')?.getBoundingClientRect(); return r?.width ? `${Math.round(r.width)} / ${Math.round(r.height)}` : `${Math.round(w)} / ${Math.round(h * 0.56)}`; }
+  // Pop-up : carte arrondie de la 1re page (.v-duel .sty-banner : largeur ≤ 440 px, hauteur 0,72 × largeur, au plus 36 % de l'écran)
+  if (k === 'aujourdhui') { const r = document.querySelector('.sty-banner')?.getBoundingClientRect(); if (r?.width) return `${Math.round(r.width)} / ${Math.round(r.height)}`;
+    const cw = Math.min(w - 40, 440); return `${Math.round(cw)} / ${Math.round(Math.min(cw * 0.72, h * 0.36))}`; }
   const bandH = k === 'accueil' || k === 'connexion' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
   return `${Math.round(w)} / ${Math.round(bandH)}`;
 }
+const fmtLabel = k => {
+  const kk = k.startsWith('stage:') ? (k.endsWith(POPUP_SUFFIX) ? 'aujourdhui' : 'accueil') : k;
+  return kk === 'aujourdhui' ? '<b>carte de la pop-up</b> (plus large que haute)' : kk === 'accueil' || kk === 'connexion' ? '<b>écran entier du téléphone</b> (vertical)' : '<b>bandeau en haut de la page</b>';
+};
 function editorHtml(L) {
   const t = PHOTOS.tabs[pe.k] || {}, stage = pe.k.startsWith('stage:');
   return `<div class="pe">
-    <div class="pe-head"><h2>${stage ? 'Étape' : 'Photo'} · ${esc(pe.label || t.label || pe.k)}</h2><p class="muted small howto">Un doigt : déplacer · deux doigts : zoomer</p></div>
+    <div class="pe-head"><h2>${stage ? 'Étape' : 'Photo'} · ${esc(pe.label || t.label || pe.k)}</h2><p class="muted small howto">Un doigt : déplacer · deux doigts : zoomer</p>
+      <p class="pe-format">${icon('info', 14)} Le cadre a le format réel : ${fmtLabel(pe.k)}</p></div>
     <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' || (stage && !pe.k.endsWith(POPUP_SUFFIX)) ? 'home' : ''}"></div>
       <div class="pe-frame"></div></div>
     <div class="pe-zoom"><button type="button" class="btn ghost" data-action="pe-z" data-d="-1" aria-label="Élargir">−</button>
@@ -92,7 +99,9 @@ function editorMount(wrap, L) {
   range.addEventListener('input', () => { pe.z = clampN(Number(range.value) / 100, 0.5, 3); paint(); });
   wrap.querySelector('#pe-file').addEventListener('change', async e => {
     const file = e.target.files?.[0]; if (!file) return;
-    try { pe.src = await shrinkImage(file); pe.x = 50; pe.y = 50; pe.z = 1; loadNat(); paint(); }
+    // Fond de l'accueil : plein écran du téléphone, donc plus grand et moins compressé (≈ 2400 px)
+    const big = pe.k === 'accueil' || (pe.k.startsWith('stage:') && !pe.k.endsWith(POPUP_SUFFIX));
+    try { pe.src = await shrinkImage(file, big ? { max: 2400, budget: 760e3, qualities: [0.9, 0.84, 0.78] } : { max: 1800, budget: 520e3, qualities: [0.86, 0.8] }); pe.x = 50; pe.y = 50; pe.z = 1; loadNat(); paint(); }
     catch (err) { alert(err.message); }
     e.target.value = '';
   });

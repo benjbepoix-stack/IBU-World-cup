@@ -947,7 +947,11 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .pp-prev span { position: absolute; z-index: 2; font-weight: 700; }
 .pp-label { left: 10px; top: 8px; font-size: 14px; }
 .pp-z { left: 10px; bottom: 8px; font-size: 11px; opacity: .9; }
-.pp-empty .pp-img, .pp-empty .pp-bg { filter: grayscale(.7) brightness(.7); }
+.pp-prev.pp-empty { background: var(--surface-2, #eef1f5); border: 1.5px dashed rgba(12, 32, 51, .22); color: #4a5a6a; }
+.pp-prev.pp-empty::after { display: none; }
+.pp-prev.pp-empty .pp-edit { background: #fff; color: #1a1a1a; }
+.pe-format { margin: 6px 0 0; font-size: 13px; color: var(--muted, #6b7785); }
+.pe-format svg { vertical-align: -2px; margin-right: 4px; }
 .pp-prev span.pp-see { right: 8px; top: 7px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; background: rgba(255, 255, 255, .92); color: #111; padding: 3px 9px; border-radius: 999px; }
 .preview-strip { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 31; display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 8px 16px 0; padding: 11px 14px; border: 0; border-radius: 14px; background: #ffd43b; color: #1a1a1a; font: inherit; font-size: 14px; text-align: left; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
 .preview-strip[hidden] { display: none; }
