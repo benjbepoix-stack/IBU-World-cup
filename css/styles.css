@@ -76,7 +76,8 @@ sup { font-size: 10px; }
 .page-band-img { position: absolute; inset: 0; background-size: cover; background-position: center 38%; }
 body[data-route="accueil"] .page-band-img { background-position: center 62%; }
 .page-band::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 29, 46, .82) 0%, rgba(16, 40, 61, .72) 55%, var(--bg) 100%); }
-body[data-route="accueil"] .page-band { height: 100vh; height: 100svh; max-height: 980px; }
+/* Photo d'accueil sur ~60 % de l'écran (moins agrandie, donc plus nette), puis fondu vers le fond */
+body[data-route="accueil"] .page-band { height: 62vh; height: 62svh; max-height: 640px; }
 body[data-route="accueil"] .page-band::after { background: linear-gradient(180deg, rgba(11, 29, 46, .55) 0%, rgba(11, 29, 46, .35) 40%, rgba(11, 29, 46, .62) 75%, var(--bg) 100%); }
 
 .topbar {
