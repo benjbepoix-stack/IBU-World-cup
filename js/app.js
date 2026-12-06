@@ -298,6 +298,7 @@ function shell() {
   </header>
   ${L.isDemo ? `<div class="demo-strip">${icon('info', 15)}<span>Espace <b>démonstration</b> : données fictives, séparées des données officielles.</span></div>` : ''}
   <a id="urgent-strip" class="urgent-strip" hidden href="#/pronostics"></a>
+  <button type="button" id="preview-strip" class="preview-strip" hidden data-action="photo-preview-end"></button>
   <main id="main" class="main"></main>
   <button id="update-hint" class="refresh-hint update" hidden data-action="app-update">${icon('refresh', 16)} Nouvelle version — mettre à jour</button>
   <button id="refresh-hint" class="refresh-hint" hidden data-action="force-render">${icon('refresh', 16)} Nouvelles données — actualiser</button>
@@ -318,6 +319,8 @@ function updateShell(r) {
   { let u = null, t = 0; try { const L = store.league(); u = L.urgentPred; t = L.now; } catch {}
     const strip = document.getElementById('urgent-strip');
     if (strip) { strip.hidden = !u || r.id === 'pronostics'; if (u) strip.innerHTML = `${icon('clock', 16)}<span class="grow"><b>Pronostic à faire : ${esc(raceTitle(u))}</b> · départ dans ${countdownEl(u.start, t)}</span>${icon('arrow', 16)}`; if (u) strip.setAttribute('href', `#/pronostics/${encodeURIComponent(u.id)}`); } }
+  { const ps = document.getElementById('preview-strip'), pv = store.state.photoPreview;
+    if (ps) { ps.hidden = !pv; if (pv) { let lb = pv; try { lb = store.league().settings.stageBg?.label || pv; } catch {} ps.innerHTML = `${icon('eye', 16)}<span class="grow">Aperçu des photos : <b>${esc(lb)}</b></span><b>Terminer</b>`; } } }
   { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (r.id === 'mercato' && a.dataset.nav === 'equipe') || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;
@@ -442,6 +445,17 @@ function openProfile() {
 
 const globalActions = {
   'open-daily': (el, c) => openStory(c, { start: 'tir' }),
+  // Photos des étapes > Voir : la vraie page d'accueil ou la vraie pop-up, avec les photos de ce stade
+  'photo-preview': (el, c) => {
+    if (!c.state.isAdmin) return;
+    store.setPhotoPreview(el.dataset.k);
+    if (el.dataset.w === 'home') { location.hash = '#/accueil'; return; }
+    const depth = modalStack.length;
+    openStory({ ...c, L: store.league() }, { manual: true });
+    const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); store.setPhotoPreview(null); } });
+    mo.observe(document.body, { childList: true });
+  },
+  'photo-preview-end': () => { store.setPhotoPreview(null); location.hash = '#/admin'; },
   // Photo de la fenêtre « Aujourd'hui » réglable depuis la fenêtre elle-même ; l'en-tête est rafraîchi après l'enregistrement
   'daily-photo-edit': (el, c) => {
     if (!c.state.isAdmin) return;

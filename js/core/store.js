@@ -405,7 +405,9 @@ export function league() {
   });
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
   // Photo du stade de la semaine : remplace le fond de l'accueil et de la pop-up (Administration > Photos des étapes)
-  { const ps = photoStage(stageList.filter(s => s.first), t), key = venueKey(ps);
+  // Aperçu demandé par l'administrateur (Photos des étapes > Voir) : les photos d'un autre stade, le temps de regarder
+  { const pv = state.photoPreview && stageList.find(s => venueKey(s) === state.photoPreview);
+    const ps = pv || photoStage(stageList.filter(s => s.first), t), key = venueKey(ps);
     syncStagePhotoSub(key);
     settings.stagePhotos = d.stagePhotos || {};
     const home = !!(key && settings.stagePhotos[key]?.custom), popup = !!(key && settings.stagePhotos[key + '--popup']?.custom);
@@ -623,6 +625,7 @@ export function league() {
 }
 
 // Aperçu du résumé de la semaine un autre jour que le lundi (administrateur, sur cet appareil)
+export function setPhotoPreview(key) { state.photoPreview = key || null; version++; emit(); }
 export const weeklyPreview = () => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } };
 export function toggleWeeklyPreview() { try { localStorage.setItem('lpg-weekly-preview', weeklyPreview() ? '0' : '1'); } catch { /* stockage indisponible */ } version++; emit(); }
 
