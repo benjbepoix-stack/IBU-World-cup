@@ -320,7 +320,8 @@ function updateShell(r) {
     const strip = document.getElementById('urgent-strip');
     if (strip) { strip.hidden = !u || r.id === 'pronostics'; if (u) strip.innerHTML = `${icon('clock', 16)}<span class="grow"><b>Pronostic à faire : ${esc(raceTitle(u))}</b> · départ dans ${countdownEl(u.start, t)}</span>${icon('arrow', 16)}`; if (u) strip.setAttribute('href', `#/pronostics/${encodeURIComponent(u.id)}`); } }
   { const ps = document.getElementById('preview-strip'), pv = store.state.photoPreview;
-    if (ps) { ps.hidden = !pv; if (pv) { let lb = pv; try { lb = store.league().settings.stageBg?.label || pv; } catch {} ps.innerHTML = `${icon('eye', 16)}<span class="grow">Aperçu des photos : <b>${esc(lb)}</b></span><b>Terminer</b>`; } } }
+    document.body.classList.toggle('photo-preview', !!pv);
+    if (ps) { ps.hidden = !pv; if (pv) { let lb = pv; try { lb = store.league().settings.stageBg?.label || pv; } catch {} ps.innerHTML = `${icon('eye', 15)}<span>Aperçu ${esc(lb)}</span><b>· Terminer</b>`; } } }
   { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (r.id === 'mercato' && a.dataset.nav === 'equipe') || (more && a.dataset.nav === 'plus')));
   const off = $('#offline'); if (off) off.hidden = store.state.online;

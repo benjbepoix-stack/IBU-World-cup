@@ -5,7 +5,7 @@ import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty,
 import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
 import { PHOTOS } from '../config/photos.js';
-import { photoFrame, layerStyles, shrinkImage, POPUP_SUFFIX } from '../core/photo-frame.js';
+import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, POPUP_SUFFIX } from '../core/photo-frame.js';
 import { openSignupDemo } from './signup-demo.js';
 
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
@@ -70,7 +70,7 @@ function editorHtml(L) {
   return `<div class="pe">
     <div class="pe-head"><h2>${stage ? 'Étape' : 'Photo'} · ${esc(pe.label || t.label || pe.k)}</h2><p class="muted small howto">Un doigt : déplacer · deux doigts : zoomer</p>
       <p class="pe-format">${icon('info', 14)} Le cadre a le format réel : ${fmtLabel(pe.k)}</p></div>
-    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' || (stage && !pe.k.endsWith(POPUP_SUFFIX)) ? 'home' : ''}"></div>
+    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)};--ar:${(([a, b]) => (a / b).toFixed(4))(bandRatio(pe.k).split('/').map(Number))}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' || (stage && !pe.k.endsWith(POPUP_SUFFIX)) ? 'home' : ''}"></div>
       <div class="pe-frame"></div></div>
     <div class="pe-zoom"><button type="button" class="btn ghost" data-action="pe-z" data-d="-1" aria-label="Élargir">−</button>
       <input type="range" min="50" max="300" step="1" id="pe-range" aria-label="Zoom"><b id="pe-zv"></b>
@@ -94,14 +94,15 @@ function editorMount(wrap, L) {
     range.value = Math.round(pe.z * 100); zv.textContent = `${Math.round(pe.z * 100)} %`;
     wrap.querySelector('#pe-orig').hidden = !pe.src;
   };
-  pe.paint = paint; pe.reload = loadNat;
+  pe.paint = paint; pe.reload = loadNat; pe.stageEl = stage;
   loadNat(); paint();
   range.addEventListener('input', () => { pe.z = clampN(Number(range.value) / 100, 0.5, 3); paint(); });
   wrap.querySelector('#pe-file').addEventListener('change', async e => {
     const file = e.target.files?.[0]; if (!file) return;
     // Fond de l'accueil : plein écran du téléphone, donc plus grand et moins compressé (≈ 2400 px)
     const big = pe.k === 'accueil' || (pe.k.startsWith('stage:') && !pe.k.endsWith(POPUP_SUFFIX));
-    try { pe.src = await shrinkImage(file, big ? { max: 2400, budget: 760e3, qualities: [0.9, 0.84, 0.78] } : { max: 1800, budget: 520e3, qualities: [0.86, 0.8] }); pe.x = 50; pe.y = 50; pe.z = 1; loadNat(); paint(); }
+    // Accueil : on garde l'image en haute définition pendant le réglage ; seule la partie cadrée est enregistrée (bakeFrame)
+    try { pe.src = await shrinkImage(file, big ? { max: 4096, budget: Infinity, qualities: [0.92] } : { max: 1800, budget: 520e3, qualities: [0.86, 0.8] }); pe.fresh = big; pe.x = 50; pe.y = 50; pe.z = 1; loadNat(); paint(); }
     catch (err) { alert(err.message); }
     e.target.value = '';
   });
@@ -147,9 +148,15 @@ export function openPhotoEditor(k, c, label) {
       'pe-reset': () => { const d = photoFrame({}, k); pe.x = pe.src ? 50 : d.x; pe.y = pe.src ? 50 : d.y; pe.z = 1; pe.paint(); },
       'pe-orig': () => { pe.src = null; const d = photoFrame({}, k); pe.x = d.x; pe.y = d.y; pe.z = 1; pe.reload(); pe.paint(); },
       'pe-save': async (b, cc) => {
-        const { x, y, z, src } = pe;
-        const pos = `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`, zoom = Math.round(z * 100) / 100;
+        const { x, y, z } = pe;
+        let src = pe.src, pos = `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`, zoom = Math.round(z * 100) / 100;
         const ok = await cc.run(async () => {
+          // Nouvelle photo d'accueil : on n'enregistre que la partie cadrée, en haute définition
+          if (pe.fresh && src) {
+            const r = pe.stageEl.getBoundingClientRect();
+            if (z >= 1) ({ custom: src, pos, zoom } = await bakeFrame(src, { W: r.width, H: r.height, x, y, z }));
+            else src = await recompress(src);
+          }
           // La page de connexion s'affiche avant la connexion : sa photo va dans un espace public, pas dans les réglages de la ligue.
           if (stageKey) await cc.store.admin.saveStagePhoto(stageKey, src ? { pos, zoom, custom: src } : null);
           else if (k === 'connexion') await cc.store.admin.saveLoginPhoto({ pos, zoom, custom: src || null });
