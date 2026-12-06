@@ -1870,26 +1870,7 @@ body::before {
 .st-val { display: flex; flex-direction: column; align-items: flex-end; }
 .st-gap { color: var(--muted); font-size: 11.5px; font-weight: 500; }
 
-/* Story page 1 : variantes « qui donnent envie » (aperçu) */
-.sty-squad { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 12px 14px; box-shadow: 0 0 0 1px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); }
-.sty-squad b { display: block; font-size: 15px; color: #0c1620; } .sty-squad small { color: #6c7e8f; font-size: 13px; }
-.sty-avs { display: flex; flex: none; } .sty-avs .avatar { border: 2px solid #fff; margin-left: -6px; } .sty-avs .avatar:first-child { margin-left: 0; }
-.sty-avs.sm .avatar { margin-left: -5px; }
-/* Affiche */
-.sty-page.sty-course.v-affiche { background: #07121d; padding-top: 0; justify-content: flex-end; color: #fff; }
-.v-affiche .sty-poster { position: absolute; inset: 0 0 30% 0; }
-.v-affiche .sty-poster .sty-photo::after { background: linear-gradient(180deg, rgba(7, 18, 29, .35) 0%, rgba(7, 18, 29, 0) 25%, rgba(7, 18, 29, .6) 70%, #07121d 100%); }
-.v-affiche .sty-race { padding: 0 4px; margin-top: 0; }
-.v-affiche .sty-race h1 { font-size: 42px; }
-.v-affiche .sty-count { font-size: 17px; padding: 11px 16px; background: #ffd23f; color: #0c1620; text-shadow: none; box-shadow: 0 8px 24px rgba(255, 210, 63, .35); }
-.sty-glass { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sty-glass div { text-align: center; padding: 12px 4px; border-radius: 16px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.sty-glass b { display: block; font: 700 24px/1 var(--display); } .sty-glass b sup { font-size: 12px; }
-.sty-glass b.ok { color: #5fe0a0; } .sty-glass b.warn { color: #ffd23f; }
-.sty-glass small { display: block; margin-top: 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
-.v-affiche .sty-squad { position: relative; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
-.v-affiche .sty-squad b { color: #fff; } .v-affiche .sty-squad small { color: rgba(255, 255, 255, .7); }
-.v-affiche .sty-avs .avatar { border-color: #07121d; }
+/* Story page 1 : duel + tendance */
 /* Duel */
 .sty-duel { background: linear-gradient(135deg, #0c2033, #17406a); color: #fff; border-radius: 22px; padding: 16px 16px 14px; box-shadow: 0 12px 28px rgba(12, 32, 51, .25); }
 .sty-duel-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
@@ -1901,16 +1882,6 @@ body::before {
 .sty-duel .vs small { display: block; font-size: 12px; color: rgba(255, 255, 255, .7); margin-top: 4px; }
 .sty-duel p { margin: 12px 0 0; text-align: center; font-size: 14.5px; color: rgba(255, 255, 255, .85); }
 .sty-duel p b { color: #fff; }
-/* Actions */
-.sty-kicker { margin: 2px 2px 0; font: 600 12.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: #6c7e8f; }
-.sty-act { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 13px 14px; box-shadow: 0 0 0 1px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); }
-.sty-act .ic { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #e8f1fb; color: var(--accent); }
-.sty-act b { display: block; font-size: 15.5px; color: #0c1620; } .sty-act small { color: #6c7e8f; font-size: 13px; }
-.sty-act.todo { background: #fff6d6; box-shadow: 0 0 0 1.5px #f2c94c, 0 6px 18px rgba(120, 80, 10, .08); } .sty-act.todo .ic { background: #ffd23f; color: #0c1620; }
-.sty-act.done .ic { background: #dff5ea; color: #1a9e5c; }
-.sty-act.team .ic { background: none; width: auto; }
-.sty-act.tir .ic { background: #eef0ff; color: #5b5bd6; }
-
 /* Tendance (story, duel) */
 .sty-trend { background: #fff; border-radius: 18px; padding: 12px 14px 6px; box-shadow: 0 0 0 1px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); }
 .sty-trend-h { display: flex; align-items: center; gap: 8px; color: #0c1620; }

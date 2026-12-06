@@ -61,8 +61,8 @@ function pageRace(L, isAdmin) {
       <div><b>${fmtPts(me.general)}</b><small>points</small></div>
       <div><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></div>
     </div>` : '';
-  const V = (() => { try { return localStorage.getItem('mpb-sty-v') || ''; } catch { return ''; } })();
-  if (me && r && V) return pageRaceV(L, V, { ls, edit, head, rank, n, r });
+  // Page 1 : photo + duel avec le joueur juste devant + tendance de la course
+  if (me && r) return pageRaceDuel(L, { ls, edit, head, rank, r });
   return { key: 'course', label: 'Le Petit Globe', html: `
     <div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}
       <div class="sty-race">${head}</div></div>
@@ -132,37 +132,20 @@ function trendCard(L, r) {
     ${out ? `<p class="sty-out">${out} de tes biathlètes ne ${out > 1 ? 'sont' : 'est'} pas qualifié${out > 1 ? 's' : ''}</p>` : ''}</div>`;
 }
 
-// Variantes « qui donnent envie » (aperçu : localStorage mpb-sty-v = affiche | duel | actions)
-function pageRaceV(L, V, { ls, edit, head, rank, n, r }) {
+// Duel avec le joueur juste devant (ou le 2e si je suis 1er), puis la tendance de la course
+function pageRaceDuel(L, { ls, edit, head, rank, r }) {
   const me = L.me;
-  const mine = (me.roster || []).map(x => x.athlete).filter(a => a && (r.gender === 'M' || r.gender === 'F' ? a.gender === r.gender : true));
-  const strip = mine.length ? `<div class="sty-squad"><span class="sty-avs">${mine.slice(0, 5).map(a => avatar(a, 34)).join('')}</span><span><b>${mine.length} de tes biathlètes</b><small>au départ de cette course</small></span></div>` : '';
   const sorted = [...(L.participants || [])].sort((a, b) => (b.general || 0) - (a.general || 0));
   const i = sorted.findIndex(p => p.uid === me.uid), rival = i > 0 ? sorted[i - 1] : sorted[1];
-  const predDone = !(L.pendingPred && L.pendingPred.id === r.id);
   const banner = `<div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}<div class="sty-race">${head}</div></div>`;
-  if (V === 'affiche') return { key: 'course v-affiche', dark: true, label: 'Le Petit Globe', html: `
-    <div class="sty-poster"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}</div>
-    <div class="sty-race">${head}</div>
-    <div class="sty-glass"><div><b>${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup></b><small>sur ${n}</small></div><div><b>${fmtPts(me.general)}</b><small>points</small></div><div><b class="${predDone ? 'ok' : 'warn'}">${predDone ? '✓' : '!'}</b><small>${predDone ? 'prono fait' : 'prono à faire'}</small></div></div>
-    ${strip}` };
-  if (V === 'duel') {
-    const gap = rival ? Math.abs((me.general || 0) - (rival.general || 0)) : 0;
-    const ahead = rank === 1;
-    const duel = rival ? `<div class="sty-duel">
-      <div class="sty-duel-row"><span class="who me">${userAvatar(me, 44)}<b>Toi</b><small>${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup></small></span>
-        <span class="vs">${ahead ? '+' : '−'}${fmtPts(Math.round(gap * 10) / 10)}<small>pts</small></span>
-        <span class="who">${userAvatar(rival, 44)}<b>${esc(rival.name)}</b><small>${rival.rank_general}<sup>${rival.rank_general === 1 ? 'er' : 'e'}</sup></small></span></div>
-      <p>${ahead ? `Garde ta couronne : <b>${esc(rival.name)}</b> est à ${fmtPts(Math.round(gap * 10) / 10)} pts.` : `Il te manque <b>${fmtPts(Math.round(gap * 10) / 10)} pts</b> pour passer ${esc(rival.name)}.`}</p></div>` : '';
-    return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${duel}${trendCard(L, r)}</div>` };
-  }
-  const w = windOfDay(L.minigame?.day);
-  const tile = (cls, ic, t, sub) => `<div class="sty-act ${cls}"><span class="ic">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span></div>`;
-  return { key: 'course v-actions', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet"><p class="sty-kicker">Avant le départ</p>
-    ${tile(predDone ? 'done' : 'todo', predDone ? icon('check', 20) : picto('star', { size: 20 }), predDone ? 'Prono enregistré' : 'Fais ton prono', predDone ? 'Tu peux encore le modifier' : 'Pronostique le podium')}
-    ${tile('team', `<span class="sty-avs sm">${mine.slice(0, 3).map(a => avatar(a, 26)).join('')}</span>`, `${mine.length} biathlètes au départ`, 'Tes points se jouent ici')}
-    ${L.minigame?.mine ? '' : tile('tir', picto('tir', { size: 20 }), 'Tir du jour', `Vent ${esc(w?.label || 'du jour')} · 5/5 pour gagner`)}
-    </div>` };
+  const gap = rival ? Math.round(Math.abs((me.general || 0) - (rival.general || 0)) * 10) / 10 : 0;
+  const ahead = rank === 1;
+  const duel = rival ? `<div class="sty-duel">
+    <div class="sty-duel-row"><span class="who me">${userAvatar(me, 44)}<b>Toi</b><small>${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup></small></span>
+      <span class="vs">${ahead ? '+' : '−'}${fmtPts(gap)}<small>pts</small></span>
+      <span class="who">${userAvatar(rival, 44)}<b>${esc(rival.name)}</b><small>${rival.rank_general}<sup>${rival.rank_general === 1 ? 'er' : 'e'}</sup></small></span></div>
+    <p>${ahead ? `Garde ta couronne : <b>${esc(rival.name)}</b> est à ${fmtPts(gap)} pts.` : `Il te manque <b>${fmtPts(gap)} pts</b> pour passer ${esc(rival.name)}.`}</p></div>` : '';
+  return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${duel}${trendCard(L, r)}</div>` };
 }
 
 export function pageTir(L) {
