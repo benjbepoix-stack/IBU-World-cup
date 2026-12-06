@@ -216,10 +216,12 @@ export default {
     // Historique groupé par étape : total de l'étape en tête, une ligne par course
     const hGroups = [];
     for (const r of history) { const k = r.stageId || r.id; let g = hGroups[hGroups.length - 1]; if (!g || g.k !== k) hGroups.push(g = { k, st: r.stage, rows: [], money: 0 }); const u = L.scores[r.id]?.users?.[uid]; g.rows.push({ r, u }); g.money += u?.predMoney || 0; }
-    const histHtml = history.length ? hGroups.map(g => `<div class="ph-group">
-      <div class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b><span class="ph-total ${g.money ? 'pos' : ''}">${fmtM(g.money, true)}</span></div>
+    // Étapes repliées, sauf celle en cours
+    const curSt = L.stageWinner?.current?.stage?.id;
+    const histHtml = history.length ? hGroups.map(g => `<details class="ph-group" ${g.k === curSt ? 'open' : ''}>
+      <summary class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b><span class="ph-total ${g.money ? 'pos' : ''}">${fmtM(g.money, true)}</span>${icon('down', 14)}</summary>
       ${g.rows.map(({ r, u }) => `<a class="ph-row" href="#/resultats/${esc(r.id)}/pronos"><span class="grow">${esc(raceTitle(r))}</span><span class="muted small">${u?.predicted ? `${u.predHits} bon${u.predHits > 1 ? 's' : ''}` : 'pas de prono'}</span><b class="${u?.predMoney ? 'pos' : ''}">${u?.predicted ? fmtM(u.predMoney, true) : '—'}</b>${icon('chevron', 14)}</a>`).join('')}
-    </div>`).join('') : empty('Pas encore d\'historique', 'Vos gains apparaîtront après la validation des premiers résultats.');
+    </details>`).join('') : empty('Pas encore d\'historique', 'Vos gains apparaîtront après la validation des premiers résultats.');
 
     return `
     <section class="page-head"><div><p class="eyebrow">Pronostics ${demoBadge(L)}</p><h1>Mes pronostics</h1></div>

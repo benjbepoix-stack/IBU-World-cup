@@ -1843,6 +1843,12 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .pf-lock { margin: 0; text-align: center; display: flex; gap: 5px; align-items: center; justify-content: center; }
 .ph-group + .ph-group { margin-top: 14px; }
 .ph-group .pg-head { margin-bottom: 4px; }
+.ph-group > summary.pg-head { list-style: none; cursor: pointer; flex-wrap: nowrap; }
+.ph-group > summary.pg-head::-webkit-details-marker { display: none; }
+.ph-group > summary.pg-head b { flex: 1; }
+.ph-group > summary.pg-head .ico { color: var(--muted); transition: transform .2s; }
+.ph-group[open] > summary.pg-head .ico { transform: rotate(180deg); }
+.ph-group:not([open]) + .ph-group { margin-top: 6px; }
 .ph-total { margin-left: auto; font-weight: 700; }
 .ph-total.pos { color: #1f9d55; }
 .ph-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; color: var(--text); border-top: 1px solid var(--line, rgba(12, 32, 51, .08)); font-size: 14.5px; }
