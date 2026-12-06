@@ -447,7 +447,9 @@ const globalActions = {
     if (!c.state.isAdmin) return;
     const refresh = () => { const h = document.querySelector('.sty-photo'); if (!h) return; const t = document.createElement('div'); t.innerHTML = storyPhotoHtml(store.league()); h.replaceWith(t.firstElementChild); };
     const depth = modalStack.length;
-    openPhotoEditor('aujourdhui', c);
+    // Pendant la semaine d'une étape qui a sa photo, c'est elle qui est affichée : on règle donc celle-là.
+    const bg = store.league().settings.stageBg;
+    if (bg) openPhotoEditor('stage:' + bg.key, c, bg.label); else openPhotoEditor('aujourdhui', c);
     const mo = new MutationObserver(() => { if (modalStack.length <= depth) { mo.disconnect(); setTimeout(refresh, 100); } });
     mo.observe(document.body, { childList: true });
   },

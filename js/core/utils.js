@@ -23,6 +23,17 @@ export function eventAnnounceFrom(s, stageList = []) {
 }
 export const eventAnnounced = (s, t, stageList = []) => !!(s?.first && s.last && s.last > t && t >= eventAnnounceFrom(s, stageList));
 
+// Photo d'étape (fond de l'accueil et de la pop-up) : une par stade, repérée par le nom du lieu.
+export const stageVenue = s => s ? (s.location || String(s.name || '').replace(/^.*?(world cup|world championships|coupe du monde)\s*(biathlon)?\s*/i, '') || s.name || '') : '';
+export const venueKey = s => stageVenue(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Étape « de la semaine » : la photo bascule à la même heure que les annonces d'événements (lundi de la semaine
+// de l'étape, jamais avant la fin de l'étape précédente) ; avant la 1re étape, aucune ; après la dernière, elle reste.
+export function photoStage(stageList = [], t = Date.now()) {
+  let cur = null;
+  for (const s of stageList) { const from = eventAnnounceFrom(s, stageList); if (from !== null && from <= t && (!cur || s.first > cur.first)) cur = s; }
+  return cur;
+}
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 

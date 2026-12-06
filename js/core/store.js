@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOME_NATI
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
-import { values, entries, round1 } from './utils.js';
+import { values, entries, round1, photoStage, venueKey, stageVenue } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
 const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
@@ -134,7 +134,7 @@ function startData() {
 
 function subscribeDataset(ds) {
   if (state.ds === ds) return;
-  unsub(k => k.startsWith('ds:') || k.startsWith('pred:'));
+  unsub(k => k.startsWith('ds:') || k.startsWith('pred:') || k.startsWith('stagePhoto:'));
   state.ds = ds; state.data = {}; state.predictions = {}; state.dataLoaded = false;
   if (state.isAdmin) {
     sub('ds:all', `datasets/${ds}`, v => {
@@ -156,6 +156,21 @@ function subscribeDataset(ds) {
       emit();
     });
   }
+}
+
+// Non-admin : seule la photo du stade de la semaine est lue (les autres restent sur le serveur).
+// Si les règles Firebase ne l'autorisent pas encore, l'accueil garde simplement sa photo habituelle.
+function syncStagePhotoSub(key) {
+  if (!backend || state.isAdmin || !state.ds || !state.user) return;
+  const id = 'stagePhoto:' + (key || '');
+  if (subs.has(id)) return;
+  unsub(k => k.startsWith('stagePhoto:'));
+  if (!key) return;
+  const ds = state.ds;
+  subs.set(id, { off: backend.db.on(`datasets/${ds}/stagePhotos/${key}`, v => {
+    if (state.ds !== ds) return;
+    state.data = { ...state.data, stagePhotos: v ? { [key]: v } : {} }; emit();
+  }, () => {}) });
 }
 
 // Non-admin : on lit son propre pronostic avant le départ, et tous les pronostics après le départ.
@@ -387,6 +402,12 @@ export function league() {
     s.finale = s.id === finaleId && (s.last || 0) >= SEASON_EVENTS_FROM;
   });
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
+  // Photo du stade de la semaine : remplace le fond de l'accueil et de la pop-up (Administration > Photos des étapes)
+  { const ps = photoStage(stageList.filter(s => s.first), t), key = venueKey(ps);
+    syncStagePhotoSub(key);
+    settings.stagePhotos = d.stagePhotos || {};
+    const sp = key && settings.stagePhotos[key];
+    settings.stageBg = sp?.custom ? { key, label: stageVenue(ps) } : null; }
   // Événements spéciaux, course par course (affichage)
   const stageById = Object.fromEntries(stageList.map(s => [s.id, s]));
   raceList.forEach(r => { const st = stageById[r.stageId]; r.home = !!(st?.home && r.start >= SEASON_EVENTS_FROM); r.finale = !!(st?.finale && r.start >= SEASON_EVENTS_FROM); });
@@ -871,6 +892,7 @@ export const admin = {
     await db().update(u);
   },
   saveLoginPhoto: p => db().set('public/loginPhoto', p),
+  saveStagePhoto: (key, p) => db().set(dsPath(`stagePhotos/${key}`), p),
   saveSettings: s => db().update(Object.fromEntries(Object.entries(s).map(([k, v]) => [dsPath(`settings/${k}`), v]))),
   saveScoring: s => db().set(dsPath('scoring'), s),
   saveRewards: r => db().set(dsPath('rewards'), r),

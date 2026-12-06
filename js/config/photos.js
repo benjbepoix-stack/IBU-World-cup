@@ -11,8 +11,11 @@ export const PHOTOS = {
   heroMobile: 'assets/photos/grand-bornand-portrait.webp',
   // Une photo par onglet (fournies par l'organisateur de la ligue) et le cadrage par défaut (horizontal % vertical %).
   // L'administrateur peut recadrer chaque photo dans Administration > Ligue > Photos des onglets.
+  // Photos d'étape (une par stade) : Administration > Ligue > Photos des étapes ; elles remplacent alors
+  // la photo de l'accueil et de la pop-up pendant la semaine de l'étape.
   tabs: {
     accueil:    { src: 'assets/photos/grand-bornand-portrait.webp', pos: '42% 50%', label: 'Accueil' },
+    aujourdhui: { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 40%', label: 'Pop-up · 1re page' },
     equipe:     { src: 'assets/photos/tab-equipe.webp',     pos: '50% 30%', label: 'Équipe' },
     mercato:    { src: 'assets/photos/tab-mercato.webp',    pos: '50% 38%', label: 'Mercato' },
     pronostics: { src: 'assets/photos/tab-pronostics.webp', pos: '50% 42%', label: 'Pronos' },
@@ -21,7 +24,6 @@ export const PHOTOS = {
     classement: { src: 'assets/photos/tab-classement.webp', pos: '50% 55%', label: 'Classement' },
     discussion: { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 60%', label: 'Discussion' },
     trophees:   { src: 'assets/photos/tab-equipe.webp',     pos: '50% 30%', label: 'Trophées' },
-    aujourdhui: { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 40%', label: 'Fenêtre « Aujourd\'hui »' },
     admin:      { src: 'assets/photos/grand-bornand-1920.webp', pos: '50% 40%', label: 'Administration' },
     // Page de connexion : visible avant de se connecter, donc enregistrée dans public/loginPhoto (lisible par tous)
     connexion:  { src: 'assets/photos/grand-bornand-portrait.webp', pos: '42% 50%', label: 'Connexion' },
