@@ -67,6 +67,33 @@ function pageRace(L, isAdmin) {
     <div class="sty-sheet">${stats}${rows}</div>` };
 }
 
+// Tendance avant la course : en poursuite, les mieux placés au départ (ordre du sprint) ; sinon les biathlètes en forme
+// (moyenne de points sur leurs 3 dernières courses, flèche selon la dernière place comparée à la précédente).
+function trendCard(L, r) {
+  const mineIds = new Set((L.me?.roster || []).map(x => x.id));
+  const okG = a => a && (r.gender === 'M' || r.gender === 'F' ? a.gender === r.gender : true);
+  const mineTag = id => mineIds.has(id) ? '<span class="sty-mine">ton équipe</span>' : '';
+  const row = (a, right, sub) => `<li>${avatar(a, 32)}<span class="grow"><b>${esc(a.name)} ${flag(a.nation)}</b><small>${sub}${mineTag(a.id)}</small></span>${right}</li>`;
+  if (r.format === 'pursuit' && r.startRanks) {
+    const order = Object.entries(r.startRanks).sort((x, y) => x[1] - y[1]).map(([id, rk]) => ({ a: L.athletes[id] ? { id, ...L.athletes[id] } : null, rk })).filter(x => x.a);
+    const top = order.slice(0, 3);
+    const myBest = order.find(x => mineIds.has(x.a.id) && !top.includes(x));
+    const list = [...top, ...(myBest ? [myBest] : [])];
+    return `<div class="sty-trend"><div class="sty-trend-h">${picto('flag', { size: 18 })}<b>Bien placés au départ</b><small>ordre du sprint</small></div>
+      <ol>${list.map(x => row(x.a, `<span class="sty-start">${x.rk}<sup>${x.rk === 1 ? 'er' : 'e'}</sup></span>`, x.rk === 1 ? 'Part en tête' : 'Au départ de la poursuite')).join('')}</ol></div>`;
+  }
+  const form = L.athleteList.filter(okG).map(a => {
+    const last = (L.stats[a.id]?.last || []).filter(x => x.rank);
+    if (last.length < 2) return null;
+    const l3 = last.slice(0, 3), avg = l3.reduce((n, x) => n + (x.pts || 0), 0) / l3.length;
+    return { a, avg, ranks: l3.map(x => x.rank), d: last[1].rank - last[0].rank };
+  }).filter(Boolean).sort((x, y) => y.avg - x.avg).slice(0, 3);
+  if (!form.length) return '';
+  const arrow = d => d > 0 ? '<span class="tr up">▲</span>' : d < 0 ? '<span class="tr down">▼</span>' : '<span class="tr eq">▶</span>';
+  return `<div class="sty-trend"><div class="sty-trend-h">${icon('bolt', 18)}<b>En forme</b><small>3 dernières courses</small></div>
+    <ol>${form.map(x => row(x.a, `${arrow(x.d)}`, x.ranks.map(k => `<i class="${k <= 3 ? 'pod' : ''}">${k}</i>`).join(''))).join('')}</ol></div>`;
+}
+
 // Variantes « qui donnent envie » (aperçu : localStorage mpb-sty-v = affiche | duel | actions)
 function pageRaceV(L, V, { ls, edit, head, rank, n, r }) {
   const me = L.me;
@@ -85,11 +112,11 @@ function pageRaceV(L, V, { ls, edit, head, rank, n, r }) {
     const gap = rival ? Math.abs((me.general || 0) - (rival.general || 0)) : 0;
     const ahead = rank === 1;
     const duel = rival ? `<div class="sty-duel">
-      <div class="sty-duel-row"><span class="who me">${userAvatar(me, 52)}<b>Toi</b><small>${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup></small></span>
+      <div class="sty-duel-row"><span class="who me">${userAvatar(me, 44)}<b>Toi</b><small>${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup></small></span>
         <span class="vs">${ahead ? '+' : '−'}${fmtPts(Math.round(gap * 10) / 10)}<small>pts</small></span>
-        <span class="who">${userAvatar(rival, 52)}<b>${esc(rival.name)}</b><small>${rival.rank_general}<sup>${rival.rank_general === 1 ? 'er' : 'e'}</sup></small></span></div>
+        <span class="who">${userAvatar(rival, 44)}<b>${esc(rival.name)}</b><small>${rival.rank_general}<sup>${rival.rank_general === 1 ? 'er' : 'e'}</sup></small></span></div>
       <p>${ahead ? `Garde ta couronne : <b>${esc(rival.name)}</b> est à ${fmtPts(Math.round(gap * 10) / 10)} pts.` : `Il te manque <b>${fmtPts(Math.round(gap * 10) / 10)} pts</b> pour passer ${esc(rival.name)}.`}</p></div>` : '';
-    return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${duel}${strip}</div>` };
+    return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${duel}${trendCard(L, r)}</div>` };
   }
   const w = windOfDay(L.minigame?.day);
   const tile = (cls, ic, t, sub) => `<div class="sty-act ${cls}"><span class="ic">${ic}</span><span class="grow"><b>${t}</b><small>${sub}</small></span></div>`;
