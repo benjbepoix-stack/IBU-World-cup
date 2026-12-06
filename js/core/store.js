@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOME_NATI
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
-import { values, entries, round1, photoStage, venueKey, stageVenue } from './utils.js';
+import { values, entries, round1, homeStage, venueKey, stageVenue } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
 const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
@@ -405,11 +405,11 @@ export function league() {
     s.finale = s.id === finaleId && (s.last || 0) >= SEASON_EVENTS_FROM;
   });
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
-  // Photo du stade de la semaine : remplace le fond de l'accueil et de la pop-up (Administration > Photos des étapes)
+  // Photo du stade affiché sur l'accueil (même bascule que son texte : 6 h après la dernière course de l'étape)
   // Aperçu demandé par l'administrateur (Photos des étapes > Voir) : les photos d'un autre stade, le temps de regarder
   // La pop-up, elle, suit le stade de la prochaine course qu'elle annonce (dès la fin de l'étape précédente).
   { const pv = state.photoPreview && stageList.find(s => venueKey(s) === state.photoPreview);
-    const ps = pv || photoStage(stageList.filter(s => s.first), t), key = venueKey(ps);
+    const ps = pv || homeStage(stageList, t), key = venueKey(ps);
     const ns = pv || stageList.find(s => s.last && s.last > t), nkey = venueKey(ns);
     syncStagePhotoSub([key, nkey]);
     settings.stagePhotos = d.stagePhotos || {};

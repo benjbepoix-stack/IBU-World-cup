@@ -1,5 +1,5 @@
 // Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
-import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, photoStage, venueKey, stageVenue, eventAnnounceFrom } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, homeStage, venueKey, stageVenue } from '../core/utils.js';
 import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
@@ -27,7 +27,7 @@ function photoCard(L) {
 
 // Photos des étapes : deux par stade (accueil, pop-up) ; pendant la semaine de l'étape, elles remplacent les photos habituelles.
 function stagePhotoCard(L) {
-  const seen = new Set(), cur = venueKey(photoStage(L.stageList.filter(s => s.first), L.now));
+  const seen = new Set(), curSt = homeStage(L.stageList, L.now), cur = venueKey(curSt);
   let nextShown = false;
   const tile = (k, name, what) => {
     const f = photoFrame(L.settings, 'stage:' + k), ls = layerStyles(f);
@@ -40,12 +40,13 @@ function stagePhotoCard(L) {
   const rows = L.stageList.filter(s => { const k = venueKey(s); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(s => {
     const k = venueKey(s), name = stageVenue(s);
     const when = s.first ? fmtDate(s.first, { day: 'numeric', month: 'short' }) : '';
-    const from = eventAnnounceFrom(s, L.stageList), soon = k !== cur && from && from > L.now && !nextShown && (nextShown = true);
+    // l'accueil passe à l'étape suivante 6 h après la dernière course de l'étape en cours
+    const from = curSt?.last ? curSt.last + 6 * 3600e3 : 0, soon = k !== cur && curSt && s.first > curSt.first && from > L.now && !nextShown && (nextShown = true);
     return `<div class="ps-stage" data-stage="${esc(k)}"><p class="ps-head"><b>${esc(name)}</b>${s.country ? ' ' + flag(s.country) : ''}${when ? `<span class="muted small"> · ${esc(when)}</span>` : ''}${k === cur ? ' <span class="ps-now">Cette semaine</span>' : ''}${soon ? ` <span class="muted small">· affichée dès ${esc(fmtDateTime(from))}</span>` : ''}</p>
       <div class="pp-list">${tile(k, name, 'Accueil')}${tile(k + POPUP_SUFFIX, name, 'Pop-up')}</div></div>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des étapes</h2></div>
-    <p class="muted small keep">Deux photos par stade : une pour la <b>page d'accueil</b>, une pour la <b>1re page de la pop-up</b>. À partir du <b>lundi de la semaine de l'étape</b> (et après la dernière course de l'étape précédente), elles remplacent les photos habituelles. Sans photo de pop-up, la pop-up reprend la photo d'accueil du stade.</p>
+    <p class="muted small keep">Deux photos par stade : une pour la <b>page d'accueil</b>, une pour la <b>1re page de la pop-up</b>. L'accueil passe aux photos d'un stade <b>6 h après la dernière course de l'étape précédente</b>, en même temps que son texte ; la pop-up suit le stade de la prochaine course. Sans photo de pop-up, la pop-up reprend la photo d'accueil du stade.</p>
     ${rows || '<p class="muted small">Aucune étape au calendrier pour l\'instant.</p>'}</div>`;
 }
 
