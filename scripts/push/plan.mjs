@@ -228,7 +228,10 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
         for (const r of recipients) {
           const p = byUid[r.uid]; if (!p) continue;
           const limit = Number(S.maxTransfers) || 0;
-          const used = (p.transactions || []).filter(x => x.type === 'sell' && x.at >= (m.since || 0)).length;
+          // Même règle que l'app : biathlètes de l'équipe d'avant le mercato qui ne sont plus dans l'équipe
+          const base = new Set(); for (const x of p.transactions || []) { if ((x.at || 0) >= (m.since || 0)) break; if (x.type === 'buy') base.add(x.athleteId); else if (x.type === 'sell') base.delete(x.athleteId); }
+          const cur = new Set((p.roster || []).map(x => x.id));
+          const used = [...base].filter(id => !cur.has(id)).length;
           const left = !m.unlimited && limit ? ` (${Math.max(0, limit - used)} sur ${limit} restants)` : '';
           add(r, 'mercato', `mclose_${m.until}`, `⇄ Mercato : fermeture à ${hhmm(m.until)}`, `Dernière chance pour tes transferts avant ${place(L.nextStage)}${left}.`, '#/mercato', { tag: 'mercato' });
         }
