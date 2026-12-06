@@ -114,10 +114,11 @@ function todoCard(L, t, myPred) {
     side: `<button type="button" class="todo-side" data-action="reglage-open">S'entraîner</button>` });
   const r = L.nextRace;
   if (r) { const done = !!myPred(r.id); row({ href: `#/pronostics/${esc(r.id)}`, ico: icon('target', 18), done, warn: !done && L.urgentPred, title: done ? `Pronostic fait · ${esc(raceTitle(r))}` : `Pronostic · ${esc(raceTitle(r))}`, sub: done ? '' : `Départ dans ${countdownEl(r.start, t)}` }); }
-  if (!rows.length) return '';
+  // Tout est fait (ou rien à faire) : pas de carte du tout
   const left = rows.filter(x => !x.done).length;
+  if (!left) return '';
   rows.sort((x, y) => x.done - y.done);
-  return `<div class="card todo-card"><div class="card-head"><h2>${picto('flag', { size: 22 })} À faire</h2><span class="badge${left ? ' warn' : ''}">${left ? `${left} sur ${rows.length}` : 'Tout est fait'}</span></div>
+  return `<div class="card todo-card"><div class="card-head"><h2>${picto('flag', { size: 22 })} À faire</h2><span class="badge warn">${left} sur ${rows.length}</span></div>
     <div class="todo-list">${rows.map(x => x.html).join('')}</div></div>`;
 }
 
