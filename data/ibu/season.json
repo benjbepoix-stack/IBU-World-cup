@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-06T17:20:11.271Z"
+  "generatedAt": "2026-12-06T17:28:49.851Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12390,7 +12390,33 @@
      "time": "1:07:15.4",
      "penalties": 0,
      "misses": 7,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-marthe-krakstad-johansen",
+       "pen": 0,
+       "spare": 2,
+       "split": "17:12.4"
+      },
+      {
+       "id": "bl-juni-arnekleiv",
+       "pen": 0,
+       "spare": 0,
+       "split": "33:41.8"
+      },
+      {
+       "id": "bl-ingrid-landmark-tandrevold",
+       "pen": 0,
+       "spare": 4,
+       "split": "50:56.8"
+      },
+      {
+       "id": "bl-maren-kirkeeide",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:07:15.4"
+      }
+     ]
     },
     {
      "rank": 3,
@@ -12404,7 +12430,33 @@
      "time": "1:07:43.6",
      "penalties": 1,
      "misses": 7,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-johanna-skottheim",
+       "pen": 0,
+       "spare": 2,
+       "split": "16:52.8"
+      },
+      {
+       "id": "bl-anna-magnusson",
+       "pen": 0,
+       "spare": 0,
+       "split": "33:42.8"
+      },
+      {
+       "id": "bl-anna-karin-heijdenberg",
+       "pen": 1,
+       "spare": 3,
+       "split": "51:13.2"
+      },
+      {
+       "id": "bl-elvira-oeberg",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:07:43.6"
+      }
+     ]
     },
     {
      "rank": 4,
@@ -13042,7 +13094,33 @@
      "time": "1:14:15.4",
      "penalties": 0,
      "misses": 3,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-nicola-romanin",
+       "pen": 0,
+       "spare": 1,
+       "split": "18:50.1"
+      },
+      {
+       "id": "bl-elia-zeni",
+       "pen": 0,
+       "spare": 1,
+       "split": "37:21.7"
+      },
+      {
+       "id": "bl-christoph-pircher",
+       "pen": 0,
+       "spare": 1,
+       "split": "56:16.5"
+      },
+      {
+       "id": "bl-tommaso-giacomel",
+       "pen": 0,
+       "spare": 0,
+       "split": "1:14:15.4"
+      }
+     ]
     },
     {
      "rank": 3,
@@ -13056,7 +13134,33 @@
      "time": "1:14:39.4",
      "penalties": 0,
      "misses": 7,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-melker-nordgren",
+       "pen": 0,
+       "spare": 1,
+       "split": "19:13.7"
+      },
+      {
+       "id": "bl-jesper-nelin",
+       "pen": 0,
+       "spare": 2,
+       "split": "38:03.9"
+      },
+      {
+       "id": "bl-viktor-brandt",
+       "pen": 0,
+       "spare": 1,
+       "split": "56:18.6"
+      },
+      {
+       "id": "bl-martin-ponsiluoma",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:14:39.4"
+      }
+     ]
     },
     {
      "rank": 4,
@@ -13070,7 +13174,33 @@
      "time": "1:14:47.1",
      "penalties": 0,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-justus-strelow",
+       "pen": 0,
+       "spare": 0,
+       "split": "18:26.5"
+      },
+      {
+       "id": "bl-simon-kaiser",
+       "pen": 0,
+       "spare": 4,
+       "split": "37:35.2"
+      },
+      {
+       "id": "bl-philipp-nawrath",
+       "pen": 0,
+       "spare": 3,
+       "split": "56:14.6"
+      },
+      {
+       "id": "bl-philipp-horn",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:14:47.1"
+      }
+     ]
     },
     {
      "rank": 5,
@@ -13084,7 +13214,33 @@
      "time": "1:14:48.5",
      "penalties": 3,
      "misses": 11,
-     "status": "OK"
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-fabien-claude",
+       "pen": 2,
+       "spare": 3,
+       "split": "19:24.5"
+      },
+      {
+       "id": "bl-quentin-fillon-maillet",
+       "pen": 1,
+       "spare": 3,
+       "split": "38:35.3"
+      },
+      {
+       "id": "bl-eric-perrot",
+       "pen": 0,
+       "spare": 1,
+       "split": "56:23.1"
+      },
+      {
+       "id": "bl-emilien-claude",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:14:48.5"
+      }
+     ]
     },
     {
      "rank": 6,

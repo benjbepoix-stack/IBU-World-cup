@@ -29,20 +29,20 @@ export function normalizeRows(race, result) {
 
 // Relais : relais de chaque biathlète (temps du relais = temps de passage moins celui du relayeur précédent, tir du relais).
 // Un biathlète qui fait plusieurs relais (relais mixte simple) les cumule. Rang = place parmi les biathlètes du même relais (1er, 2e…).
-// Renvoie {} si une équipe classée n'a pas de détail lisible : on garde alors le calcul par équipe.
+// Une équipe sans détail lisible garde le calcul par équipe pour ses relayeurs.
 export function relayLegs(rows) {
   const per = {};
   for (const r of rows) {
     if (r.status !== 'OK' || !r.rank) continue;
     const legs = values(r.legs);
-    if (!legs.length) return {};
+    if (!legs.length) continue;
+    const splits = legs.map(l => parseTime(l?.split));
+    if (legs.some((l, i) => !l?.id || splits[i] === null || splits[i] <= (i ? splits[i - 1] : 0))) continue;
     let prev = 0;
     for (const [i, l] of legs.entries()) {
-      const split = parseTime(l?.split);
-      if (!l?.id || split === null || split <= prev) return {};
       const a = per[l.id] ||= { key: i, time: 0, pen: 0, spare: 0, nation: r.nation };
-      a.time += split - prev; a.pen += Number(l.pen) || 0; a.spare += Number(l.spare) || 0;
-      prev = split;
+      a.time += splits[i] - prev; a.pen += Number(l.pen) || 0; a.spare += Number(l.spare) || 0;
+      prev = splits[i];
     }
   }
   const byKey = {};
