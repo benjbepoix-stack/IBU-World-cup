@@ -27,6 +27,9 @@ export const MERCATO_OPEN_STAGES = ['2026-27-world-cup-kontiolahti'];
 // ne marque aucun point Fantasy sur cette course (les gains de pronostics restent acquis).
 // Règle décidée par Benjamin le 30/11/2026, appliquée aux courses qui partent à partir du 1er décembre 2026.
 export const FULL_TEAM_RULE_FROM = Date.parse('2026-12-01T00:00:00+01:00');
+// Rattrapage exceptionnel décidé par Benjamin le 06/12/2026 : sur l'étape d'Hochfilzen seulement, une équipe incomplète
+// garde les points de ses biathlètes. Ce n'est pas une règle : n'ajouter aucune autre étape ici.
+export const FULL_TEAM_RULE_EXEMPT_STAGES = ['2026-27-world-cup-hochfilzen'];
 
 export const FORMATS = {
   sprint:          { label: 'Sprint',              short: 'SP',  relay: false },
