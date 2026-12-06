@@ -10,16 +10,24 @@ const FADE = 'linear-gradient(to right, transparent, #000 16%, #000 84%, transpa
 const narrowScreen = () => typeof window !== 'undefined' && window.innerWidth < 900;
 
 // Cadrage d'une photo : { src, x, y, z, custom } (x, y en %, z = zoom, 1 = 100 %)
-export function photoFrame(settings, route, { draft } = {}) {
-  const st = settings || {}, tab = PHOTOS.tabs?.[route];
-  const custom = draft?.src !== undefined ? draft.src : (st.photoCustom?.[route] || null);
-  const home = route === 'accueil';
+// route « stage:<lieu> » = photo d'un stade (settings.stagePhotos) ; sans photo, celle de l'accueil sert de modèle.
+// Accueil et pop-up affichent la photo du stade de la semaine (settings.stageBg) s'il y en a une, sauf avec { base: true }.
+export function photoFrame(settings, route, { draft, base } = {}) {
+  const st = settings || {};
+  if (!draft && !base && st.stageBg?.key && (route === 'accueil' || route === 'aujourdhui')) {
+    return { ...photoFrame(st, 'stage:' + st.stageBg.key), route, hasPos: true, stage: st.stageBg };
+  }
+  const stageKey = route.startsWith('stage:') ? route.slice(6) : null;
+  const sp = stageKey ? (st.stagePhotos?.[stageKey] || {}) : null;
+  const tab = PHOTOS.tabs?.[stageKey ? 'accueil' : route];
+  const custom = draft?.src !== undefined ? draft.src : (sp ? sp.custom || null : (st.photoCustom?.[route] || null));
+  const home = route === 'accueil' || !!stageKey;
   const original = home ? ((narrowScreen() && PHOTOS.heroMobile) || PHOTOS.hero || tab?.src) : tab?.src;
-  const saved = parsePos(st.photoPos?.[route]);
-  const def = parsePos(tab?.pos) || [50, 50];
+  const saved = parsePos(sp ? sp.pos : st.photoPos?.[route]);
+  const def = stageKey ? [50, 50] : (parsePos(tab?.pos) || [50, 50]);
   const [x, y] = draft ? [draft.x, draft.y] : (saved || def);
-  const z = draft ? draft.z : (Number(st.photoZoom?.[route]) || 1);
-  return { src: custom || original || '', x, y, z, custom: !!custom, hasPos: !!(draft || saved), def, route };
+  const z = draft ? draft.z : (Number(sp ? sp.zoom : st.photoZoom?.[route]) || 1);
+  return { src: custom || original || '', x, y, z, custom: !!custom, hasPos: !!(draft || saved || (stageKey && custom)), def, route };
 }
 
 // Styles des deux calques : la photo nette et, derrière, la même photo floutée et agrandie.

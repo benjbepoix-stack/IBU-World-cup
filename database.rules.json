@@ -73,6 +73,10 @@
         "scores":         { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
         "news":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
         "bots":           { ".read": "auth != null && root.child('members').child(auth.uid).exists()" },
+        "stagePhotos": {
+          ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+          "$venue": { ".validate": "newData.hasChildren(['pos', 'zoom', 'custom']) && newData.child('pos').isString() && newData.child('zoom').isNumber() && newData.child('custom').isString() && newData.child('custom').val().length < 800000" }
+        },
 
         "minigame": {
           ".read": "auth != null && root.child('members').child(auth.uid).exists()",

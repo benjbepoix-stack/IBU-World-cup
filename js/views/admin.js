@@ -1,5 +1,5 @@
 // Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
-import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1 } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, photoStage, venueKey, stageVenue } from '../core/utils.js';
 import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
@@ -11,7 +11,7 @@ import { openSignupDemo } from './signup-demo.js';
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
 function photoCard(L) {
   const rows = Object.entries(PHOTOS.tabs || {}).map(([k, t]) => {
-    const f = photoFrame(L.settings, k), ls = layerStyles(f);
+    const f = photoFrame(L.settings, k, { base: true }), ls = layerStyles(f);
     const z = Math.round(f.z * 100);
     return `<button type="button" class="pp-prev" data-action="photo-edit" data-k="${k}" aria-label="Régler la photo ${esc(t.label || k)}">
       <div class="pp-bg" style="${ls.bg}"></div><div class="pp-img" style="${ls.img}"></div>
@@ -19,9 +19,27 @@ function photoCard(L) {
       <span class="pp-edit">${icon('edit', 15)} Régler</span></button>`;
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
-    <p class="muted small keep">Inclut la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>.</p>
+    <p class="muted small keep">Inclut la <b>1re page de la pop-up</b> d'ouverture, la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>.</p>
     <p class="muted small howto">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
+    ${L.settings.stageBg ? `<p class="muted small keep">Cette semaine, l'accueil et la pop-up affichent la photo de l'étape <b>${esc(L.settings.stageBg.label)}</b> (Photos des étapes, plus bas).</p>` : ''}
     <div class="pp-list">${rows}</div></div>`;
+}
+
+// Photos des étapes : une par stade ; pendant la semaine de l'étape, elle remplace la photo de l'accueil et de la pop-up.
+function stagePhotoCard(L) {
+  const seen = new Set(), cur = venueKey(photoStage(L.stageList.filter(s => s.first), L.now));
+  const rows = L.stageList.filter(s => { const k = venueKey(s); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(s => {
+    const k = venueKey(s), f = photoFrame(L.settings, 'stage:' + k), ls = layerStyles(f), name = stageVenue(s);
+    const when = s.first ? fmtDate(s.first, { day: 'numeric', month: 'short' }) : '';
+    return `<button type="button" class="pp-prev ${f.custom ? '' : 'pp-empty'}" data-action="photo-edit" data-k="stage:${esc(k)}" data-label="${esc(name)}" aria-label="Photo de l'étape ${esc(name)}">
+      <div class="pp-bg" style="${ls.bg}"></div><div class="pp-img" style="${ls.img}"></div>
+      <span class="pp-label">${esc(name)}${s.country ? ' ' + flag(s.country) : ''}</span>
+      ${k === cur ? '<span class="pp-now">Cette semaine</span>' : ''}<span class="pp-z">${esc(when)}</span>
+      <span class="pp-edit">${icon(f.custom ? 'edit' : 'upload', 15)} ${f.custom ? 'Régler' : 'Ajouter'}</span></button>`;
+  }).join('');
+  return `<div class="card"><div class="card-head"><h2>Photos des étapes</h2></div>
+    <p class="muted small keep">Une photo par stade. À partir du <b>lundi de la semaine de l'étape</b> (et après la dernière course de l'étape précédente), elle devient le fond de l'<b>accueil</b> et de la <b>pop-up</b>. Sans photo, l'accueil garde sa photo habituelle.</p>
+    ${rows ? `<div class="pp-list">${rows}</div>` : '<p class="muted small">Aucune étape au calendrier pour l\'instant.</p>'}</div>`;
 }
 
 // Brouillon du réglage en cours : il vit ici, pas dans la page, pour qu'aucune actualisation ne le remette à zéro.
@@ -29,15 +47,16 @@ let pe = null;
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 function bandRatio(k) {
   const w = window.innerWidth || 390, h = window.innerHeight || 844;
+  if (k.startsWith('stage:')) k = 'accueil';
   if (k === 'aujourdhui') { const r = document.querySelector('.sty-photo')?.getBoundingClientRect(); return r?.width ? `${Math.round(r.width)} / ${Math.round(r.height)}` : `${Math.round(w)} / ${Math.round(h * 0.56)}`; }
   const bandH = k === 'accueil' || k === 'connexion' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
   return `${Math.round(w)} / ${Math.round(bandH)}`;
 }
 function editorHtml(L) {
-  const t = PHOTOS.tabs[pe.k] || {};
+  const t = PHOTOS.tabs[pe.k] || {}, stage = pe.k.startsWith('stage:');
   return `<div class="pe">
-    <div class="pe-head"><h2>Photo · ${esc(t.label || pe.k)}</h2><p class="muted small howto">Un doigt : déplacer · deux doigts : zoomer</p></div>
-    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' ? 'home' : ''}"></div>
+    <div class="pe-head"><h2>${stage ? 'Étape' : 'Photo'} · ${esc(pe.label || t.label || pe.k)}</h2><p class="muted small howto">Un doigt : déplacer · deux doigts : zoomer</p></div>
+    <div class="pe-stage" style="aspect-ratio:${bandRatio(pe.k)}"><div class="pe-bg"></div><div class="pe-img"></div><div class="pe-shade ${pe.k === 'accueil' || pe.k === 'connexion' || stage ? 'home' : ''}"></div>
       <div class="pe-frame"></div></div>
     <div class="pe-zoom"><button type="button" class="btn ghost" data-action="pe-z" data-d="-1" aria-label="Élargir">−</button>
       <input type="range" min="50" max="300" step="1" id="pe-range" aria-label="Zoom"><b id="pe-zv"></b>
@@ -45,7 +64,7 @@ function editorHtml(L) {
     <div class="pe-tools">
       <label class="btn ghost">${icon('upload', 16)} Changer l'image<input type="file" accept="image/*" id="pe-file" hidden></label>
       <button type="button" class="btn ghost" data-action="pe-reset">Cadrage d'origine</button>
-      <button type="button" class="btn ghost" data-action="pe-orig" id="pe-orig" ${pe.src ? '' : 'hidden'}>Photo d'origine</button>
+      <button type="button" class="btn ghost" data-action="pe-orig" id="pe-orig" ${pe.src ? '' : 'hidden'}>${stage ? 'Retirer la photo' : 'Photo d\'origine'}</button>
     </div>
     <div class="row end gap-s"><button type="button" class="btn ghost" data-action="modal-close">Annuler</button><button type="button" class="btn primary" data-action="pe-save">Enregistrer</button></div>
   </div>`;
@@ -100,10 +119,11 @@ function editorMount(wrap, L) {
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
   stage.addEventListener('wheel', e => { e.preventDefault(); pe.z = clampN(pe.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.5, 3); paint(); }, { passive: false });
 }
-export function openPhotoEditor(k, c) {
+export function openPhotoEditor(k, c, label) {
   const L = c.store.league();
-  const f = photoFrame(L.settings, k);
-  pe = { k, x: f.x, y: f.y, z: f.z, src: L.settings.photoCustom?.[k] || null };
+  const f = photoFrame(L.settings, k, { base: true });
+  const stageKey = k.startsWith('stage:') ? k.slice(6) : null;
+  pe = { k, label, x: f.x, y: f.y, z: f.z, src: (stageKey ? L.settings.stagePhotos?.[stageKey]?.custom : L.settings.photoCustom?.[k]) || null };
   c.openModal(editorHtml(L), {
     mount: wrap => editorMount(wrap, L),
     actions: {
@@ -115,7 +135,8 @@ export function openPhotoEditor(k, c) {
         const pos = `${Math.round(x * 10) / 10}% ${Math.round(y * 10) / 10}%`, zoom = Math.round(z * 100) / 100;
         const ok = await cc.run(async () => {
           // La page de connexion s'affiche avant la connexion : sa photo va dans un espace public, pas dans les réglages de la ligue.
-          if (k === 'connexion') await cc.store.admin.saveLoginPhoto({ pos, zoom, custom: src || null });
+          if (stageKey) await cc.store.admin.saveStagePhoto(stageKey, src ? { pos, zoom, custom: src } : null);
+          else if (k === 'connexion') await cc.store.admin.saveLoginPhoto({ pos, zoom, custom: src || null });
           else await cc.store.admin.saveSettings({ [`photoPos/${k}`]: pos, [`photoZoom/${k}`]: zoom, [`photoCustom/${k}`]: src || null });
           return true; }, 'Photo enregistrée.', b);
         if (ok) { pe = null; cc.closeModal(); cc.rerender(); }
@@ -192,7 +213,8 @@ function tabLigue(L, state) {
     <p class="muted small keep">Parcourez les écrans d'un nouveau joueur, de la création du compte à sa première équipe. Chaque étape peut être passée sans rien remplir. Aucun compte n'est créé, rien n'est enregistré.</p>
     <button class="btn" data-action="signup-demo">${icon('team', 16)} Lancer la démo</button>
   </div>
-  ${photoCard(L)}`;
+  ${photoCard(L)}
+  ${stagePhotoCard(L)}`;
 }
 
 function tabParticipants(L, state) {
@@ -496,7 +518,7 @@ export default {
     'weekly-preview': (el, c) => c.store.toggleWeeklyPreview(),
     'mercato-sim': (el, c) => c.run(() => c.store.toggleMercatoSim(), c.store.league().mercato.simulated ? 'Simulation arrêtée.' : 'Mercato simulé ouvert, pour vous seul.', el),
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
-    'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c),
+    'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c, el.dataset.label),
     'signup-demo': (el, c) => openSignupDemo(c.L),
 
     /* Ligue */
