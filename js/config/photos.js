@@ -10,8 +10,8 @@ export const PHOTOS = {
   hero: 'assets/photos/grand-bornand-1920.webp',  // stade du Grand-Bornand (photo fournie par l'organisateur de la ligue)
   heroMobile: 'assets/photos/grand-bornand-portrait.webp',
   // Une photo par onglet (fournies par l'organisateur de la ligue) et le cadrage par défaut (horizontal % vertical %).
-  // L'administrateur peut recadrer chaque photo dans Administration > Ligue > Photos des onglets.
-  // Photos d'étape (une par stade) : Administration > Ligue > Photos des étapes ; elles remplacent alors
+  // L'administrateur peut recadrer chaque photo dans Administration > Ligue > Photos des onglets (sauf l'accueil).
+  // Photos d'étape (accueil + pop-up, par stade) : Administration > Ligue > Photos des étapes ; elles remplacent
   // la photo de l'accueil et de la pop-up pendant la semaine de l'étape.
   tabs: {
     accueil:    { src: 'assets/photos/grand-bornand-portrait.webp', pos: '42% 50%', label: 'Accueil' },
