@@ -3,6 +3,9 @@ import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
 import { NATIONS, FORMATS } from '../core/defaults.js';
 import { avatar, flag, stat, lineChart, priceSeries, trend, genderTag, raceTitle } from '../ui.js';
 
+// Prix à payer : un ancien biathlète vendu pendant ce mercato revient au prix de sa vente (retour en arrière)
+export const buyPrice = (L, a) => Number(L.transfers?.undo?.[a.id]?.price ?? a.price);
+
 // Bouton d'achat / de vente, seulement quand le mercato est ouvert.
 export function tradeButton(L, a, sm = false) {
   const me = L.me; if (!me || !a) return '';
@@ -14,8 +17,9 @@ export function tradeButton(L, a, sm = false) {
     return `<button class="${cls} danger" data-action="sell" data-id="${esc(a.id)}" ${blocked ? `disabled title="${esc(L.transfers.limit)} changements déjà faits depuis l'étape précédente"` : ''}>Vendre${sm ? '' : ' ' + fmtM(a.price)}</button>`;
   }
   const full = a.gender === 'M' ? me.men >= L.settings.maxMen : me.women >= L.settings.maxWomen;
-  const tooExpensive = Number(a.price) > me.budget + 1e-9;
-  return `<button class="${cls} primary" data-action="buy" data-id="${esc(a.id)}" ${full || tooExpensive || a.active === false ? 'disabled' : ''} title="${full ? 'Effectif complet' : tooExpensive ? 'Budget insuffisant' : ''}">Acheter${sm ? '' : ' ' + fmtM(a.price)}</button>`;
+  const undo = !!L.transfers?.undo?.[a.id], price = buyPrice(L, a);
+  const tooExpensive = price > me.budget + 1e-9;
+  return `<button class="${cls} primary" data-action="buy" data-id="${esc(a.id)}" ${full || tooExpensive || (a.active === false && !undo) ? 'disabled' : ''} title="${full ? 'Effectif complet' : tooExpensive ? 'Budget insuffisant' : undo ? 'Retour en arrière : ne compte pas comme un transfert' : ''}">${undo ? 'Reprendre' : 'Acheter'}${sm ? '' : ' ' + fmtM(price)}</button>`;
 }
 
 export function athleteModalHtml(L, id) {

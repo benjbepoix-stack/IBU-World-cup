@@ -1,7 +1,7 @@
 import { esc, fmtM, fmtPts, normName } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
 import { icon, avatar, flag, empty, trend, countdownEl, demoBadge } from '../ui.js';
-import { tradeActions, tradeButton } from './athlete-modal.js';
+import { tradeActions, tradeButton, buyPrice } from './athlete-modal.js';
 
 const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc', mine: false };
 
@@ -38,7 +38,7 @@ function listHtml(L) {
       <button class="ac-main" data-action="open-athlete" data-id="${esc(a.id)}">
         ${avatar(a, 38)}
         <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${fmtPts(st.points || 0)} pts</span></span>
-        <span class="right price"><b>${fmtM(a.price)}</b>${tr.includes('flat') ? '' : tr}</span>
+        <span class="right price"><b>${fmtM(buyPrice(L, a))}</b>${L.transfers?.undo?.[a.id] ? '<small class="muted">retour</small>' : tr.includes('flat') ? '' : tr}</span>
       </button>${quickTrade(L, a, owned)}
     </div>`;
   }).join('')}</div>`;
@@ -50,7 +50,7 @@ function quickTrade(L, a, owned) {
   if (!me || !L.mercato.open) return '';
   if (owned) return `<button type="button" class="ac-btn sell" data-action="sell" data-id="${esc(a.id)}" aria-label="Vendre ${esc(a.name)}">−</button>`;
   const full = a.gender === 'M' ? me.men >= L.settings.maxMen : me.women >= L.settings.maxWomen;
-  if (full || Number(a.price) > me.budget + 1e-9 || a.active === false) return '<span class="ac-btn-space"></span>';
+  if (full || buyPrice(L, a) > me.budget + 1e-9 || (a.active === false && !L.transfers?.undo?.[a.id])) return '<span class="ac-btn-space"></span>';
   return `<button type="button" class="ac-btn buy" data-action="buy" data-id="${esc(a.id)}" aria-label="Acheter ${esc(a.name)}">+</button>`;
 }
 

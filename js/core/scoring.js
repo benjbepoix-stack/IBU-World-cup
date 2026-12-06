@@ -239,8 +239,14 @@ export function evaluatePrediction(race, a, pred, rewardsIn, coupExcluded = null
   return { money: round1(lines.reduce((s, x) => s + x.m, 0)), lines, hits: lines.filter(x => x.ok).length };
 }
 
+// Retour en arrière au mercato : un achat marqué undoOf annule la vente qu'il désigne (même biathlète).
+// La vente et ce rachat disparaissent tous les deux : le biathlète reste détenu à son prix et sa date d'achat d'origine.
 export function sortedTransactions(team) {
-  return values(team?.transactions).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const all = Object.entries(team?.transactions || {}).filter(([, x]) => x && typeof x === 'object');
+  const byId = Object.fromEntries(all);
+  const undone = new Set();
+  for (const [id, x] of all) if (x.type === 'buy' && x.undoOf && byId[x.undoOf]?.type === 'sell' && byId[x.undoOf].athleteId === x.athleteId && !undone.has(x.undoOf)) { undone.add(id); undone.add(x.undoOf); }
+  return all.filter(([id]) => !undone.has(id)).map(([id, x]) => ({ ...x, id: x.id ?? id })).sort((a, b) => (a.at || 0) - (b.at || 0));
 }
 
 // Effectif détenu à l'instant t (rejoue l'historique des achats et ventes).

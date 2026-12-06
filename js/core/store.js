@@ -545,7 +545,9 @@ export function league() {
   const curIds = new Set(me ? me.roster.map(x => x.id) : []);
   const changed = [...baseIds].filter(id => !curIds.has(id));
   const used = changed.length;
-  const transfers = { limit, used, base: baseIds, changed, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
+  // Ventes de ce mercato qu'on peut annuler (biathlète de l'équipe d'avant) : reprise au prix de la vente, achat d'origine conservé
+  const undo = {}; if (me && baseIds.size) for (const x of me.transactions) if (x.type === 'sell' && x.at >= (mercato.since || 0) && baseIds.has(x.athleteId) && !curIds.has(x.athleteId)) undo[x.athleteId] = x;
+  const transfers = { limit, used, base: baseIds, changed, undo, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
   // Stage winner : étape en cours (verrouillée) et prochaine étape (choix ouvert)
   const swOf = st => st ? { stage: st, id: SW_PREFIX + st.id, pick: me ? swPreds[SW_PREFIX + st.id]?.[me.uid] || null : null, own: me ? state.predictions[SW_PREFIX + st.id]?.[me.uid] || null : null, picks: swPreds[SW_PREFIX + st.id] || {}, locked: st.first <= t } : null;
   const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
@@ -746,8 +748,17 @@ export async function buy(athleteId) {
   if (!me) throw new Error('Profil participant introuvable.');
   if (!a) throw new Error('Biathlète introuvable.');
   if (!L.mercato.open) throw new Error('Le mercato est fermé.');
-  if (a.active === false) throw new Error('Ce biathlète n\'est pas disponible.');
+  if (a.active === false && !L.transfers.undo?.[athleteId]) throw new Error('Ce biathlète n\'est pas disponible.');
   if (me.roster.some(x => x.id === athleteId)) throw new Error('Ce biathlète est déjà dans votre équipe.');
+  // Retour en arrière : un biathlète de l'équipe de l'étape précédente, vendu pendant ce mercato, revient à son prix d'achat d'origine
+  const undo = L.transfers.undo?.[athleteId] || null;
+  if (undo) {
+    const cnt = a.gender === 'M' ? me.men : me.women, mx = a.gender === 'M' ? L.settings.maxMen : L.settings.maxWomen;
+    if (cnt >= mx) throw new Error(`Vous avez déjà ${mx} ${a.gender === 'M' ? 'hommes' : 'femmes'}. Vendez-en un d'abord.`);
+    if (Number(undo.price) > me.budget + 1e-9) throw new Error(`Budget insuffisant pour le reprendre (${round1(undo.price)} M rendus à la vente).`);
+    await saveTx(L, { type: 'buy', athleteId, price: Number(a.price), at: now(), undoOf: undo.id });
+    return;
+  }
   const max = a.gender === 'M' ? L.settings.maxMen : L.settings.maxWomen;
   const count = a.gender === 'M' ? me.men : me.women;
   if (count >= max) throw new Error(`Vous avez déjà ${max} ${a.gender === 'M' ? 'hommes' : 'femmes'}. Vendez-en un d'abord.`);
