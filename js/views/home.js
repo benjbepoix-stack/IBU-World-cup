@@ -1,4 +1,7 @@
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage } from '../core/utils.js';
+
+// Nom de l'étape toujours sur une ligne : la taille du texte s'adapte à sa longueur (34 px au plus)
+const pillFit = name => `white-space:nowrap;font-size:min(34px, calc((100vw - 150px) / ${(0.6 * Math.max(6, String(name).length)).toFixed(1)}))`;
 import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
@@ -19,7 +22,7 @@ export default {
     const t = L.now;
     const next = L.nextRace;
     const stages = L.stageList.filter(s => s.first);
-    const current = stages.find(s => s.last && s.last + 6 * 3600e3 >= t) || stages[stages.length - 1] || null;
+    const current = homeStage(stages, t);   // même règle que la photo de fond
     const upcoming = L.upcoming.slice(0, 8);
     const myPred = rid => L.predictions[rid]?.[state.user.uid];
 
@@ -61,9 +64,9 @@ export default {
       ${timeline}
       <div class="hh-center">
         <p class="kicker ${current?.championship ? 'gold' : ''}">${current ? stageKind(current) : 'Coupe du monde'} ${demoBadge(L)}</p>
-        ${current ? `<a class="glass-pill" href="#/calendrier">${esc(stageTitle(current))} ${icon('arrow', 22)}</a>
+        ${current ? `<a class="glass-pill" href="#/calendrier" style="${pillFit(stageTitle(current))}">${esc(stageTitle(current))} ${icon('arrow', 22)}</a>
           <p class="hh-sub">${current.country ? flag(current.country) + ' · ' : ''}${esc(dateRange(current.first, current.last))}${current.championship ? ` · points ×${esc(L.settings.championshipCoef)}` : ''}${current.home ? ` · Français ×${esc(L.settings.homeStageCoef)}` : ''}${current.finale ? ` · pronos ×${esc(L.settings.finalePredCoef)}` : ''}</p>`
-          : `<a class="glass-pill" href="#/calendrier">Calendrier ${icon('arrow', 22)}</a>`}
+          : `<a class="glass-pill" href="#/calendrier" style="${pillFit('Calendrier')}">Calendrier ${icon('arrow', 22)}</a>`}
         ${next ? `<p class="hh-count">${icon('clock', 15)} Prochain départ dans ${countdownEl(next.start, t)}</p>` : ''}
       </div>
       ${rail}
