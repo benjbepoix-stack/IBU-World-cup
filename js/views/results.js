@@ -51,7 +51,7 @@ function listView(L) {
       return `<a class="race-row res-row rr2" href="#/resultats/${esc(r.id)}">
         ${m ? `<span class="rr-rank r${m.generalRank}">${m.generalRank === 1 ? picto('crown', { size: 16 }) : ''}<b>${m.generalRank}<sup>${m.generalRank === 1 ? 'er' : 'e'}</sup></b><small>/${lg.list.length}</small></span>` : `<div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>`}
         <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start, { day: 'numeric', month: 'short' }))} · ${winner}</span></div>
-        ${m ? `<span class="rr-me"><b>${fmtPts(m.fantasy)} pts</b><small class="${m.money ? 'gold' : ''}">${m.u.predicted ? fmtM(m.money, true) : 'pas de prono'}</small></span>` : ''}
+        ${m ? `<span class="rr-me my-chips"><span class="mc f">${fmtPts(m.fantasy)} pts</span><span class="mc p ${m.money ? '' : 'zero'}">${m.u.predicted ? fmtM(m.money, true) : 'pas de prono'}</span></span>` : ''}
         ${icon('chevron', 16)}</a>`;
     }).join('')}</div></div>`;
   const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length === s.races.length ? pl(s.races.length, 'course terminée', 'courses terminées') : `${s.done.length} sur ${pl(s.races.length, 'course')} ${s.done.length > 1 ? 'terminées' : 'terminée'}`}`, s.done, s)).join('')
@@ -110,8 +110,8 @@ const lineState = (line, info) => (line.void ? 'none' : !line.ok ? 'ko' : info.h
 // Une ligne de pronostic : question, choix et réalité sur deux lignes courtes, gain à droite.
 function predRow(L, race, a, pred, x, who) {
   const info = predInfo(L, race, a, pred, x), st = lineState(x, info);
-  const detail = x.void ? esc(x.l) : info.pick ? `${info.pick}${info.real && info.real !== info.pick ? ` <span class="pl-arrow">→</span> ${info.real}` : ''}` : (info.real || '');
-  return `<div class="pl-row pl1 ${st}"><span class="pl-ic">${st === 'ko' || st === 'none' ? icon('close', 12) : icon('check', 12)}</span><b class="pl-l">${esc(lineLabel(x.l))}</b><span class="pl-d1" title="${who}">${detail}</span><b class="pl-m">${x.ok ? fmtM(x.m, true) : '0'}</b></div>`;
+  const detail = x.void ? `<span>${esc(x.l)}</span>` : `${info.pick ? `<span>${who} : ${info.pick}</span>` : ''}${info.real && info.real !== info.pick ? `<span>Réel : ${info.real}</span>` : ''}${st === 'half' ? '<span class="pl-half">Sur le podium, mauvaise place</span>' : ''}`;
+  return `<div class="pl-row ${st}"><span class="pl-ic">${st === 'ko' || st === 'none' ? icon('close', 14) : icon('check', 14)}</span><div class="grow"><b>${esc(lineLabel(x.l))}</b><span class="pl-d">${detail}</span></div><b class="pl-m">${x.ok ? fmtM(x.m, true) : '0'}</b></div>`;
 }
 
 function pronosTab(L, race, a, lg) {
