@@ -1931,3 +1931,5 @@ body::before {
 .v-duel .sty-count { margin-top: 10px; }
 .sty-duel { padding: 12px 14px 12px; } .sty-duel p { margin-top: 8px; }
 .sty-mine { margin-left: 6px; }
+.sty-hint { margin: 4px 0 0; font-size: 12.5px; color: #6c7e8f; }
+.sty-start.sm { font-size: 19px; text-align: right; } .sty-start.sm small { display: block; font: 500 10.5px/1.2 var(--font); color: #6c7e8f; }

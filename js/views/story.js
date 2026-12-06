@@ -5,6 +5,7 @@
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced } from '../core/utils.js';
+import { FORMATS } from '../core/defaults.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag } from '../ui.js';
 import { globesLiveHtml } from './globes-live.js';
@@ -82,16 +83,22 @@ function trendCard(L, r) {
     return `<div class="sty-trend"><div class="sty-trend-h">${picto('flag', { size: 18 })}<b>Bien placés au départ</b><small>ordre du sprint</small></div>
       <ol>${list.map(x => row(x.a, `<span class="sty-start">${x.rk}<sup>${x.rk === 1 ? 'er' : 'e'}</sup></span>`, x.rk === 1 ? 'Part en tête' : 'Au départ de la poursuite')).join('')}</ol></div>`;
   }
-  const form = L.athleteList.filter(okG).map(a => {
-    const last = (L.stats[a.id]?.last || []).filter(x => x.rank);
-    if (last.length < 2) return null;
-    const l3 = last.slice(0, 3), avg = l3.reduce((n, x) => n + (x.pts || 0), 0) / l3.length;
-    return { a, avg, ranks: l3.map(x => x.rank), d: last[1].rank - last[0].rank };
-  }).filter(Boolean).sort((x, y) => y.avg - x.avg).slice(0, 3);
+  // Autres formats : focus sur les biathlètes de mon équipe au départ, avec leur forme et l'indicateur qui compte pour ce format
+  const shoot = r.format === 'individual' || r.format === 'shortIndividual';
+  const HINT = { sprint: 'Course courte : chaque faute coûte un tour de pénalité', individual: 'Chaque faute coûte 1 minute : le tir décide', shortIndividual: 'Chaque faute coûte 45 secondes : le tir décide', mass: 'Départ groupé : les 30 meilleurs du classement', relay: 'Tes biathlètes courent pour leur nation', mixedRelay: 'Tes biathlètes courent pour leur nation', singleMixed: 'Tes biathlètes courent pour leur nation' };
+  const form = (L.me?.roster || []).map(x => x.athlete ? { id: x.id, ...x.athlete } : null).filter(okG).map(a => {
+    const st = L.stats[a.id] || {}, last = (st.last || []).filter(x => x.rank);
+    const l3 = last.slice(0, 3), avg = l3.length ? l3.reduce((n, x) => n + (x.pts || 0), 0) / l3.length : 0;
+    return { a, avg, miss: st.avgMisses, ranks: l3.map(x => x.rank), d: last.length > 1 ? last[1].rank - last[0].rank : 0 };
+  }).sort((x, y) => shoot ? (x.miss ?? 99) - (y.miss ?? 99) : y.avg - x.avg).slice(0, 3);
   if (!form.length) return '';
   const arrow = d => d > 0 ? '<span class="tr up">▲</span>' : d < 0 ? '<span class="tr down">▼</span>' : '<span class="tr eq">▶</span>';
-  return `<div class="sty-trend"><div class="sty-trend-h">${icon('bolt', 18)}<b>En forme</b><small>3 dernières courses</small></div>
-    <ol>${form.map(x => row(x.a, `${arrow(x.d)}`, x.ranks.map(k => `<i class="${k <= 3 ? 'pod' : ''}">${k}</i>`).join(''))).join('')}</ol></div>`;
+  const right = x => shoot ? `<span class="sty-start sm">${x.miss == null ? '–' : String(x.miss).replace('.', ',')}<small>faute${x.miss > 1 ? 's' : ''}/course</small></span>`
+    : arrow(x.d);
+  const chips = x => x.ranks.length ? x.ranks.map(k => `<i class="${k <= 3 ? 'pod' : ''}">${k}</i>`).join('') : 'Pas encore couru';
+  return `<div class="sty-trend"><div class="sty-trend-h">${icon('bolt', 18)}<b>Ton équipe en forme</b><small>${esc(FORMATS[r.format]?.label || '')}</small></div>
+    <p class="sty-hint">${esc(HINT[r.format] || '')}</p>
+    <ol>${form.map(x => `<li>${avatar(x.a, 32)}<span class="grow"><b>${esc(x.a.name)} ${flag(x.a.nation)}</b><small>${chips(x)}</small></span>${right(x)}</li>`).join('')}</ol></div>`;
 }
 
 // Variantes « qui donnent envie » (aperçu : localStorage mpb-sty-v = affiche | duel | actions)
