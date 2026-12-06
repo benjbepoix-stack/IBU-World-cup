@@ -1816,11 +1816,6 @@ body::before {
 .pg-acc { border-radius: 16px; }
 .pg-acc .acc-head { padding: 10px 12px; gap: 10px; }
 .pg-acc .acc-head b { margin-top: 0; font-size: 15.5px; }
-.pg-acc .acc-head > .ico:last-child { color: #a9b0b8; flex: none; }
-.pg-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px #f0b429; }
-.pg-acc.done .pg-dot { box-shadow: none; background: #1f9d55; color: #fff; }
-.pg-state { flex: none; font-size: 12.5px; font-weight: 600; color: #b07800; }
-.pg-acc.done .pg-state { color: #1f9d55; }
 .pf-inline { gap: 10px; }
 .pf-inline label { display: grid; grid-template-columns: 132px 1fr; align-items: center; gap: 10px; font-size: 13.5px; }
 .pf-inline label > span { color: var(--text-2, #44586b); font-weight: 600; }

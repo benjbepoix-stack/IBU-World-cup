@@ -200,9 +200,8 @@ export default {
         const open = openId === r.id;
         return `<div class="acc pg-acc ${open ? 'open' : ''} ${p ? 'done' : ''}">
         <button class="acc-head" data-action="toggle" data-id="${esc(r.id)}">
-          <span class="pg-dot">${p ? icon('check', 13) : ''}</span>
           <span class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtHour(r.start))}</span></span>
-          <span class="pg-state">${p ? 'Fait' : 'À faire'}</span>${icon(open ? 'up' : 'down', 16)}
+          <span class="right">${p ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>'}<span class="small muted">${countdownEl(r.start, L.now)}</span></span>
         </button>
         ${open ? `<div class="acc-body">${formHtml(L, r, p)}</div>` : ''}
       </div>`; }).join('')}</div>`).join('') : empty('Aucune course à venir', 'Les pronostics s\'ouvrent dès qu\'une course est ajoutée au calendrier.');
