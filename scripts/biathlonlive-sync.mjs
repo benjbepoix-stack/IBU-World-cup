@@ -264,7 +264,7 @@ async function main() {
     if (!race.start || race.start > now) continue;
     const cached = cache?.results?.[raceId];
     // Relais déjà officiels mais sans le détail par relayeur : relus une fois pour le calcul individuel
-    const needLegs = isRelay(race) && race.start >= RELAY_LEGS_FROM && !Object.values(cached?.rows || {}).some(r => r.legs);
+    const needLegs = isRelay(race) && race.start >= RELAY_LEGS_FROM && now - race.start < 2 * 86400e3 && Object.values(cached?.rows || {}).some(r => r.status === 'OK' && !r.legs);
     if (cached?.official && !needLegs) { results[raceId] = cached; race.status = 'finished'; continue; }
     const html = await page(`/en/events/${race.stageId}/races/${race.slug}`);
     // Résultat déjà connu (provisoire) : conservé si la page est momentanément indisponible ou illisible
@@ -285,9 +285,12 @@ async function main() {
         const ids = [...new Set(t.members.map((m, i) => seen(m.name, t.nation, legGender(i))).filter(Boolean))];
         const legIds = t.members.map((m, i) => seen(m.name, t.nation, legGender(i)));
         // Contrôle : le dernier temps de passage doit retomber sur le temps de l'équipe (sinon on garde le calcul par équipe)
-        const teamSec = t.rank === 1 ? winSec : winSec !== null && /^\+/.test(t.time) ? winSec + parseTime(t.time) : null;
-        const lastSplit = parseTime(t.members[t.members.length - 1]?.leg?.split);
-        const legsOk = t.members.length && t.members.every((m, i) => m.leg && legIds[i]) && teamSec !== null && lastSplit !== null && Math.abs(lastSplit - teamSec) < 1.5;
+        // Temps affiché en absolu (équipes proches du vainqueur) ou en écart « +x » ; équipe doublée : pas de temps, passages croissants exigés
+        const teamSec = !t.time ? null : /^\+/.test(t.time) ? (winSec !== null ? winSec + parseTime(t.time) : null) : parseTime(t.time);
+        const splits = t.members.map(m => parseTime(m.leg?.split));
+        const rising = splits.every((x, i) => x !== null && (i === 0 || x > splits[i - 1]));
+        const lastSplit = splits[splits.length - 1];
+        const legsOk = t.members.length && t.members.every((m, i) => m.leg && legIds[i]) && rising && (t.time ? teamSec !== null && Math.abs(lastSplit - teamSec) < 1.5 : true);
         const legs = legsOk ? t.members.map((m, i) => ({ id: legIds[i], ...m.leg })) : undefined;
         rows.push({ rank: t.rank, nation: t.nation, athleteIds: ids, time: t.time, penalties: t.penalties, misses: t.misses, status: t.status, ...(legs ? { legs } : {}) });
       }
