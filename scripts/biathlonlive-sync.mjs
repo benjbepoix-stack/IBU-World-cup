@@ -17,7 +17,8 @@ import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyze, athletePoints, priceStep, isRelay } from '../js/core/scoring.js';
-import { DEFAULT_SCORING, DEFAULT_SETTINGS } from '../js/core/defaults.js';
+import { DEFAULT_SCORING, DEFAULT_SETTINGS, RELAY_LEGS_FROM } from '../js/core/defaults.js';
+import { parseTime } from '../js/core/utils.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data/ibu/season.json');
@@ -155,7 +156,7 @@ function parseIndividual(html) {
 }
 
 // Résultats des relais : un bloc <article> par équipe, avec ses relayeurs
-function parseRelay(html) {
+export function parseRelay(html) {
   const teams = [];
   for (const art of html.match(/<article[\s\S]*?<\/article>/g) || []) {
     const header = (art.match(/<header[\s\S]*?<\/header>/) || [''])[0];
@@ -167,7 +168,16 @@ function parseRelay(html) {
     const time = ps.reverse().find(p => /^\+?\d+:\d/.test(p)) || '';
     const spares = int((info.match(/(\d+)\s+spare/) || [])[1]) ?? 0;
     const penalties = int((info.match(/(\d+)\s+penalt/) || [])[1]) ?? 0;
-    const members = [...art.matchAll(/<a[^>]*href="\/en\/athletes\/([a-z0-9-]+)"[^>]*>([^<]+)<\/a>/g)].map(m => ({ slug: m[1], name: cleanName(m[2]) }));
+    const links = [...art.matchAll(/<a[^>]*href="\/en\/athletes\/([a-z0-9-]+)"[^>]*>([^<]+)<\/a>/g)];
+    const members = links.map(m => ({ slug: m[1], name: cleanName(m[2]) }));
+    // Détail de chaque relais (entre le lien du relayeur et le suivant) : tir « tours + pioches » par tir, temps de passage
+    links.forEach((m, i) => {
+      const seg = art.slice(m.index + m[0].length, links[i + 1]?.index ?? art.length);
+      const toks = seg.replace(/<[^>]+>/g, ' ').split(/\s+/).map(s => s.trim()).filter(Boolean);
+      const shots = toks.filter(s => /^\d+\+\d+$/.test(s)).map(s => s.split('+').map(Number));
+      const split = toks.find(s => /^(\d+:)?\d{1,2}:\d{2}\.\d$/.test(s)) || null;
+      members[i].leg = shots.length && split ? { pen: shots.reduce((a, x) => a + x[0], 0), spare: shots.reduce((a, x) => a + x[1], 0), split } : null;
+    });
     const status = STATUS[rankTxt] || (int(rankTxt) ? 'OK' : 'DNF');
     teams.push({ rank: status === 'OK' ? int(rankTxt) : null, nation, members, time, penalties, misses: spares, status });
   }
@@ -253,7 +263,9 @@ async function main() {
   for (const [raceId, race] of Object.entries(races)) {
     if (!race.start || race.start > now) continue;
     const cached = cache?.results?.[raceId];
-    if (cached?.official) { results[raceId] = cached; race.status = 'finished'; continue; }
+    // Relais déjà officiels mais sans le détail par relayeur : relus une fois pour le calcul individuel
+    const needLegs = isRelay(race) && race.start >= RELAY_LEGS_FROM && !Object.values(cached?.rows || {}).some(r => r.legs);
+    if (cached?.official && !needLegs) { results[raceId] = cached; race.status = 'finished'; continue; }
     const html = await page(`/en/events/${race.stageId}/races/${race.slug}`);
     // Résultat déjà connu (provisoire) : conservé si la page est momentanément indisponible ou illisible
     const keepCached = () => { if (cached) { results[raceId] = cached; race.status = 'finished'; } };
@@ -262,14 +274,22 @@ async function main() {
     const official = /official/i.test(badge) && !/unofficial/i.test(badge);
     let rows = [];
     if (race.format === 'relay' || race.format === 'mixedRelay' || race.format === 'singleMixed') {
-      for (const t of parseRelay(html)) {
+      const teams = parseRelay(html);
+      const winSec = parseTime(teams.find(t => t.rank === 1)?.time);
+      for (const t of teams) {
         // Relais mixtes : l'ordre des relais suit le nom de l'épreuve (w-m = femmes d'abord)
         const womenFirst = !/-m-w(-|$)/.test(race.slug);
         const legGender = i => race.gender !== 'X' ? race.gender
           : race.format === 'singleMixed' ? ((i % 2 === 0) === womenFirst ? 'F' : 'M')
           : ((i < t.members.length / 2) === womenFirst ? 'F' : 'M');
         const ids = [...new Set(t.members.map((m, i) => seen(m.name, t.nation, legGender(i))).filter(Boolean))];
-        rows.push({ rank: t.rank, nation: t.nation, athleteIds: ids, time: t.time, penalties: t.penalties, misses: t.misses, status: t.status });
+        const legIds = t.members.map((m, i) => seen(m.name, t.nation, legGender(i)));
+        // Contrôle : le dernier temps de passage doit retomber sur le temps de l'équipe (sinon on garde le calcul par équipe)
+        const teamSec = t.rank === 1 ? winSec : winSec !== null && /^\+/.test(t.time) ? winSec + parseTime(t.time) : null;
+        const lastSplit = parseTime(t.members[t.members.length - 1]?.leg?.split);
+        const legsOk = t.members.length && t.members.every((m, i) => m.leg && legIds[i]) && teamSec !== null && lastSplit !== null && Math.abs(lastSplit - teamSec) < 1.5;
+        const legs = legsOk ? t.members.map((m, i) => ({ id: legIds[i], ...m.leg })) : undefined;
+        rows.push({ rank: t.rank, nation: t.nation, athleteIds: ids, time: t.time, penalties: t.penalties, misses: t.misses, status: t.status, ...(legs ? { legs } : {}) });
       }
     } else {
       for (const r of parseIndividual(html)) {
@@ -372,4 +392,4 @@ async function main() {
   log(`écrit : ${OUT}`);
 }
 
-main().catch(e => { console.error('[biathlon.live] ERREUR', e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error('[biathlon.live] ERREUR', e); process.exit(1); });
