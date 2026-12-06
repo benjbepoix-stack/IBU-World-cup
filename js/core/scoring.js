@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, FULL_TEAM_RULE_EXEMPT_STAGES, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -311,7 +311,7 @@ export function computeRaceScores({ race, result, athletes, teams, predictions, 
     const kHome = id => home && athletes?.[id]?.nation === home.nation ? Number(home.coef) || 1 : 1;
     for (const id of owned.keys()) { const p = (ap[id]?.total || 0) * (sw && (sw.M === id || sw.F === id) ? kSW : 1) * kHome(id); ownedPts[id] = round1(p * kF); fantasy += p; }
     // Équipe incomplète au départ : aucun point Fantasy sur la course (règle en vigueur depuis FULL_TEAM_RULE_FROM)
-    const incomplete = (race.start || 0) >= FULL_TEAM_RULE_FROM && !FULL_TEAM_RULE_EXEMPT_STAGES.includes(race.stageId) && owned.size > 0 && !teamComplete(owned, athletes, fullTeam);
+    const incomplete = (race.start || 0) >= FULL_TEAM_RULE_FROM && owned.size > 0 && !teamComplete(owned, athletes, fullTeam);
     if (incomplete) { fantasy = 0; for (const id in ownedPts) ownedPts[id] = 0; }
     const pred = predictions?.[uid];
     const ev = pred ? evaluatePrediction(race, a, pred, rewards, coupExcluded) : null;
