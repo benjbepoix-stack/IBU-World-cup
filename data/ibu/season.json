@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-06T11:13:26.900Z"
+  "generatedAt": "2026-12-06T11:23:45.062Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12280,20 +12280,6 @@
    "rows": [
     {
      "rank": 1,
-     "nation": "SWE",
-     "athleteIds": [
-      "bl-johanna-skottheim",
-      "bl-anna-magnusson",
-      "bl-anna-karin-heijdenberg",
-      "bl-elvira-oeberg"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 2,
      "nation": "FRA",
      "athleteIds": [
       "bl-camille-bened",
@@ -12303,11 +12289,11 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 2,
+     "misses": 3,
      "status": "OK"
     },
     {
-     "rank": 3,
+     "rank": 2,
      "nation": "NOR",
      "athleteIds": [
       "bl-marthe-krakstad-johansen",
@@ -12317,21 +12303,35 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 4,
+     "misses": 6,
+     "status": "OK"
+    },
+    {
+     "rank": 3,
+     "nation": "SWE",
+     "athleteIds": [
+      "bl-johanna-skottheim",
+      "bl-anna-magnusson",
+      "bl-anna-karin-heijdenberg",
+      "bl-elvira-oeberg"
+     ],
+     "time": "",
+     "penalties": 1,
+     "misses": 5,
      "status": "OK"
     },
     {
      "rank": 4,
-     "nation": "AUT",
+     "nation": "GER",
      "athleteIds": [
-      "bl-dunja-zdouc",
-      "bl-anna-gandler",
-      "bl-anna-juppe",
-      "bl-anna-andexer"
+      "bl-marlene-fichtner",
+      "bl-vanessa-voigt",
+      "bl-julia-tannheimer",
+      "bl-janina-hettich-walz"
      ],
      "time": "",
      "penalties": 0,
-     "misses": 2,
+     "misses": 7,
      "status": "OK"
     },
     {
@@ -12350,30 +12350,30 @@
     },
     {
      "rank": 6,
-     "nation": "GER",
+     "nation": "AUT",
      "athleteIds": [
-      "bl-marlene-fichtner",
-      "bl-vanessa-voigt",
-      "bl-julia-tannheimer",
-      "bl-janina-hettich-walz"
+      "bl-dunja-zdouc",
+      "bl-anna-gandler",
+      "bl-anna-juppe",
+      "bl-anna-andexer"
      ],
-     "time": "+1:02.0",
+     "time": "+1:05.1",
      "penalties": 0,
-     "misses": 6,
+     "misses": 4,
      "status": "OK"
     },
     {
      "rank": 7,
-     "nation": "BUL",
+     "nation": "EST",
      "athleteIds": [
-      "bl-valentina-dimitrova",
-      "bl-lora-hristova",
-      "bl-milena-todorova",
-      "bl-raya-adzhamova"
+      "bl-susan-kuelm",
+      "bl-regina-ermits",
+      "bl-tuuli-tomingas",
+      "bl-hanna-brita-kaasik"
      ],
-     "time": "+1:31.6",
+     "time": "+1:53.9",
      "penalties": 0,
-     "misses": 5,
+     "misses": 7,
      "status": "OK"
     },
     {
@@ -12385,23 +12385,23 @@
       "bl-lucie-jandurova",
       "bl-tereza-vobornikova"
      ],
-     "time": "+1:32.8",
+     "time": "+1:54.6",
      "penalties": 1,
-     "misses": 6,
+     "misses": 7,
      "status": "OK"
     },
     {
      "rank": 9,
-     "nation": "EST",
+     "nation": "BUL",
      "athleteIds": [
-      "bl-susan-kuelm",
-      "bl-regina-ermits",
-      "bl-tuuli-tomingas",
-      "bl-hanna-brita-kaasik"
+      "bl-valentina-dimitrova",
+      "bl-lora-hristova",
+      "bl-milena-todorova",
+      "bl-raya-adzhamova"
      ],
-     "time": "+1:33.2",
+     "time": "+2:06.6",
      "penalties": 0,
-     "misses": 6,
+     "misses": 7,
      "status": "OK"
     },
     {
@@ -12413,23 +12413,23 @@
       "bl-sonja-leinamo",
       "bl-erika-janka"
      ],
-     "time": "+1:37.0",
-     "penalties": 0,
-     "misses": 4,
+     "time": "+2:09.4",
+     "penalties": 1,
+     "misses": 7,
      "status": "OK"
     },
     {
      "rank": 11,
-     "nation": "BEL",
+     "nation": "ITA",
      "athleteIds": [
-      "bl-maya-cloetens",
-      "bl-eve-bouvard",
-      "bl-lotte-lie",
-      "bl-marisa-emonts"
+      "bl-fabiana-carpella",
+      "bl-michela-carrara",
+      "bl-lisa-vittozzi",
+      "bl-hannah-auchentaller"
      ],
-     "time": "+2:07.0",
-     "penalties": 0,
-     "misses": 4,
+     "time": "+2:23.0",
+     "penalties": 2,
+     "misses": 11,
      "status": "OK"
     },
     {
@@ -12441,55 +12441,27 @@
       "bl-lucinda-anderson",
       "bl-margie-freed"
      ],
-     "time": "+2:01.8",
+     "time": "+2:24.9",
      "penalties": 0,
-     "misses": 3,
-     "status": "OK"
-    },
-    {
-     "rank": 13,
-     "nation": "SLO",
-     "athleteIds": [
-      "bl-lena-repinc",
-      "bl-polona-klemencic",
-      "bl-manca-caserman",
-      "bl-ela-sever"
-     ],
-     "time": "+2:05.0",
-     "penalties": 1,
-     "misses": 8,
-     "status": "OK"
-    },
-    {
-     "rank": 14,
-     "nation": "SUI",
-     "athleteIds": [
-      "bl-aita-gasparin",
-      "bl-amy-baserga",
-      "bl-lydia-mettler",
-      "bl-lea-meier"
-     ],
-     "time": "+2:15.8",
-     "penalties": 2,
      "misses": 5,
      "status": "OK"
     },
     {
-     "rank": 15,
-     "nation": "ITA",
+     "rank": 13,
+     "nation": "BEL",
      "athleteIds": [
-      "bl-fabiana-carpella",
-      "bl-michela-carrara",
-      "bl-lisa-vittozzi",
-      "bl-hannah-auchentaller"
+      "bl-maya-cloetens",
+      "bl-eve-bouvard",
+      "bl-lotte-lie",
+      "bl-marisa-emonts"
      ],
-     "time": "+2:28.9",
-     "penalties": 2,
-     "misses": 9,
+     "time": "+2:26.3",
+     "penalties": 0,
+     "misses": 5,
      "status": "OK"
     },
     {
-     "rank": 16,
+     "rank": 14,
      "nation": "UKR",
      "athleteIds": [
       "bl-olena-horodna",
@@ -12497,9 +12469,37 @@
       "bl-tetiana-tarasiuk",
       "bl-oleksandra-merkushyna"
      ],
-     "time": "+2:41.0",
+     "time": "+3:25.7",
      "penalties": 2,
-     "misses": 5,
+     "misses": 6,
+     "status": "OK"
+    },
+    {
+     "rank": 15,
+     "nation": "SLO",
+     "athleteIds": [
+      "bl-lena-repinc",
+      "bl-polona-klemencic",
+      "bl-manca-caserman",
+      "bl-ela-sever"
+     ],
+     "time": "+3:58.2",
+     "penalties": 3,
+     "misses": 12,
+     "status": "OK"
+    },
+    {
+     "rank": 16,
+     "nation": "SUI",
+     "athleteIds": [
+      "bl-aita-gasparin",
+      "bl-amy-baserga",
+      "bl-lydia-mettler",
+      "bl-lea-meier"
+     ],
+     "time": "+3:57.8",
+     "penalties": 3,
+     "misses": 9,
      "status": "OK"
     },
     {
@@ -12511,9 +12511,9 @@
       "bl-annija-sabule",
       "bl-sandra-bulina"
      ],
-     "time": "+3:20.9",
+     "time": "+4:42.2",
      "penalties": 0,
-     "misses": 5,
+     "misses": 8,
      "status": "OK"
     },
     {
@@ -12525,9 +12525,9 @@
       "bl-anastasiya-kuzmina",
       "bl-maria-remenova"
      ],
-     "time": "+3:57.2",
+     "time": "+4:50.7",
      "penalties": 0,
-     "misses": 7,
+     "misses": 9,
      "status": "OK"
     },
     {
