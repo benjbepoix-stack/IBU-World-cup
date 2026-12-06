@@ -46,10 +46,13 @@ function listView(L) {
       const s = L.scores[r.id]?.summary;
       const a = s ? null : analyze(r, L.results[r.id], L.athletes);
       const w = s?.winnerId || a?.winnerId;
-      return `<a class="race-row res-row" href="#/resultats/${esc(r.id)}">
-        <div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>
-        <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">Vainqueur : ${w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—'}</span>${chips(r)}</div>
-        ${icon('arrow', 16)}</a>`;
+      const lg = leagueOn(L, r), m = lg?.me;
+      const winner = w ? (isRelay(r) ? teamName(w) : athleteName(L, w)) : '—';
+      return `<a class="race-row res-row rr2" href="#/resultats/${esc(r.id)}">
+        ${m ? `<span class="rr-rank r${m.generalRank}">${m.generalRank === 1 ? picto('crown', { size: 16 }) : ''}<b>${m.generalRank}<sup>${m.generalRank === 1 ? 'er' : 'e'}</sup></b><small>/${lg.list.length}</small></span>` : `<div class="race-date"><b>${esc(fmtDate(r.start, { day: 'numeric' }))}</b><span>${esc(fmtDate(r.start, { month: 'short' }))}</span></div>`}
+        <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start, { day: 'numeric', month: 'short' }))} · ${winner}</span></div>
+        ${m ? `<span class="rr-me"><b>${fmtPts(m.fantasy)} pts</b><small class="${m.money ? 'gold' : ''}">${m.u.predicted ? fmtM(m.money, true) : 'pas de prono'}</small></span>` : ''}
+        ${icon('chevron', 16)}</a>`;
     }).join('')}</div></div>`;
   const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length === s.races.length ? pl(s.races.length, 'course terminée', 'courses terminées') : `${s.done.length} sur ${pl(s.races.length, 'course')} ${s.done.length > 1 ? 'terminées' : 'terminée'}`}`, s.done, s)).join('')
     + (orphan.length ? card('Courses hors étape', '', orphan) : '');
@@ -107,8 +110,8 @@ const lineState = (line, info) => (line.void ? 'none' : !line.ok ? 'ko' : info.h
 // Une ligne de pronostic : question, choix et réalité sur deux lignes courtes, gain à droite.
 function predRow(L, race, a, pred, x, who) {
   const info = predInfo(L, race, a, pred, x), st = lineState(x, info);
-  const detail = x.void ? `<span>${esc(x.l)}</span>` : `${info.pick ? `<span>${who} : ${info.pick}</span>` : ''}${info.real && info.real !== info.pick ? `<span>Réel : ${info.real}</span>` : ''}${st === 'half' ? '<span class="pl-half">Sur le podium, mauvaise place</span>' : ''}`;
-  return `<div class="pl-row ${st}"><span class="pl-ic">${st === 'ko' || st === 'none' ? icon('close', 14) : icon('check', 14)}</span><div class="grow"><b>${esc(lineLabel(x.l))}</b><span class="pl-d">${detail}</span></div><b class="pl-m">${x.ok ? fmtM(x.m, true) : '0'}</b></div>`;
+  const detail = x.void ? esc(x.l) : info.pick ? `${info.pick}${info.real && info.real !== info.pick ? ` <span class="pl-arrow">→</span> ${info.real}` : ''}` : (info.real || '');
+  return `<div class="pl-row pl1 ${st}"><span class="pl-ic">${st === 'ko' || st === 'none' ? icon('close', 12) : icon('check', 12)}</span><b class="pl-l">${esc(lineLabel(x.l))}</b><span class="pl-d1" title="${who}">${detail}</span><b class="pl-m">${x.ok ? fmtM(x.m, true) : '0'}</b></div>`;
 }
 
 function pronosTab(L, race, a, lg) {
@@ -160,9 +163,10 @@ function heroMe(L, race, lg, pts) {
     </div>
     ${me.u.incomplete ? `<p class="hm-warn">${icon('info', 14)} Équipe incomplète au départ : aucun point Fantasy sur cette course.</p>` : ''}
     ${mine.length ? `<p class="hm-sub">D'où viennent mes ${fmtPts(me.fantasy)} pts Fantasy${(c => c && c !== 1 ? ` <span class="hm-coef">format × ${fmtPts(c)}</span>` : '')(pts[mine[0]?.id]?.coef)}</p>
-    <div class="hm-ath">${mine.map((x, i) => `<div class="hm-row">${avatar(L.athletes[x.id], 30)}
-      <div class="grow"><b>${nm(x.id)} ${flag(L.athletes[x.id]?.nation)}</b><span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></div>
-      <div class="right"><b>${fmtPts(x.v)}</b><span class="muted small">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div></div>`).join('')}</div>${idle ? `<p class="hm-idle">${idle > 1 ? `${idle} biathlètes de mon équipe n'étaient pas au départ` : '1 biathlète de mon équipe n\'était pas au départ'}</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
+    <div class="hm-ath">${mine.map(x => `<details class="hm-rowd"><summary class="hm-row">${avatar(L.athletes[x.id], 30)}
+      <div class="grow"><b>${nm(x.id)} ${flag(L.athletes[x.id]?.nation)}</b><span class="hm-rk">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div>
+      <div class="right"><b>${fmtPts(x.v)}</b></div>${icon('down', 14)}</summary>
+      <span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></details>`).join('')}</div>${idle ? `<p class="hm-idle">${idle > 1 ? `${idle} biathlètes de mon équipe n'étaient pas au départ` : '1 biathlète de mon équipe n\'était pas au départ'}</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
   </div>`;
 }
 const relayName = (L, race, id) => esc(L.athletes[id]?.name || id);
