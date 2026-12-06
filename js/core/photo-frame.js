@@ -31,7 +31,8 @@ export function photoFrame(settings, route, { draft, base } = {}) {
   const def = stageKey ? [50, 50] : (parsePos(tab?.pos) || [50, 50]);
   const [x, y] = draft ? [draft.x, draft.y] : (saved || def);
   const z = draft ? draft.z : (Number(sp ? sp.zoom : st.photoZoom?.[route]) || 1);
-  return { src: custom || original || '', x, y, z, custom: !!custom, hasPos: !!(draft || saved || (stageKey && custom)), def, route };
+  // Photo d'étape non remplie : aucune image par défaut (la vignette reste vide)
+  return { src: custom || (stageKey ? '' : original) || '', x, y, z, custom: !!custom, hasPos: !!(draft || saved || (stageKey && custom)), def, route };
 }
 
 // Styles des deux calques : la photo nette et, derrière, la même photo floutée et agrandie.
@@ -47,21 +48,24 @@ export function layerStyles(f) {
   return { img, bg };
 }
 
-// Redimensionne une image choisie sur l'appareil (JPEG/WebP, ~1600 px max) pour l'enregistrer dans la ligue.
-export async function shrinkImage(file, { max = 1600, budget = 520e3 } = {}) {
+// Redimensionne une image choisie sur l'appareil (WebP, ou JPEG sur iPhone) pour l'enregistrer dans la ligue.
+// On baisse d'abord légèrement la qualité, et seulement ensuite la taille, pour garder une image nette.
+export async function shrinkImage(file, { max = 1600, budget = 520e3, qualities = [0.8] } = {}) {
   if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('Choisissez une image (JPEG, PNG, WebP ou HEIC).');
   const url = URL.createObjectURL(file);
   try {
     const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Image illisible sur cet appareil.')); i.src = url; });
     let side = max, out = '';
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 6; k++) {
       const s = Math.min(1, side / Math.max(im.naturalWidth, im.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      out = c.toDataURL('image/webp', 0.8);
-      if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.8);
-      if (out.length <= budget) break;
-      side = Math.round(side * 0.8);
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      for (const q of qualities) {
+        out = c.toDataURL('image/webp', q);
+        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', q);
+        if (out.length <= budget) return out;
+      }
+      side = Math.round(side * 0.85);
     }
     return out;
   } finally { URL.revokeObjectURL(url); }
