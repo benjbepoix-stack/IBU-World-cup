@@ -1933,3 +1933,8 @@ body::before {
 .sty-mine { margin-left: 6px; }
 .sty-hint { margin: 4px 0 0; font-size: 12.5px; color: #6c7e8f; }
 .sty-start.sm { font-size: 19px; text-align: right; } .sty-start.sm small { display: block; font: 500 10.5px/1.2 var(--font); color: #6c7e8f; }
+.sty-trend li small i em { font-style: normal; font-weight: 600; font-size: 9px; margin-left: 2px; opacity: .65; }
+.sty-flag { flex: none; width: 32px; height: 32px; display: grid; place-items: center; font-size: 24px; }
+.sty-out { margin: 0; padding: 8px 0 6px; border-top: 1px solid rgba(12, 32, 51, .07); font-size: 12.5px; color: #8a9aab; }
+.sty-start.sm sup { font-size: 10px; }
+.sty-trend li small i:has(em) { display: inline-flex; align-items: baseline; gap: 1px; }
