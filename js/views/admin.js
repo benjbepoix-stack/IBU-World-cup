@@ -58,7 +58,7 @@ function bandRatio(k) {
   // Pop-up : carte arrondie de la 1re page (.v-duel .sty-banner : largeur ≤ 440 px, hauteur 0,72 × largeur, au plus 36 % de l'écran)
   if (k === 'aujourdhui') { const r = document.querySelector('.sty-banner')?.getBoundingClientRect(); if (r?.width) return `${Math.round(r.width)} / ${Math.round(r.height)}`;
     const cw = Math.min(w - 40, 440); return `${Math.round(cw)} / ${Math.round(Math.min(cw * 0.72, h * 0.36))}`; }
-  const bandH = k === 'accueil' || k === 'connexion' ? Math.min(h, 980) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
+  const bandH = k === 'connexion' ? Math.min(h, 980) : k === 'accueil' ? Math.min(h * 0.62, 640) : (document.querySelector('.page-band')?.getBoundingClientRect().height || 340);
   return `${Math.round(w)} / ${Math.round(bandH)}`;
 }
 const fmtLabel = k => {

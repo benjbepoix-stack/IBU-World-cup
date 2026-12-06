@@ -83,7 +83,7 @@ export async function shrinkImage(file, { max = 1600, budget = 520e3, qualities 
 // Photo plein écran (accueil) : on n'enregistre que la partie cadrée, exactement, à la résolution d'un écran
 // de téléphone (≈ 1300 × 2800 px). Sur un écran d'un autre format, « cover » en rogne juste un peu les bords. Bien plus net qu'une photo
 // entière réduite, pour le même poids. Reproduit exactement background-size: cover + position + zoom.
-export async function bakeFrame(src, { W, H, x, y, z }, { targetH = 2800, margin = 0, budget = 760e3, qualities = [0.9, 0.85, 0.8, 0.74] } = {}) {
+export async function bakeFrame(src, { W, H, x, y, z }, { targetH = 2000, margin = 0, budget = 760e3, qualities = [0.9, 0.85, 0.8, 0.74] } = {}) {
   const im = await loadImage(src), iw = im.naturalWidth, ih = im.naturalHeight;
   const s = Math.max(W / iw, H / ih), dw = iw * s, dh = ih * s;
   const left = (W - dw) * x / 100, top = (H - dh) * y / 100, ox = W * x / 100, oy = H * y / 100;

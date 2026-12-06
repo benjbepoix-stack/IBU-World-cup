@@ -34,7 +34,7 @@ function pageRace(L, isAdmin) {
   const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
   const n = (L.participants || []).length;
   const rank = me?.rank_general;
-  const edit = isAdmin ? `<button type="button" class="dh-edit" data-action="daily-photo-edit" aria-label="Changer la photo">${icon('edit', 16)}<span>Photo</span></button>` : '';
+  const edit = '';   // la photo se change dans Administration > Photos des étapes
   const head = r
     ? `<p class="sty-eyebrow">Prochaine course${r.championship ? ' · Mondiaux' : ''}</p><h1>${esc(raceTitle(r))}</h1>
        <p class="sty-where">${st ? `${esc(stageTitle(st))}${st.country ? ' ' + flag(st.country) : ''} · ` : ''}${esc(fmtDate(r.start, { weekday: 'long', day: 'numeric', month: 'short' }))} · ${esc(fmtHour(r.start))}</p>
