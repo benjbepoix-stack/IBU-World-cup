@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -25,6 +25,33 @@ export function normalizeRows(race, result) {
   });
   rows.sort((a, b) => (a.status === 'OK' ? 0 : 1) - (b.status === 'OK' ? 0 : 1) || (a.rank ?? 9999) - (b.rank ?? 9999));
   return rows;
+}
+
+// Relais : relais de chaque biathlète (temps du relais = temps de passage moins celui du relayeur précédent, tir du relais).
+// Un biathlète qui fait plusieurs relais (relais mixte simple) les cumule. Rang = place parmi les biathlètes du même relais (1er, 2e…).
+// Renvoie {} si une équipe classée n'a pas de détail lisible : on garde alors le calcul par équipe.
+export function relayLegs(rows) {
+  const per = {};
+  for (const r of rows) {
+    if (r.status !== 'OK' || !r.rank) continue;
+    const legs = values(r.legs);
+    if (!legs.length) return {};
+    let prev = 0;
+    for (const [i, l] of legs.entries()) {
+      const split = parseTime(l?.split);
+      if (!l?.id || split === null || split <= prev) return {};
+      const a = per[l.id] ||= { key: i, time: 0, pen: 0, spare: 0, nation: r.nation };
+      a.time += split - prev; a.pen += Number(l.pen) || 0; a.spare += Number(l.spare) || 0;
+      prev = split;
+    }
+  }
+  const byKey = {};
+  Object.entries(per).forEach(([id, a]) => (byKey[a.key] ||= []).push([id, a]));
+  for (const list of Object.values(byKey)) {
+    list.sort((x, y) => x[1].time - y[1].time);
+    list.forEach(([, a], i) => { a.rank = i && list[i - 1][1].time === a.time ? list[i - 1][1].rank : i + 1; });
+  }
+  return per;
 }
 
 // Poursuite : position de départ = classement du sprint de la même étape (même sexe), si elle n'est pas saisie.
@@ -105,6 +132,7 @@ export function athletePoints(race, analysis, scoringIn) {
   const tier = rank => (rank === 1 ? ['Victoire', S.bonusWin] : rank <= 3 ? ['Podium', S.bonusPodium]
     : rank <= 10 ? ['Top 10', S.bonusTop10] : rank <= 20 ? ['Top 20', S.bonusTop20] : null);
 
+  const legs = analysis.relay && (race.start || 0) >= RELAY_LEGS_FROM ? relayLegs(analysis.rows) : {};
   for (const r of analysis.rows) {
     const lines = [];
     const add = (label, v) => { v = Number(v) || 0; if (v) lines.push({ l: label, v }); };
@@ -118,7 +146,21 @@ export function athletePoints(race, analysis, scoringIn) {
         if (r.misses > 0) add(`${r.misses} balle(s) de pioche`, r.misses * S.relayPenaltySpare);
       } else add(r.status === 'DNS' ? 'Non partant' : 'Non classé', r.status === 'DNS' ? S.penaltyDNS : S.penaltyDNF);
       const total = round1(lines.reduce((a, b) => a + b.v, 0) * coef);
-      for (const id of relayMembers(r)) out[id] = { total, lines, coef, rank: r.rank, team: r.nation };
+      for (const id of relayMembers(r)) {
+        const g = ok && legs[id];
+        if (!g) { out[id] = { total, lines, coef, rank: r.rank, team: r.nation }; continue; }
+        // Moitié équipe, moitié son propre relais (même barème appliqué à son relais)
+        const own = [];
+        const add2 = (label, v) => { v = Number(v) || 0; if (v) own.push({ l: label, v }); };
+        add2(`Son relais : ${g.rank}${g.rank === 1 ? 'er' : 'e'} temps`, S.relayRankPoints[g.rank - 1] || 0);
+        const t2 = tier(g.rank); if (t2) add2(`Son relais : ${g.rank === 1 ? 'meilleur temps' : g.rank <= 3 ? 'top 3' : t2[0].toLowerCase()}`, t2[1]);
+        if (g.pen === 0) add2('Son tir : aucun tour de pénalité', S.relayBonusClean);
+        if (g.pen > 0) add2(`Son tir : ${g.pen} tour(s) de pénalité`, g.pen * S.relayPenaltyLoop);
+        if (g.spare > 0) add2(`Son tir : ${g.spare} balle(s) de pioche`, g.spare * S.relayPenaltySpare);
+        const half = list => list.map(x => ({ l: x.l, v: round1(x.v / 2) })).filter(x => x.v);
+        const mixed = [...half(lines.map(x => ({ l: `Équipe : ${x.l.charAt(0).toLowerCase()}${x.l.slice(1)}`, v: x.v }))), ...half(own)];
+        out[id] = { total: round1(mixed.reduce((a, b) => a + b.v, 0) * coef), lines: mixed, coef, rank: r.rank, team: r.nation, legRank: g.rank };
+      }
       continue;
     }
     if (!r.athleteId) continue;

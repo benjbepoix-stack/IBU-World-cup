@@ -132,6 +132,8 @@ export const BEST_SHOOTER_TIES_FROM = Date.parse('2026-12-04T00:00:00+01:00');
 
 // Événements spéciaux de la saison (choisis par Benjamin le 01/12/2026).
 // Ils ne s'appliquent qu'à partir de cette date : aucun score passé ne change.
+// Relais : moitié des points sur le résultat de l'équipe, moitié sur le relais de chacun (temps de son relais + son tir), dès Hochfilzen
+export const RELAY_LEGS_FROM = Date.parse('2026-12-06T00:00:00+01:00');
 export const SEASON_EVENTS_FROM = Date.parse('2026-12-02T00:00:00+01:00');
 export const HOME_NATION = 'FRA';            // étape à domicile = étape organisée en France (Le Grand-Bornand cette saison)
 // Tir du jour « spécial » : cibles plus petites, points doublés.
