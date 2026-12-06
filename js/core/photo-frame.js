@@ -10,18 +10,22 @@ const FADE = 'linear-gradient(to right, transparent, #000 16%, #000 84%, transpa
 const narrowScreen = () => typeof window !== 'undefined' && window.innerWidth < 900;
 
 // Cadrage d'une photo : { src, x, y, z, custom } (x, y en %, z = zoom, 1 = 100 %)
-// route « stage:<lieu> » = photo d'un stade (settings.stagePhotos) ; sans photo, celle de l'accueil sert de modèle.
-// Accueil et pop-up affichent la photo du stade de la semaine (settings.stageBg) s'il y en a une, sauf avec { base: true }.
+// route « stage:<lieu> » = photo d'accueil d'un stade, « stage:<lieu>--popup » = sa photo de pop-up (settings.stagePhotos).
+// Accueil et pop-up affichent les photos du stade de la semaine (settings.stageBg) s'il y en a, sauf avec { base: true }.
+// La pop-up prend la photo d'accueil du stade si elle n'a pas la sienne.
+export const POPUP_SUFFIX = '--popup';
 export function photoFrame(settings, route, { draft, base } = {}) {
-  const st = settings || {};
-  if (!draft && !base && st.stageBg?.key && (route === 'accueil' || route === 'aujourdhui')) {
-    return { ...photoFrame(st, 'stage:' + st.stageBg.key), route, hasPos: true, stage: st.stageBg };
+  const st = settings || {}, bg = st.stageBg;
+  if (!draft && !base && bg?.key) {
+    const k = route === 'accueil' && bg.home ? bg.key : route === 'aujourdhui' && (bg.popup || bg.home) ? bg.key + (bg.popup ? POPUP_SUFFIX : '') : null;
+    if (k) return { ...photoFrame(st, 'stage:' + k), route, hasPos: true, stage: bg };
   }
   const stageKey = route.startsWith('stage:') ? route.slice(6) : null;
   const sp = stageKey ? (st.stagePhotos?.[stageKey] || {}) : null;
-  const tab = PHOTOS.tabs?.[stageKey ? 'accueil' : route];
+  const popup = !!stageKey && stageKey.endsWith(POPUP_SUFFIX);
+  const tab = PHOTOS.tabs?.[stageKey ? (popup ? 'aujourdhui' : 'accueil') : route];
   const custom = draft?.src !== undefined ? draft.src : (sp ? sp.custom || null : (st.photoCustom?.[route] || null));
-  const home = route === 'accueil' || !!stageKey;
+  const home = route === 'accueil' || (!!stageKey && !popup);
   const original = home ? ((narrowScreen() && PHOTOS.heroMobile) || PHOTOS.hero || tab?.src) : tab?.src;
   const saved = parsePos(sp ? sp.pos : st.photoPos?.[route]);
   const def = stageKey ? [50, 50] : (parsePos(tab?.pos) || [50, 50]);

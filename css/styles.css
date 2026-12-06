@@ -948,7 +948,9 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .pp-label { left: 10px; top: 8px; font-size: 14px; }
 .pp-z { left: 10px; bottom: 8px; font-size: 11px; opacity: .9; }
 .pp-empty .pp-img, .pp-empty .pp-bg { filter: grayscale(.7) brightness(.7); }
-.pp-prev span.pp-now { left: 10px; top: 30px; background: #ffd43b; color: #1a1a1a; padding: 1px 7px; border-radius: 999px; font-size: 10px; }
+.ps-stage { margin-top: 14px; }
+.ps-head { margin: 0 0 8px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ps-now { background: #ffd43b; color: #1a1a1a; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 4px; }
 .pp-edit { right: 8px; bottom: 7px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; background: rgba(0, 0, 0, .45); padding: 3px 8px; border-radius: 999px; }
 
 /* Éditeur plein écran */
