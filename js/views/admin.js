@@ -334,7 +334,7 @@ function tabMercato(L) {
         ${[['auto', 'Automatique : ouvert entre les étapes'], ['periods', 'Périodes personnalisées'], ['open', 'Toujours ouvert'], ['closed', 'Fermé']].map(([k, l]) => `<option value="${k}" ${s.mercatoMode === k ? 'selected' : ''}>${l}</option>`).join('')}
       </select></label>
       <label>Délai après la dernière course d'une étape (h)<input name="mercatoBufferHours" type="number" min="0" step="1" value="${s.mercatoBufferHours}"></label>
-      <label>Transferts (ventes) par mercato, 0 = illimité<input name="maxTransfers" type="number" min="0" step="1" value="${s.maxTransfers}"></label>
+      <label>Biathlètes changés max par rapport à l'étape précédente, 0 = illimité<input name="maxTransfers" type="number" min="0" step="1" value="${s.maxTransfers}"></label>
       <div class="full row end"><button class="btn primary">Enregistrer</button></div>
     </form>
     <h3>Périodes personnalisées</h3>

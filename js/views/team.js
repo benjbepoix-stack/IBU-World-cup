@@ -8,7 +8,8 @@ export function stageWinnerCard(L) {
   const { current, next } = L.stageWinner || {};
   const k = L.scoring.stageWinnerCoef;
   const name = id => id ? esc(L.athletes[id]?.name || id) : '—';
-  if (next) {
+  // Pendant une étape, comme le mercato : le choix est bloqué (on voit les stage winners en cours, sans pouvoir modifier)
+  if (next && !current) {
     const mine = new Set(L.me.roster.map(x => x.id));
     const val = g => (next.pick?.[g] && mine.has(next.pick[g]) ? next.pick[g] : '');
     const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${val(g) === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
@@ -22,7 +23,8 @@ export function stageWinnerCard(L) {
   }
   if (!current) return '';
   return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2></div>
-    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> (en cours, points ×${esc(k)}) : ${current.pick ? `${name(current.pick.M)} · ${name(current.pick.F)}` : 'aucun stage winner'}</p></div>`;
+    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> (en cours, points ×${esc(k)}) : ${current.pick ? `${name(current.pick.M)} · ${name(current.pick.F)}` : 'aucun stage winner'}</p>
+    <p class="muted small keep">${icon('lock', 14)} Bloqué pendant l'étape. Le choix pour l'étape suivante rouvre à la fin de celle-ci, comme le mercato.</p></div>`;
 }
 
 // Transactions repliées par défaut (chevron) ; l'historique par étape reste visible, étape la plus récente ouverte

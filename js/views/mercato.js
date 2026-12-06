@@ -89,7 +89,7 @@ export default {
     const nations = [...new Set(L.athleteList.map(a => a.nation))].sort();
     return `
     <section class="page-head"><div>${L.me && L.me.firstTeamAt !== null ? `<a class="back-link" href="#/equipe">${icon('back', 16)} Mon équipe</a>` : ''}<p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1>
-      <p class="m-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Ouvert' : 'Fermé'}</b>${mercatoSub(L) ? ` · ${mercatoSub(L)}` : ''}${L.mercato.open && L.transfers.limit && !L.transfers.unlimited ? ` · <span class="${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}</span>` : ''}</p></div></section>
+      <p class="m-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Ouvert' : 'Fermé'}</b>${mercatoSub(L) ? ` · ${mercatoSub(L)}` : ''}${L.mercato.open && L.transfers.limit && !L.transfers.unlimited ? ` · <span class="${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} restant${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}</span>` : ''}</p></div></section>
     ${L.me && L.mercato.open && L.me.firstTeamAt === null ? `<div class="card first-team"><h2>Bienvenue ! Composez votre équipe</h2>
       <p>Recrutez <b>${L.settings.maxMen} hommes et ${L.settings.maxWomen} femmes</b> avec votre budget pour accéder au reste de l'application.</p>
       <div class="ft-bar"><span style="width:${Math.round((L.me.men + L.me.women) / (L.settings.maxMen + L.settings.maxWomen) * 100)}%"></span></div>

@@ -9,7 +9,10 @@ export function tradeButton(L, a, sm = false) {
   const owned = me.roster.some(x => x.id === a.id);
   const cls = sm ? 'btn sm' : 'btn';
   if (!L.mercato.open) return '';   // mercato fermé : plus de sélection à préparer (choix de Benjamin)
-  if (owned) return `<button class="${cls} danger" data-action="sell" data-id="${esc(a.id)}">Vendre${sm ? '' : ' ' + fmtM(a.price)}</button>`;
+  if (owned) {
+    const blocked = L.transfers?.base?.has(a.id) && L.transfers.left <= 0;   // déjà 3 biathlètes changés par rapport à l'étape précédente
+    return `<button class="${cls} danger" data-action="sell" data-id="${esc(a.id)}" ${blocked ? `disabled title="${esc(L.transfers.limit)} changements déjà faits depuis l'étape précédente"` : ''}>Vendre${sm ? '' : ' ' + fmtM(a.price)}</button>`;
+  }
   const full = a.gender === 'M' ? me.men >= L.settings.maxMen : me.women >= L.settings.maxWomen;
   const tooExpensive = Number(a.price) > me.budget + 1e-9;
   return `<button class="${cls} primary" data-action="buy" data-id="${esc(a.id)}" ${full || tooExpensive || a.active === false ? 'disabled' : ''} title="${full ? 'Effectif complet' : tooExpensive ? 'Budget insuffisant' : ''}">Acheter${sm ? '' : ' ' + fmtM(a.price)}</button>`;

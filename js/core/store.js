@@ -538,10 +538,14 @@ export function league() {
   const realMercato = mercatoStatus({ settings, stages, races: raceList, periods: d.mercatoPeriods, now: t });
   const mercato = sim ? { open: true, simulated: true, label: 'Simulation administrateur', since: sim.since, until: null, real: realMercato } : realMercato;
   const me = participants.find(p => p.uid === state.user?.uid) || null;
-  // Transferts : nombre de ventes limité par période de mercato (les achats qui comblent une place libre sont libres)
+  // Transferts : au plus `limit` biathlètes de l'équipe verrouillée pour l'étape précédente (équipe au début du mercato)
+  // peuvent manquer dans l'équipe actuelle. Remettre un ancien biathlète annule le transfert ; revendre une recrue du mercato ne coûte rien.
   const limit = Number(settings.maxTransfers) || 0;
-  const used = me && mercato.open && !mercato.unlimited ? me.transactions.filter(x => x.type === 'sell' && x.at >= (mercato.since || 0)).length : 0;
-  const transfers = { limit, used, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
+  const baseIds = me && mercato.open && !mercato.unlimited ? new Set(ownershipAt(teams[me.uid], (mercato.since || 0) - 1).keys()) : new Set();
+  const curIds = new Set(me ? me.roster.map(x => x.id) : []);
+  const changed = [...baseIds].filter(id => !curIds.has(id));
+  const used = changed.length;
+  const transfers = { limit, used, base: baseIds, changed, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
   // Stage winner : étape en cours (verrouillée) et prochaine étape (choix ouvert)
   const swOf = st => st ? { stage: st, id: SW_PREFIX + st.id, pick: me ? swPreds[SW_PREFIX + st.id]?.[me.uid] || null : null, own: me ? state.predictions[SW_PREFIX + st.id]?.[me.uid] || null : null, picks: swPreds[SW_PREFIX + st.id] || {}, locked: st.first <= t } : null;
   const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
@@ -564,7 +568,8 @@ export function league() {
   }
   // Rappel : entre deux étapes (ou à moins de 5 jours de la suivante), tant que l'homme ET la femme ne sont pas choisis
   const nx = stageWinner.next;
-  stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length && (!curStage || nx.stage.first - t < 5 * 86400e3));
+  if (curStage && nx) nx.locked = true;   // pendant une étape, le choix de la suivante est bloqué (comme le mercato)
+  stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length);
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver };
@@ -758,7 +763,8 @@ export async function sell(athleteId) {
   if (!me || !a) throw new Error('Données introuvables.');
   if (!L.mercato.open) throw new Error('Le mercato est fermé.');
   if (!me.roster.some(x => x.id === athleteId)) throw new Error('Ce biathlète n\'est pas dans votre équipe.');
-  if (L.transfers.left <= 0) throw new Error(`Vous avez déjà fait vos ${L.transfers.limit} transferts pour ce mercato.`);
+  // Vendre une recrue de ce mercato ne compte pas : seuls les biathlètes de l'équipe de l'étape précédente comptent
+  if (L.transfers.base?.has(athleteId) && L.transfers.left <= 0) throw new Error(`Vous avez déjà changé ${L.transfers.limit} biathlètes par rapport à l'étape précédente. Vous pouvez revendre une recrue de ce mercato ou racheter un ancien biathlète.`);
   await saveTx(L, { type: 'sell', athleteId, price: Number(a.price), at: now() });
 }
 
@@ -789,6 +795,7 @@ export async function saveStageWinner(stageId, pick) {
   if (!st) throw new Error('Étape introuvable.');
   const first = L.stageList.find(x => x.id === stageId)?.first;
   if (!first || first <= now()) throw new Error('L\'étape a commencé : le choix est verrouillé.');
+  if (L.stageWinner?.current) throw new Error('Une étape est en cours : le choix des stage winners rouvre à la fin de l\'étape.');
   const mine = new Set(L.me?.roster.map(x => x.id));
   for (const g of ['M', 'F']) if (pick[g] && (!mine.has(pick[g]) || L.athletes[pick[g]]?.gender !== g)) throw new Error('Choisissez un biathlète de votre équipe.');
   if (!pick.M && !pick.F) throw new Error('Choisissez au moins un biathlète.');

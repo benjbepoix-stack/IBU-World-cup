@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS = {
   maxWomen: 5,
   mercatoMode: 'auto',          // auto | open | closed | periods
   mercatoBufferHours: 12,       // en mode auto : fermeture prolongée après la dernière course d'une étape
-  maxTransfers: 3,              // transferts (ventes) par période de mercato, 0 = illimité ; libres pendant une ouverture exceptionnelle
+  maxTransfers: 3,              // biathlètes de l'équipe de l'étape précédente remplaçables par mercato (revenir en arrière ne compte pas), 0 = illimité ; libres pendant une ouverture exceptionnelle
   generalPredictionWeight: 10,  // classement général = points Fantasy + gains pronostics (M) × ce coefficient
   priceAutoEnabled: true,
   priceAutoFactor: 0.08,        // variation relative par tranche de 100 points d'écart à la moyenne (équilibrage du 29/11 : 0,1 → 0,08)
