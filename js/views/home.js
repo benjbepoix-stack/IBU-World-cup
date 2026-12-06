@@ -108,7 +108,7 @@ function todoCard(L, t, myPred) {
   const a = L.teamAlert;
   if (a) row({ href: '#/mercato', ico: icon('team', 18), warn: true, title: `Compléter l'équipe · ${a.men}/${L.settings.maxMen} H, ${a.women}/${L.settings.maxWomen} F`, sub: `Départ dans ${countdownEl(a.race.start, t)}` });
   const sw = L.stageWinner?.next;
-  if (sw && !L.stageWinner.current && L.me.roster.length && sw.stage.first - t < 5 * 86400e3) row({ href: '#/equipe', ico: icon('bolt', 18), done: !!sw.pick, title: sw.pick ? 'Stage winners choisis' : `Stage winners · ${esc(stageTitle(sw.stage))}`, sub: sw.pick ? '' : `Points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, t)}` });
+  if (sw && !sw.locked && L.me.roster.length && sw.stage.first - t < 5 * 86400e3) row({ href: '#/equipe', ico: icon('bolt', 18), done: !!sw.pick, title: sw.pick ? 'Stage winners choisis' : `Stage winners · ${esc(stageTitle(sw.stage))}`, sub: sw.pick ? '' : `Points ×${esc(L.scoring.stageWinnerCoef)} · verrouillé dans ${countdownEl(sw.stage.first, t)}` });
   const g = L.minigame;
   if (!g.seasonOver) row({ action: g.mine ? '' : 'open-daily', href: g.mine ? '#/' : '#', ico: picto('tir', { size: 20 }), done: !!g.mine, title: g.mine ? `Tir du jour · ${g.mine.done ? `${g.mine.hits}/5` : 'en cours'}` : (g.special ? `⭐ Tir spécial · ${esc(g.special)}` : 'Tir du jour'), sub: g.mine ? '' : `5 cibles, 1 essai · +${fmtPts(g.pts)} pts`,
     side: `<button type="button" class="todo-side" data-action="reglage-open">S'entraîner</button>` });
