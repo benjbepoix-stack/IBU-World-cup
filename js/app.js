@@ -331,7 +331,7 @@ function updateShell(r) {
   const bs = bandStyles(r.id);
   if (band && band.getAttribute('style') !== bs.img) band.setAttribute('style', bs.img);
   if (bandBg && bandBg.getAttribute('style') !== bs.bg) bandBg.setAttribute('style', bs.bg);
-  const pend = !!store.league().pendingPred;
+  const { pendingPred: pp, nextRace: nr } = store.league(); const pend = !!pp && pp.id === nr?.id; // point rouge seulement si le prono de la prochaine course manque
   document.querySelectorAll('[data-nav="pronostics"]').forEach(a => a.classList.toggle('has-dot', pend));
   const swPend = !!store.league().stageWinner?.pending;
   document.querySelectorAll('[data-nav="equipe"]').forEach(a => a.classList.toggle('has-dot', swPend));
