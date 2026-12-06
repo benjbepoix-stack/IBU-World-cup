@@ -1,4 +1,4 @@
-import { esc, fmtM, fmtPts, fmtDateTime, fmtDate } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDateTime, fmtDate, fmtHour } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF } from '../core/defaults.js';
 import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn, rankBadge } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
@@ -42,28 +42,26 @@ function formHtml(L, race, pred) {
   const relay = isRelay(race);
   if (!o.length) return '<p class="muted">Aucun biathlète disponible pour cette course.</p>';
   const p = pred || {};
-  return `<form data-submit="pred" class="pred-form">
+  return `<form data-submit="pred" class="pred-form pf-inline">
     <input type="hidden" name="raceId" value="${esc(race.id)}">
     ${race.format === 'pursuit' && race.startRanks ? '<p class="muted small keep sprint-note">Listes classées dans l\'ordre du sprint (ordre de départ de la poursuite).</p>' : ''}
     ${PODIUM_ONLY ? '' : `<div class="form-grid">${sel('winner', o, p.winner, relay ? 'Nation victorieuse' : 'Vainqueur')}</div>`}
-    <fieldset class="podium-pick"><legend>Podium</legend><div class="form-grid three">
-      ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], ['1<sup>er</sup>', '2<sup>e</sup>', '3<sup>e</sup>'][i])).join('')}
-    </div></fieldset>
+    <div class="pf-podium">
+      ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], `<i class="pf-medal m${i + 1}">${i + 1}</i>`)).join('')}
+    </div>
     ${PODIUM_ONLY ? '' : `<fieldset><legend>Top 5</legend><div class="form-grid five">
       ${[0, 1, 2, 3, 4].map(i => sel(`top5_${i}`, o, p.top5?.[i], `${i + 1}<sup>e</sup>`)).join('')}
     </div></fieldset>`}
-    ${relay ? '' : `<div class="form-grid">
+    ${relay ? '' : `<p class="pf-sub">Bonus</p><div class="pf-bonus">
       <label>Fautes du vainqueur<input type="number" name="winnerMisses" min="0" max="40" inputmode="numeric" value="${esc(p.winnerMisses ?? '')}" placeholder="—"></label>
       ${BEST_SKI_PREDICTION ? sel('bestSki', o, p.bestSki, 'Meilleur temps de ski') : ''}
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
-      <label>Français dans le top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
+      <label>Français top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
       ${race.format === 'pursuit' ? sel('bestComeback', o, p.bestComeback, 'Plus grosse remontée') : ''}
-      ${sel('coupDeCoeur', sprintOrder(race, coupOptions(L, race, p.coupDeCoeur)), p.coupDeCoeur, `Coup de cœur dans le top 10 <small class="muted">(hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison)</small>`)}
-    </div>`}
-    <div class="row between wrap">
-      <span class="muted small">${icon('lock', 14)} Verrouillage au départ : ${esc(fmtDateTime(race.start))}</span>
-      <button class="btn primary" type="submit">${pred ? 'Mettre à jour' : 'Valider mon pronostic'}</button>
-    </div>
+      ${sel('coupDeCoeur', sprintOrder(race, coupOptions(L, race, p.coupDeCoeur)), p.coupDeCoeur, "Coup de cœur")}
+    </div><p class="muted small keep pf-note">Coup de cœur : hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison.</p>`}
+    <button class="btn primary block" type="submit">${pred ? 'Mettre à jour' : 'Valider mon pronostic'}</button>
+    <p class="muted small keep pf-lock">${icon('lock', 13)} Verrouillé au départ, ${esc(fmtDateTime(race.start))}</p>
   </form>`;
 }
 
@@ -192,17 +190,21 @@ export default {
     const history = L.validatedRaces.slice().reverse();
     const me = L.me;
 
-    const upHtml = upcoming.length ? upcoming.map(r => {
-      const p = mine(r.id);
-      const open = openId === r.id;
-      return `<div class="acc ${open ? 'open' : ''}">
+    // Courses groupées par étape : lieu, dates et bonus de finale écrits une seule fois
+    const groups = [];
+    for (const r of upcoming) { const k = r.stageId || r.id; let g = groups[groups.length - 1]; if (!g || g.k !== k) groups.push(g = { k, st: r.stage, races: [] }); g.races.push(r); }
+    const upHtml = upcoming.length ? groups.map(g => `<div class="pg-group">
+      <div class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b>${g.races[0].finale ? `<span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span>` : ''}${g.races[0].championship ? `<span class="badge gold">Mondiaux · gains ×${esc(L.settings.championshipPredCoef)}</span>` : ''}</div>
+      ${g.races.map(r => {
+        const p = mine(r.id);
+        const open = openId === r.id;
+        return `<div class="acc pg-acc ${open ? 'open' : ''} ${p ? 'done' : ''}">
         <button class="acc-head" data-action="toggle" data-id="${esc(r.id)}">
-          <span class="grow">${r.finale ? `<span class="row wrap gap-s"><span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span></span>` : ''}<b>${esc(raceTitle(r))}</b><span class="muted small">${raceWhere(r)} · ${esc(fmtDateTime(r.start))}</span></span>
+          <span class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtHour(r.start))}</span></span>
           <span class="right">${p ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>'}<span class="small muted">${countdownEl(r.start, L.now)}</span></span>
         </button>
         ${open ? `<div class="acc-body">${formHtml(L, r, p)}</div>` : ''}
-      </div>`;
-    }).join('') : empty('Aucune course à venir', 'Les pronostics s\'ouvrent dès qu\'une course est ajoutée au calendrier.');
+      </div>`; }).join('')}</div>`).join('') : empty('Aucune course à venir', 'Les pronostics s\'ouvrent dès qu\'une course est ajoutée au calendrier.');
 
     const lockedHtml = locked.length ? locked.slice(0, 8).map(r => `<div class="card sub">
       <div class="card-head"><div><span class="badge">${icon('lock', 12)} Verrouillé</span><h3>${esc(raceTitle(r))}</h3><span class="muted small">${esc(fmtDateTime(r.start))}</span></div>
@@ -211,13 +213,13 @@ export default {
       <p class="muted small">${r.hasResult ? 'Résultats saisis, en attente de validation.' : 'En attente des résultats.'}</p>
     </div>`).join('') : '';
 
-    const histHtml = history.length ? `<div class="table-wrap"><table class="table">
-      <thead><tr><th>Course</th><th class="num">Bons pronos</th><th class="num">Gain</th></tr></thead><tbody>
-      ${history.map(r => { const u = L.scores[r.id]?.users?.[uid]; return `<tr>
-        <td><a class="row-link" href="#/resultats/${esc(r.id)}/pronos"><b>${esc(raceTitle(r))}</b> ${icon('chevron', 14)}</a><br><span class="muted small">${esc(fmtDate(r.start))} · ${raceWhere(r)}</span></td>
-        <td class="num">${u?.predicted ? u.predHits : '<span class="muted">—</span>'}</td>
-        <td class="num ${u?.predMoney ? 'pos' : ''}"><b>${u?.predicted ? fmtM(u.predMoney, true) : '—'}</b></td></tr>`; }).join('')}
-      </tbody></table></div>` : empty('Pas encore d\'historique', 'Vos gains apparaîtront après la validation des premiers résultats.');
+    // Historique groupé par étape : total de l'étape en tête, une ligne par course
+    const hGroups = [];
+    for (const r of history) { const k = r.stageId || r.id; let g = hGroups[hGroups.length - 1]; if (!g || g.k !== k) hGroups.push(g = { k, st: r.stage, rows: [], money: 0 }); const u = L.scores[r.id]?.users?.[uid]; g.rows.push({ r, u }); g.money += u?.predMoney || 0; }
+    const histHtml = history.length ? hGroups.map(g => `<div class="ph-group">
+      <div class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b><span class="ph-total ${g.money ? 'pos' : ''}">${fmtM(g.money, true)}</span></div>
+      ${g.rows.map(({ r, u }) => `<a class="ph-row" href="#/resultats/${esc(r.id)}/pronos"><span class="grow">${esc(raceTitle(r))}</span><span class="muted small">${u?.predicted ? `${u.predHits} bon${u.predHits > 1 ? 's' : ''}` : 'pas de prono'}</span><b class="${u?.predMoney ? 'pos' : ''}">${u?.predicted ? fmtM(u.predMoney, true) : '—'}</b>${icon('chevron', 14)}</a>`).join('')}
+    </div>`).join('') : empty('Pas encore d\'historique', 'Vos gains apparaîtront après la validation des premiers résultats.');
 
     return `
     <section class="page-head"><div><p class="eyebrow">Pronostics ${demoBadge(L)}</p><h1>Mes pronostics</h1></div>

@@ -22,6 +22,18 @@ function worlds(L) {
   list.forEach((p, i) => { p.rank_wch = i > 0 && list[i - 1].wch === p.wch ? list[i - 1].rank_wch : i + 1; });
   return list;
 }
+// Évolution depuis l'étape précédente : rang au général sans la dernière étape terminée
+function moves(L) {
+  const order = [...new Set(L.validatedRaces.map(r => r.stageId || r.id))];
+  if (order.length < 2) return {};
+  const last = order[order.length - 1], w = Number(L.settings.generalPredictionWeight || 0);
+  const ids = new Set(L.validatedRaces.filter(r => (r.stageId || r.id) === last).map(r => r.id));
+  const prev = L.participants.map(p => { let g = p.general; for (const x of p.raceScores || []) if (ids.has(x.raceId)) g -= (x.fantasy || 0) + (x.predMoney || 0) * w; return { uid: p.uid, g }; }).sort((a, b) => b.g - a.g);
+  const out = {}; prev.forEach((x, i) => { const now = L.participants.find(p => p.uid === x.uid)?.rank_general; if (now) out[x.uid] = (i + 1) - now; });
+  return out;
+}
+const moveHtml = d => !d ? '' : `<span class="st-mv ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}">${d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : ''}</span>`;
+
 // Gage du dernier : propositions des joueurs (classées par votes) puis choix final après le Grand-Bornand
 function gageCard(L) {
   const g = L.gage;
@@ -46,7 +58,7 @@ function gageCard(L) {
   return `<div class="card gage-card">${head('<span class="muted small">choix final après le Grand-Bornand</span>')}
     ${lantern}
     ${props}
-    ${L.me ? `<details class="gage-edit" ${mineText ? '' : 'open'}><summary>${icon(mineText ? 'edit' : 'plus', 16)} ${mineText ? 'Changer mon vote' : 'Proposer ou voter pour un gage'}</summary>
+    ${L.me ? `<details class="gage-edit"><summary>${icon(mineText ? 'edit' : 'plus', 16)} ${mineText ? 'Changer mon vote' : 'Proposer ou voter pour un gage'}</summary>
       <form data-submit="gage" class="stack">${gageFields(L.me?.gage, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
 }
 
@@ -73,12 +85,14 @@ export default {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
     // Classement en liste compacte (pas de défilement horizontal) : valeur principale à droite, détail sous le nom
-    const table = (list, cols) => list.length ? `<ol class="st-list">
-      ${list.map(p => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
-        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</span>${userAvatar(p, 30)}
-        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => `${c[0]} ${c[1](p)}`).join(' · ')}</small>` : ''}</span>
-        <span class="st-val">${cols[0][1](p)}</span></button></li>`).join('')}
+    const mv = tab === 'general' ? moves(L) : {};
+    const table = (list, cols, gapOf) => list.length ? `<ol class="st-list">
+      ${list.map((p, i) => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
+        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}${moveHtml(mv[p.uid])}</span>${userAvatar(p, 30)}
+        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => c[1](p) + (c[0] ? ' ' + c[0] : '')).join(' · ')}</small>` : ''}</span>
+        <span class="st-val">${cols[0][1](p)}${gapOf && i ? `<small class="st-gap">${gapOf(list[0], p)}</small>` : ''}</span></button></li>`).join('')}
     </ol>` : empty('Aucun participant');
+    const gap = k => (a, p) => '−' + fmtPts(Math.round((a[k] - p[k]) * 10) / 10);
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
     if (!tabs.some(([k]) => k === tab)) tab = 'general';
@@ -86,12 +100,12 @@ export default {
     if (tab === 'worlds') {
       const stage = L.stageList.find(st => st.championship);
       body = `<div class="worlds-head"><span class="medal-row">${picto('trophy', { size: 30, chip: true })}</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
-        + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['Fantasy', p => fmtPts(p.wchF)], ['Pronos', p => fmtM(p.wchM, true)]]);
+        + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['pts', p => fmtPts(p.wchF)], ['', p => fmtM(p.wchM, true)]], gap('wch'));
     }
-    if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['Fantasy', p => fmtPts(p.fantasy)], ['Pronos', p => fmtM(p.predMoney, true)]])
+    if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
-    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['Valeur équipe', p => fmtM(p.teamValue)]]);
-    if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['Bons pronos', p => p.predHits], ['Courses', p => p.predCount]]);
+    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['d\'équipe', p => fmtM(p.teamValue)]], gap('fantasy'));
+    if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['bons pronos', p => p.predHits], ['courses', p => p.predCount]]);
 
     const top = L.byGeneral.slice(0, 5);
     const chart = progressChart(L, top);

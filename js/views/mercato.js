@@ -30,19 +30,28 @@ function listHtml(L) {
   const me = L.me;
   if (!L.athleteList.length) return empty('Aucun biathlète', 'L\'administrateur doit d\'abord saisir les biathlètes de la saison.');
   if (!list.length) return F.mine && !me?.roster.length ? empty('Aucun biathlète acheté', 'Votre équipe est encore vide.') : empty('Aucun résultat', 'Modifiez vos filtres de recherche.');
-  return `<p class="muted small">${list.length} biathlète(s)</p><div class="ath-list">${list.map(a => {
+  return `<div class="ath-compact">${list.map(a => {
     const st = L.stats[a.id] || {};
     const owned = me?.roster.some(x => x.id === a.id);
-    const btn = tradeButton(L, a, true);
-    return `<div class="ath-row ${owned ? 'owned' : ''} ${a.active === false ? 'inactive' : ''}">
-      <button class="ath-main" data-action="open-athlete" data-id="${esc(a.id)}">
-        ${avatar(a, 44)}
-        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${a.gender === 'M' ? 'H' : 'F'} · ${fmtPts(st.points || 0)} pts</span></span>
-        <span class="right price"><b>${fmtM(a.price)}</b>${trend(a.history)}</span>
-      </button>
-      <div class="ath-btn">${owned ? '<span class="badge ok">Dans mon équipe</span>' : ''}${btn}</div>
+    const tr = trend(a.history);
+    return `<div class="ac-row ${owned ? 'owned' : ''} ${a.active === false ? 'inactive' : ''}">
+      <button class="ac-main" data-action="open-athlete" data-id="${esc(a.id)}">
+        ${avatar(a, 38)}
+        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${fmtPts(st.points || 0)} pts</span></span>
+        <span class="right price"><b>${fmtM(a.price)}</b>${tr.includes('flat') ? '' : tr}</span>
+      </button>${quickTrade(L, a, owned)}
     </div>`;
   }).join('')}</div>`;
+}
+
+// Bouton rond « + » (acheter) ou « − » (vendre) ; rien quand l'achat est impossible (effectif complet, budget)
+function quickTrade(L, a, owned) {
+  const me = L.me;
+  if (!me || !L.mercato.open) return '';
+  if (owned) return `<button type="button" class="ac-btn sell" data-action="sell" data-id="${esc(a.id)}" aria-label="Vendre ${esc(a.name)}">−</button>`;
+  const full = a.gender === 'M' ? me.men >= L.settings.maxMen : me.women >= L.settings.maxWomen;
+  if (full || Number(a.price) > me.budget + 1e-9 || a.active === false) return '<span class="ac-btn-space"></span>';
+  return `<button type="button" class="ac-btn buy" data-action="buy" data-id="${esc(a.id)}" aria-label="Acheter ${esc(a.name)}">+</button>`;
 }
 
 // Sous-titre du mercato sans répétition : fermeture ou réouverture, sinon le libellé de la période
@@ -65,7 +74,9 @@ function squadDock(L) {
   </div>`;
 }
 
-let fromTeam = false;   // arrivé depuis une place libre de Mon équipe : retour à l'équipe après l'achat
+let fromTeam = false;
+let fOpen = false;   // filtres Nation / Prix / Tri repliés
+const nActive = () => [F.nation, F.maxPrice, F.sort !== 'price-desc' ? 1 : ''].filter(Boolean).length;   // arrivé depuis une place libre de Mon équipe : retour à l'équipe après l'achat
 
 export default {
   enter(c, params) {
@@ -77,23 +88,20 @@ export default {
     const me = L.me;
     const nations = [...new Set(L.athleteList.map(a => a.nation))].sort();
     return `
-    <section class="page-head"><div>${L.me && L.me.firstTeamAt !== null ? `<a class="back-link" href="#/equipe">${icon('back', 16)} Mon équipe</a>` : ''}<p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1></div></section>
+    <section class="page-head"><div>${L.me && L.me.firstTeamAt !== null ? `<a class="back-link" href="#/equipe">${icon('back', 16)} Mon équipe</a>` : ''}<p class="eyebrow">Mercato ${demoBadge(L)}</p><h1>Recrutement</h1>
+      <p class="m-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Ouvert' : 'Fermé'}</b>${mercatoSub(L) ? ` · ${mercatoSub(L)}` : ''}${L.mercato.open && L.transfers.limit && !L.transfers.unlimited ? ` · <span class="${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}</span>` : ''}</p></div></section>
     ${L.me && L.mercato.open && L.me.firstTeamAt === null ? `<div class="card first-team"><h2>Bienvenue ! Composez votre équipe</h2>
       <p>Recrutez <b>${L.settings.maxMen} hommes et ${L.settings.maxWomen} femmes</b> avec votre budget pour accéder au reste de l'application.</p>
       <div class="ft-bar"><span style="width:${Math.round((L.me.men + L.me.women) / (L.settings.maxMen + L.settings.maxWomen) * 100)}%"></span></div>
       <p class="muted small keep">${L.me.men}/${L.settings.maxMen} hommes · ${L.me.women}/${L.settings.maxWomen} femmes · budget restant ${fmtM(L.me.budget)}</p></div>` : ''}
     ${L.mercato.simulated ? `<div class="card sim-note"><p><b>🧪 Mercato simulé</b> · Visible par vous seul, sur cet appareil. Vos achats et ventes ne sont pas enregistrés et disparaissent à l'arrêt. En vrai, le mercato est ${L.mercato.real.open ? 'ouvert' : 'fermé'}.</p><button class="btn sm" data-action="mercato-sim">Arrêter la simulation</button></div>` : ''}
-    <div class="mercato-bar card">
-      <div class="mercato-state ${L.mercato.open ? 'open' : 'closed'}"><span class="dot"></span><b>${L.mercato.open ? 'Mercato ouvert' : 'Mercato fermé'}</b>
-        <span class="muted small">${mercatoSub(L)}</span>
-        ${L.mercato.open && L.transfers.limit ? `<span class="transfers-left ${L.transfers.left === 0 ? 'none' : ''}">${L.transfers.unlimited ? 'Transferts illimités pendant cette ouverture' : `${L.transfers.left} transfert${L.transfers.left > 1 ? 's' : ''} restant${L.transfers.left > 1 ? 's' : ''} sur ${L.transfers.limit}`}</span>` : ''}</div>
-    </div>
-    <form class="filters card" data-live id="mercato-filters" onsubmit="return false">
-      <label class="search">${icon('search', 18)}<input name="q" type="search" placeholder="Rechercher un biathlète" value="${esc(F.q)}" autocomplete="off"></label>
-      <div class="seg sm" role="group">
+    <form class="filters m-filters" data-live id="mercato-filters" onsubmit="return false">
+      <div class="mf-top"><label class="search">${icon('search', 18)}<input name="q" type="search" placeholder="Rechercher" value="${esc(F.q)}" autocomplete="off"></label>
+        <button type="button" class="mf-toggle ${fOpen ? 'on' : ''}" data-action="m-filters">${icon('filter', 16)} Filtres${nActive() ? ` <span class="mf-n">${nActive()}</span>` : ''}</button></div>
+      <div class="mf-chips" role="group">
         ${[['', 'Tous'], ['M', 'Hommes'], ['F', 'Femmes']].map(([v, l]) => `<button type="button" class="${F.gender === v ? 'active' : ''}" data-action="m-gender" data-v="${v}">${l}</button>`).join('')}
       </div>
-      <div class="f-grid">
+      <div class="f-grid" ${fOpen ? '' : 'hidden'}>
         <label>Nation<select name="nation"><option value="">Toutes</option>${nations.map(n => `<option value="${n}" ${F.nation === n ? 'selected' : ''}>${esc(NATIONS[n] || n)}</option>`).join('')}</select></label>
         <label>Prix max<select name="maxPrice"><option value="">Tous</option>${[5, 8, 10, 12, 15, 20].map(v => `<option value="${v}" ${String(F.maxPrice) === String(v) ? 'selected' : ''}>${v} M</option>`).join('')}</select></label>
         <label>Trier par<select name="sort">
@@ -117,6 +125,7 @@ export default {
     },
     'mercato-sim': (el, c) => c.run(() => c.store.toggleMercatoSim(), 'Simulation arrêtée : retour au vrai mercato.', el),
     'm-gender': (el, c) => { F.gender = el.dataset.v; c.rerender(); },
+    'm-filters': (el, c) => { fOpen = !fOpen; c.rerender(); },
     'm-mine': (el, c) => {
       F.mine = !F.mine; c.rerender();
       const list = document.querySelector('#mlist');
