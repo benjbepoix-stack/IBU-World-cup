@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-06T13:37:21.146Z"
+  "generatedAt": "2026-12-06T13:47:39.042Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12637,7 +12637,7 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 2,
+     "misses": 3,
      "status": "OK"
     },
     {
@@ -12651,35 +12651,35 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 0,
+     "misses": 2,
      "status": "OK"
     },
     {
      "rank": 3,
-     "nation": "POL",
+     "nation": "ITA",
      "athleteIds": [
-      "bl-konrad-badacz",
-      "bl-jan-gunka",
-      "bl-grzegorz-galica",
-      "bl-marcin-zawol"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 4,
-     "nation": "LAT",
-     "athleteIds": [
-      "bl-renars-birkentals",
-      "bl-andrejs-rastorgujevs",
-      "bl-aleksandrs-patrijuks",
-      "bl-rihards-lozbers"
+      "bl-nicola-romanin",
+      "bl-elia-zeni",
+      "bl-christoph-pircher",
+      "bl-tommaso-giacomel"
      ],
      "time": "",
      "penalties": 0,
      "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 4,
+     "nation": "KAZ",
+     "athleteIds": [
+      "bl-vladislav-kireyev",
+      "bl-asset-dyussenov",
+      "bl-kirill-bauer",
+      "bl-alexandr-mukhin"
+     ],
+     "time": "",
+     "penalties": 0,
+     "misses": 4,
      "status": "OK"
     },
     {
@@ -12698,16 +12698,16 @@
     },
     {
      "rank": 6,
-     "nation": "ITA",
+     "nation": "SUI",
      "athleteIds": [
-      "bl-nicola-romanin",
-      "bl-elia-zeni",
-      "bl-christoph-pircher",
-      "bl-tommaso-giacomel"
+      "bl-james-pacal",
+      "bl-niklas-hartweg",
+      "bl-sebastian-stalder",
+      "bl-joscha-burkhalter"
      ],
      "time": "",
      "penalties": 0,
-     "misses": 1,
+     "misses": 4,
      "status": "OK"
     },
     {
@@ -12721,25 +12721,11 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 2,
+     "misses": 5,
      "status": "OK"
     },
     {
      "rank": 8,
-     "nation": "KAZ",
-     "athleteIds": [
-      "bl-vladislav-kireyev",
-      "bl-asset-dyussenov",
-      "bl-kirill-bauer",
-      "bl-alexandr-mukhin"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 4,
-     "status": "OK"
-    },
-    {
-     "rank": 9,
      "nation": "EST",
      "athleteIds": [
       "bl-rene-zahkna",
@@ -12749,81 +12735,11 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 4,
+     "misses": 5,
      "status": "OK"
     },
     {
-     "rank": 10,
-     "nation": "SUI",
-     "athleteIds": [
-      "bl-james-pacal",
-      "bl-niklas-hartweg",
-      "bl-sebastian-stalder",
-      "bl-joscha-burkhalter"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 11,
-     "nation": "ROU",
-     "athleteIds": [
-      "bl-dmitrii-shamaev",
-      "bl-george-coltea",
-      "bl-cornel-puchianu",
-      "bl-horia-urs"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 0,
-     "status": "OK"
-    },
-    {
-     "rank": 12,
-     "nation": "BUL",
-     "athleteIds": [
-      "bl-konstantin-vasilev",
-      "bl-vasil-zashev",
-      "bl-vladimir-iliev",
-      "bl-georgi-dzhorgov"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 13,
-     "nation": "SWE",
-     "athleteIds": [
-      "bl-melker-nordgren",
-      "bl-jesper-nelin",
-      "bl-viktor-brandt",
-      "bl-martin-ponsiluoma"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 14,
-     "nation": "UKR",
-     "athleteIds": [
-      "bl-bohdan-borkovskyi",
-      "bl-vitalii-mandzyn",
-      "bl-anton-dudchenko",
-      "bl-dmytro-pidruchnyi"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 2,
-     "status": "OK"
-    },
-    {
-     "rank": 15,
+     "rank": 9,
      "nation": "FIN",
      "athleteIds": [
       "bl-arttu-heikkinen",
@@ -12837,21 +12753,35 @@
      "status": "OK"
     },
     {
-     "rank": 16,
-     "nation": "FRA",
+     "rank": 10,
+     "nation": "POL",
      "athleteIds": [
-      "bl-fabien-claude",
-      "bl-quentin-fillon-maillet",
-      "bl-eric-perrot",
-      "bl-emilien-claude"
+      "bl-konrad-badacz",
+      "bl-jan-gunka",
+      "bl-grzegorz-galica",
+      "bl-marcin-zawol"
      ],
      "time": "",
-     "penalties": 2,
-     "misses": 3,
+     "penalties": 0,
+     "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 17,
+     "rank": 11,
+     "nation": "USA",
+     "athleteIds": [
+      "bl-vincent-bonacci",
+      "bl-maxime-germain",
+      "bl-vaclav-cervenka",
+      "bl-campbell-wright"
+     ],
+     "time": "",
+     "penalties": 0,
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 12,
      "nation": "CZE",
      "athleteIds": [
       "bl-tomas-mikyska",
@@ -12865,7 +12795,49 @@
      "status": "OK"
     },
     {
-     "rank": 18,
+     "rank": 13,
+     "nation": "LAT",
+     "athleteIds": [
+      "bl-renars-birkentals",
+      "bl-andrejs-rastorgujevs",
+      "bl-aleksandrs-patrijuks",
+      "bl-rihards-lozbers"
+     ],
+     "time": "",
+     "penalties": 0,
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 14,
+     "nation": "UKR",
+     "athleteIds": [
+      "bl-bohdan-borkovskyi",
+      "bl-vitalii-mandzyn",
+      "bl-anton-dudchenko",
+      "bl-dmytro-pidruchnyi"
+     ],
+     "time": "",
+     "penalties": 0,
+     "misses": 3,
+     "status": "OK"
+    },
+    {
+     "rank": 15,
+     "nation": "SWE",
+     "athleteIds": [
+      "bl-melker-nordgren",
+      "bl-jesper-nelin",
+      "bl-viktor-brandt",
+      "bl-martin-ponsiluoma"
+     ],
+     "time": "",
+     "penalties": 0,
+     "misses": 2,
+     "status": "OK"
+    },
+    {
+     "rank": 16,
      "nation": "LTU",
      "athleteIds": [
       "bl-nikita-cigak",
@@ -12873,27 +12845,41 @@
       "bl-jokubas-mackine",
       "bl-maksim-fomin"
      ],
-     "time": "+1:00.2",
-     "penalties": 0,
-     "misses": 0,
-     "status": "OK"
-    },
-    {
-     "rank": 19,
-     "nation": "USA",
-     "athleteIds": [
-      "bl-vincent-bonacci",
-      "bl-maxime-germain",
-      "bl-vaclav-cervenka",
-      "bl-campbell-wright"
-     ],
-     "time": "+1:01.1",
+     "time": "+1:05.3",
      "penalties": 0,
      "misses": 2,
      "status": "OK"
     },
     {
-     "rank": 20,
+     "rank": 17,
+     "nation": "BUL",
+     "athleteIds": [
+      "bl-konstantin-vasilev",
+      "bl-vasil-zashev",
+      "bl-vladimir-iliev",
+      "bl-georgi-dzhorgov"
+     ],
+     "time": "+1:06.3",
+     "penalties": 0,
+     "misses": 3,
+     "status": "OK"
+    },
+    {
+     "rank": 18,
+     "nation": "ROU",
+     "athleteIds": [
+      "bl-dmitrii-shamaev",
+      "bl-george-coltea",
+      "bl-cornel-puchianu",
+      "bl-horia-urs"
+     ],
+     "time": "+1:09.9",
+     "penalties": 0,
+     "misses": 3,
+     "status": "OK"
+    },
+    {
+     "rank": 19,
      "nation": "BEL",
      "athleteIds": [
       "bl-florent-claude",
@@ -12901,9 +12887,23 @@
       "bl-marek-mackels",
       "bl-sam-parmantier"
      ],
-     "time": "+1:01.8",
+     "time": "+1:32.1",
      "penalties": 0,
-     "misses": 3,
+     "misses": 6,
+     "status": "OK"
+    },
+    {
+     "rank": 20,
+     "nation": "FRA",
+     "athleteIds": [
+      "bl-fabien-claude",
+      "bl-quentin-fillon-maillet",
+      "bl-eric-perrot",
+      "bl-emilien-claude"
+     ],
+     "time": "+1:33.2",
+     "penalties": 3,
+     "misses": 6,
      "status": "OK"
     },
     {
@@ -12915,9 +12915,9 @@
       "bl-martin-matko",
       "bl-simon-adamov"
      ],
-     "time": "+1:47.1",
+     "time": "+2:16.7",
      "penalties": 0,
-     "misses": 3,
+     "misses": 4,
      "status": "OK"
     }
    ],
