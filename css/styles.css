@@ -1863,11 +1863,9 @@ body::before {
 .rcl .owners { flex: none; }
 .rcl .nm > .muted, .rcl .nm > b { display: block; overflow: hidden !important; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Classement : évolution, écart, records */
+/* Classement : évolution et écart */
 .st-rank { flex-direction: column; gap: 2px; }
 .st-mv { font-size: 10.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .st-mv.up { color: #1a9e5c; } .st-mv.down { color: #d6334a; } .st-mv.eq { color: var(--muted); }
 .st-val { display: flex; flex-direction: column; align-items: flex-end; }
 .st-gap { color: var(--muted); font-size: 11.5px; font-weight: 500; }
-.rec-card .seg.sm { margin: 4px 0 10px; }
-.rec-card .seg.sm button { font-size: 13.5px; padding: 7px 8px; }
