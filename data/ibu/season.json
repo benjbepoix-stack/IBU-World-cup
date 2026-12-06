@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-06T11:23:45.062Z"
+  "generatedAt": "2026-12-06T11:34:03.132Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12303,7 +12303,7 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 6,
+     "misses": 7,
      "status": "OK"
     },
     {
@@ -12317,7 +12317,7 @@
      ],
      "time": "",
      "penalties": 1,
-     "misses": 5,
+     "misses": 7,
      "status": "OK"
     },
     {
@@ -12331,25 +12331,11 @@
      ],
      "time": "",
      "penalties": 0,
-     "misses": 7,
+     "misses": 9,
      "status": "OK"
     },
     {
      "rank": 5,
-     "nation": "POL",
-     "athleteIds": [
-      "bl-natalia-sidorowicz",
-      "bl-kamila-zuk",
-      "bl-monika-hojnisz-starega",
-      "bl-joanna-jakiela"
-     ],
-     "time": "",
-     "penalties": 0,
-     "misses": 4,
-     "status": "OK"
-    },
-    {
-     "rank": 6,
      "nation": "AUT",
      "athleteIds": [
       "bl-dunja-zdouc",
@@ -12357,27 +12343,27 @@
       "bl-anna-juppe",
       "bl-anna-andexer"
      ],
-     "time": "+1:05.1",
+     "time": "+1:12.7",
      "penalties": 0,
-     "misses": 4,
+     "misses": 5,
+     "status": "OK"
+    },
+    {
+     "rank": 6,
+     "nation": "POL",
+     "athleteIds": [
+      "bl-natalia-sidorowicz",
+      "bl-kamila-zuk",
+      "bl-monika-hojnisz-starega",
+      "bl-joanna-jakiela"
+     ],
+     "time": "+1:29.6",
+     "penalties": 0,
+     "misses": 6,
      "status": "OK"
     },
     {
      "rank": 7,
-     "nation": "EST",
-     "athleteIds": [
-      "bl-susan-kuelm",
-      "bl-regina-ermits",
-      "bl-tuuli-tomingas",
-      "bl-hanna-brita-kaasik"
-     ],
-     "time": "+1:53.9",
-     "penalties": 0,
-     "misses": 7,
-     "status": "OK"
-    },
-    {
-     "rank": 8,
      "nation": "CZE",
      "athleteIds": [
       "bl-jessica-jislova",
@@ -12385,23 +12371,37 @@
       "bl-lucie-jandurova",
       "bl-tereza-vobornikova"
      ],
-     "time": "+1:54.6",
+     "time": "+2:11.6",
      "penalties": 1,
      "misses": 7,
      "status": "OK"
     },
     {
-     "rank": 9,
-     "nation": "BUL",
+     "rank": 8,
+     "nation": "EST",
      "athleteIds": [
-      "bl-valentina-dimitrova",
-      "bl-lora-hristova",
-      "bl-milena-todorova",
-      "bl-raya-adzhamova"
+      "bl-susan-kuelm",
+      "bl-regina-ermits",
+      "bl-tuuli-tomingas",
+      "bl-hanna-brita-kaasik"
      ],
-     "time": "+2:06.6",
+     "time": "+2:33.2",
      "penalties": 0,
-     "misses": 7,
+     "misses": 8,
+     "status": "OK"
+    },
+    {
+     "rank": 9,
+     "nation": "ITA",
+     "athleteIds": [
+      "bl-fabiana-carpella",
+      "bl-michela-carrara",
+      "bl-lisa-vittozzi",
+      "bl-hannah-auchentaller"
+     ],
+     "time": "+2:36.3",
+     "penalties": 2,
+     "misses": 11,
      "status": "OK"
     },
     {
@@ -12413,23 +12413,23 @@
       "bl-sonja-leinamo",
       "bl-erika-janka"
      ],
-     "time": "+2:09.4",
+     "time": "+2:39.1",
      "penalties": 1,
-     "misses": 7,
+     "misses": 8,
      "status": "OK"
     },
     {
      "rank": 11,
-     "nation": "ITA",
+     "nation": "BUL",
      "athleteIds": [
-      "bl-fabiana-carpella",
-      "bl-michela-carrara",
-      "bl-lisa-vittozzi",
-      "bl-hannah-auchentaller"
+      "bl-valentina-dimitrova",
+      "bl-lora-hristova",
+      "bl-milena-todorova",
+      "bl-raya-adzhamova"
      ],
-     "time": "+2:23.0",
-     "penalties": 2,
-     "misses": 11,
+     "time": "+3:10.1",
+     "penalties": 0,
+     "misses": 10,
      "status": "OK"
     },
     {
@@ -12441,9 +12441,9 @@
       "bl-lucinda-anderson",
       "bl-margie-freed"
      ],
-     "time": "+2:24.9",
+     "time": "+3:20.0",
      "penalties": 0,
-     "misses": 5,
+     "misses": 6,
      "status": "OK"
     },
     {
@@ -12455,9 +12455,9 @@
       "bl-lotte-lie",
       "bl-marisa-emonts"
      ],
-     "time": "+2:26.3",
+     "time": "+3:32.6",
      "penalties": 0,
-     "misses": 5,
+     "misses": 8,
      "status": "OK"
     },
     {
@@ -12469,27 +12469,13 @@
       "bl-tetiana-tarasiuk",
       "bl-oleksandra-merkushyna"
      ],
-     "time": "+3:25.7",
+     "time": "+4:08.0",
      "penalties": 2,
-     "misses": 6,
+     "misses": 7,
      "status": "OK"
     },
     {
      "rank": 15,
-     "nation": "SLO",
-     "athleteIds": [
-      "bl-lena-repinc",
-      "bl-polona-klemencic",
-      "bl-manca-caserman",
-      "bl-ela-sever"
-     ],
-     "time": "+3:58.2",
-     "penalties": 3,
-     "misses": 12,
-     "status": "OK"
-    },
-    {
-     "rank": 16,
      "nation": "SUI",
      "athleteIds": [
       "bl-aita-gasparin",
@@ -12497,27 +12483,27 @@
       "bl-lydia-mettler",
       "bl-lea-meier"
      ],
-     "time": "+3:57.8",
+     "time": "+4:47.7",
      "penalties": 3,
-     "misses": 9,
+     "misses": 10,
+     "status": "OK"
+    },
+    {
+     "rank": 16,
+     "nation": "SLO",
+     "athleteIds": [
+      "bl-lena-repinc",
+      "bl-polona-klemencic",
+      "bl-manca-caserman",
+      "bl-ela-sever"
+     ],
+     "time": "+5:18.7",
+     "penalties": 4,
+     "misses": 15,
      "status": "OK"
     },
     {
      "rank": 17,
-     "nation": "LAT",
-     "athleteIds": [
-      "bl-elza-bleidele",
-      "bl-baiba-bendika",
-      "bl-annija-sabule",
-      "bl-sandra-bulina"
-     ],
-     "time": "+4:42.2",
-     "penalties": 0,
-     "misses": 8,
-     "status": "OK"
-    },
-    {
-     "rank": 18,
      "nation": "SVK",
      "athleteIds": [
       "bl-ema-kapustova",
@@ -12525,9 +12511,23 @@
       "bl-anastasiya-kuzmina",
       "bl-maria-remenova"
      ],
-     "time": "+4:50.7",
+     "time": "+5:03.5",
      "penalties": 0,
      "misses": 9,
+     "status": "OK"
+    },
+    {
+     "rank": 18,
+     "nation": "LAT",
+     "athleteIds": [
+      "bl-elza-bleidele",
+      "bl-baiba-bendika",
+      "bl-annija-sabule",
+      "bl-sandra-bulina"
+     ],
+     "time": "+5:05.3",
+     "penalties": 0,
+     "misses": 8,
      "status": "OK"
     },
     {
