@@ -1775,3 +1775,35 @@ body::before {
   background: var(--bg);
   pointer-events: none;
 }
+
+/* Mercato allégé : état dans l'en-tête, filtres repliés, liste compacte d'une ligne par biathlète */
+.m-state { margin: 10px 0 0; display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 7px 13px; border-radius: 99px; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; font-size: 13.5px; text-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.m-state .dot { width: 8px; height: 8px; border-radius: 50%; background: #c3c6cc; flex: none; }
+.m-state.open .dot { background: #34d17a; box-shadow: 0 0 0 3px rgba(52, 209, 122, .3); }
+.m-state .none { color: #ffb3b3; }
+.m-filters { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border-radius: 22px; padding: 12px; box-shadow: var(--shadow); }
+.mf-top { display: flex; gap: 8px; align-items: center; }
+.mf-top .search { flex: 1; min-width: 0; }
+.mf-toggle { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: var(--surface-3, #eef1f4); color: var(--text); font: 600 14px var(--font); cursor: pointer; }
+.mf-toggle.on { background: var(--navy, #0c1620); color: #fff; }
+.mf-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; }
+.mf-chips { display: flex; gap: 6px; }
+.mf-chips button { border: 0; background: transparent; color: var(--text-2, #44586b); font: 600 13.5px var(--font); padding: 7px 14px; border-radius: 99px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line, rgba(12, 32, 51, .12)); }
+.mf-chips button.active { background: var(--navy, #0c1620); color: #fff; box-shadow: none; }
+.ath-compact { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); padding: 4px 12px; margin-top: 4px; }
+.ac-row { display: flex; align-items: center; gap: 8px; }
+.ac-row + .ac-row { border-top: 1px solid var(--line, rgba(12, 32, 51, .08)); }
+.ac-row.inactive { opacity: .5; }
+.ac-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; padding: 9px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ac-main .grow { min-width: 0; display: flex; flex-direction: column; }
+.ac-main b { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.ac-main .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-main .price { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.ac-main .price b { font-family: var(--display); font-size: 16px; font-weight: 650; }
+.ac-main .trend { font-size: 11.5px; }
+.ac-mine { color: #0f9470; font-weight: 600; }
+.ac-row.owned .avatar { box-shadow: 0 0 0 2px #0f9470; }
+.ac-btn, .ac-btn-space { flex: none; width: 34px; height: 34px; }
+.ac-btn { border-radius: 50%; border: 0; display: grid; place-items: center; font: 500 22px/1 var(--font); cursor: pointer; }
+.ac-btn.buy { background: var(--navy, #0c1620); color: #fff; }
+.ac-btn.sell { background: #fde7e7; color: #d33; }
