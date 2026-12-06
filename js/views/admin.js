@@ -31,9 +31,10 @@ function stagePhotoCard(L) {
   let nextShown = false;
   const tile = (k, name, what) => {
     const f = photoFrame(L.settings, 'stage:' + k), ls = layerStyles(f);
+    const popup = k.endsWith(POPUP_SUFFIX), base = popup ? k.slice(0, -POPUP_SUFFIX.length) : k;
     return `<button type="button" class="pp-prev ${f.custom ? '' : 'pp-empty'}" data-action="photo-edit" data-k="stage:${esc(k)}" data-label="${esc(name)} · ${what}" aria-label="Photo ${what} de l'étape ${esc(name)}">
       <div class="pp-bg" style="${ls.bg}"></div><div class="pp-img" style="${ls.img}"></div>
-      <span class="pp-label">${what}</span>
+      <span class="pp-label">${what}</span>${f.custom ? `<span class="pp-see" data-action="photo-preview" data-k="${esc(base)}" data-w="${popup ? 'popup' : 'home'}" role="button" aria-label="Voir le rendu réel">${icon('eye', 14)} Voir</span>` : ''}
       <span class="pp-edit">${icon(f.custom ? 'edit' : 'upload', 15)} ${f.custom ? 'Régler' : 'Ajouter'}</span></button>`;
   };
   const rows = L.stageList.filter(s => { const k = venueKey(s); if (!k || seen.has(k)) return false; seen.add(k); return true; }).map(s => {

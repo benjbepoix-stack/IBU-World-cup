@@ -948,6 +948,9 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .pp-label { left: 10px; top: 8px; font-size: 14px; }
 .pp-z { left: 10px; bottom: 8px; font-size: 11px; opacity: .9; }
 .pp-empty .pp-img, .pp-empty .pp-bg { filter: grayscale(.7) brightness(.7); }
+.pp-prev span.pp-see { right: 8px; top: 7px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; background: rgba(255, 255, 255, .92); color: #111; padding: 3px 9px; border-radius: 999px; }
+.preview-strip { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 31; display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 8px 16px 0; padding: 11px 14px; border: 0; border-radius: 14px; background: #ffd43b; color: #1a1a1a; font: inherit; font-size: 14px; text-align: left; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+.preview-strip[hidden] { display: none; }
 .ps-stage { margin-top: 14px; }
 .ps-head { margin: 0 0 8px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ps-now { background: #ffd43b; color: #1a1a1a; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 4px; }
