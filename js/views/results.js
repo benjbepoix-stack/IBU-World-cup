@@ -207,10 +207,11 @@ function insights(L, race, lg) {
 
 function leagueRanking(L, race, lg) {
   const me = lg.me;
-  const rows = me ? [me, ...lg.byFantasy.filter(x => x !== me)] : lg.byFantasy;
-  const top = x => `<span class="rank ${x.fantasyRank <= 3 ? 'r' + x.fantasyRank : ''}">${x.fantasyRank}</span>${userAvatar(x.p, 30)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>
-    <span class="lr-pts"><b>${fmtPts(x.fantasy)}</b>${x === me || !me ? '<span class="muted small">pts</span>' : `<span class="diff ${x.fantasy > me.fantasy ? 'neg' : 'pos'}">${fmtPts(x.fantasy - me.fantasy, true)}</span>`}</span>`;
-  return `<div class="card"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Fantasy</span></div>
+  // Classement simple dans l'ordre, aux points du général de la course (Fantasy + pronos), ma ligne à sa place
+  const rows = lg.list.slice().sort((a, b) => b.general - a.general || b.fantasy - a.fantasy);
+  const top = x => `<span class="rank ${x.generalRank <= 3 ? 'r' + x.generalRank : ''}">${x.generalRank}</span>${userAvatar(x.p, 30)}<span class="grow"><b>${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b><br><span class="muted small">Fantasy ${fmtPts(x.fantasy)} · ${x.u.predicted ? `Pronos ${fmtM(x.money, true)}` : 'sans prono'}</span></span>
+    <span class="lr-pts"><b>${fmtPts(x.general)}</b><span class="muted small">pts</span></span>`;
+  return `<div class="card"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Au général</span></div>
     ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div></div>`
       : `<details class="lr"><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div></summary>
         <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} ${flag(L.athletes[y.id]?.nation)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
