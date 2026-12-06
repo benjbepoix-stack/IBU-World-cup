@@ -4,6 +4,7 @@ import { globesLiveHtml } from './globes-live.js';
 import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
+let rec = 'ath';
 
 const TABS = [
   ['general', 'Général'], ['fantasy', 'Fantasy'], ['pred', 'Pronostics'],
@@ -22,6 +23,18 @@ function worlds(L) {
   list.forEach((p, i) => { p.rank_wch = i > 0 && list[i - 1].wch === p.wch ? list[i - 1].rank_wch : i + 1; });
   return list;
 }
+// Évolution depuis l'étape précédente : rang au général sans la dernière étape terminée
+function moves(L) {
+  const order = [...new Set(L.validatedRaces.map(r => r.stageId || r.id))];
+  if (order.length < 2) return {};
+  const last = order[order.length - 1], w = Number(L.settings.generalPredictionWeight || 0);
+  const ids = new Set(L.validatedRaces.filter(r => (r.stageId || r.id) === last).map(r => r.id));
+  const prev = L.participants.map(p => { let g = p.general; for (const x of p.raceScores || []) if (ids.has(x.raceId)) g -= (x.fantasy || 0) + (x.predMoney || 0) * w; return { uid: p.uid, g }; }).sort((a, b) => b.g - a.g);
+  const out = {}; prev.forEach((x, i) => { const now = L.participants.find(p => p.uid === x.uid)?.rank_general; if (now) out[x.uid] = (i + 1) - now; });
+  return out;
+}
+const moveHtml = d => !d ? '' : `<span class="st-mv ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}">${d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : ''}</span>`;
+
 // Gage du dernier : propositions des joueurs (classées par votes) puis choix final après le Grand-Bornand
 function gageCard(L) {
   const g = L.gage;
@@ -46,12 +59,12 @@ function gageCard(L) {
   return `<div class="card gage-card">${head('<span class="muted small">choix final après le Grand-Bornand</span>')}
     ${lantern}
     ${props}
-    ${L.me ? `<details class="gage-edit" ${mineText ? '' : 'open'}><summary>${icon(mineText ? 'edit' : 'plus', 16)} ${mineText ? 'Changer mon vote' : 'Proposer ou voter pour un gage'}</summary>
+    ${L.me ? `<details class="gage-edit"><summary>${icon(mineText ? 'edit' : 'plus', 16)} ${mineText ? 'Changer mon vote' : 'Proposer ou voter pour un gage'}</summary>
       <form data-submit="gage" class="stack">${gageFields(L.me?.gage, g.proposals)}<button class="btn primary" type="submit">Enregistrer</button></form></details>` : ''}</div>`;
 }
 
 // Progression du top 5 : total général cumulé à la fin de chaque étape (un point par étape, départ à 0).
-function progressChart(L, top) {
+function progressChart(L, top, meId) {
   const stageOf = new Map(L.validatedRaces.map(r => [r.id, r.stageId || r.id]));
   const order = [...new Set(L.validatedRaces.map(r => r.stageId || r.id))];
   if (order.length < 1 || !top.length) return '<div class="chart-empty">La courbe apparaîtra après la première étape terminée.</div>';
@@ -63,7 +76,8 @@ function progressChart(L, top) {
     const per = new Map();
     for (const x of p.raceScores || []) { const k = stageOf.get(x.raceId); per.set(k, (per.get(k) || 0) + (x.fantasy || 0) + (x.predMoney || 0) * w); }
     let cum = 0;
-    return { name: p.name, color: SERIES_COLORS[i % SERIES_COLORS.length], points: [{ x: 0, y: 0 }, ...order.map((k, j) => ({ x: j + 1, y: Math.round((cum += per.get(k) || 0) * 10) / 10 }))] };
+    const mine = p.uid === meId;
+    return { name: mine ? 'Moi' : p.name, color: mine ? '#ff4d5e' : ['#4c8dff', '#2ec4a6', '#f5b942', '#b07cff', '#5b6b7b'][i % 5], width: mine ? 3.6 : 1.8, opacity: mine ? 1 : .55, points: [{ x: 0, y: 0 }, ...order.map((k, j) => ({ x: j + 1, y: Math.round((cum += per.get(k) || 0) * 10) / 10 }))] };
   });
   return lineChart(series, { xTicks, dots: true, width: 360, height: 200, yFormat: v => fmtPts(Math.round(v)) });
 }
@@ -73,12 +87,14 @@ export default {
     const meId = L.me?.uid;
     const W = L.settings.generalPredictionWeight;
     // Classement en liste compacte (pas de défilement horizontal) : valeur principale à droite, détail sous le nom
-    const table = (list, cols) => list.length ? `<ol class="st-list">
-      ${list.map(p => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
-        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}</span>${userAvatar(p, 30)}
-        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => `${c[0]} ${c[1](p)}`).join(' · ')}</small>` : ''}</span>
-        <span class="st-val">${cols[0][1](p)}</span></button></li>`).join('')}
+    const mv = tab === 'general' ? moves(L) : {};
+    const table = (list, cols, gapOf) => list.length ? `<ol class="st-list">
+      ${list.map((p, i) => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
+        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}${moveHtml(mv[p.uid])}</span>${userAvatar(p, 30)}
+        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => c[1](p) + (c[0] ? ' ' + c[0] : '')).join(' · ')}</small>` : ''}</span>
+        <span class="st-val">${cols[0][1](p)}${gapOf && i ? `<small class="st-gap">${gapOf(list[0], p)}</small>` : ''}</span></button></li>`).join('')}
     </ol>` : empty('Aucun participant');
+    const gap = k => (a, p) => '−' + fmtPts(Math.round((a[k] - p[k]) * 10) / 10);
 
     const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
     if (!tabs.some(([k]) => k === tab)) tab = 'general';
@@ -86,15 +102,16 @@ export default {
     if (tab === 'worlds') {
       const stage = L.stageList.find(st => st.championship);
       body = `<div class="worlds-head"><span class="medal-row">${picto('trophy', { size: 30, chip: true })}</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
-        + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['Fantasy', p => fmtPts(p.wchF)], ['Pronos', p => fmtM(p.wchM, true)]]);
+        + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['pts', p => fmtPts(p.wchF)], ['', p => fmtM(p.wchM, true)]], gap('wch'));
     }
-    if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['Fantasy', p => fmtPts(p.fantasy)], ['Pronos', p => fmtM(p.predMoney, true)]])
+    if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
-    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['Valeur équipe', p => fmtM(p.teamValue)]]);
-    if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['Bons pronos', p => p.predHits], ['Courses', p => p.predCount]]);
+    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['d\'équipe', p => fmtM(p.teamValue)]], gap('fantasy'));
+    if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['bons pronos', p => p.predHits], ['courses', p => p.predCount]]);
 
     const top = L.byGeneral.slice(0, 5);
-    const chart = progressChart(L, top);
+    if (L.me && !top.some(p => p.uid === meId)) { const mine = L.participants.find(p => p.uid === meId); if (mine) top.push(mine); }
+    const chart = progressChart(L, top, meId);
 
     // Meilleures équipes (valeur) et meilleures performances individuelles
     // Meilleurs scores d'une course et biathlètes les plus rentables
@@ -109,16 +126,17 @@ export default {
     ${globesLiveHtml(L)}
     <div class="card">${body}</div>
     ${gageCard(L)}
-    <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
-    <div class="grid-2">
-      <div class="card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
-        ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-      <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">participants</span></div>
-        ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
+    <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2>${L.me && L.me.rank_general > 5 ? '<span class="muted small">+ toi</span>' : ''}</div>${chart}</div>
+    <div class="card rec-card"><div class="card-head"><h2>${picto('trophy', { size: 22 })} Records</h2></div>
+      <div class="seg tabs sm">${[['ath', 'Biathlètes rentables'], ['perf', 'Meilleures courses']].map(([k, l]) => `<button class="${rec === k ? 'active' : ''}" data-action="rec" data-v="${k}">${l}</button>`).join('')}</div>
+      ${rec === 'ath'
+        ? (topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol><p class="muted small keep">Points marqués depuis le début de la saison.</p>` : empty('Aucune course validée'))
+        : (userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li class="${x.p.uid === meId ? 'me' : ''}">${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée'))}
     </div>`;
   },
   actions: {
     tab: (el, c) => { tab = el.dataset.v; c.rerender(); },
+    rec: (el, c) => { rec = el.dataset.v; c.rerender(); },
     'see-team': (el, c) => {
       const L = c.L, p = L.participants.find(x => x.uid === el.dataset.uid);
       if (!p) return;

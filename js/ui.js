@@ -161,7 +161,7 @@ export function lineChart(series, { height = 180, yFormat = v => fmtPts(v), xFor
     const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
     const last = s.points[s.points.length - 1];
     const marks = dots ? s.points.map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3.2" fill="${s.color}"/>`).join('') : `<circle cx="${sx(last.x)}" cy="${sy(last.y)}" r="3.5" fill="${s.color}"/>`;
-    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${marks}`;
+    return `<g opacity="${s.opacity ?? 1}"><path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.2}" stroke-linejoin="round" stroke-linecap="round"/>${marks}</g>`;
   }).join('');
   const legend = series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
   return `<div class="chart ${width ? 'fit' : ''}"><svg viewBox="0 0 ${W} ${H}" ${width ? '' : 'preserveAspectRatio="none"'} role="img">${grid}${xt}${lines}</svg>${legend}</div>`;
