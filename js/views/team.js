@@ -35,7 +35,9 @@ export default {
     const me = L.me;
     if (!me) return empty('Profil introuvable', 'Votre profil participant n\'est pas encore chargé.');
     const slot = (g, max) => {
-      const list = me.roster.filter(x => x.athlete?.gender === g);
+      // Ordre du classement général actuel de la Coupe du monde (non classés à la fin, par prix)
+      const wr = id => L.wcRank?.[id] || Infinity;
+      const list = me.roster.filter(x => x.athlete?.gender === g).sort((a, b) => wr(a.id) - wr(b.id) || (b.athlete.price || 0) - (a.athlete.price || 0));
       const cards = list.map(x => {
         const a = x.athlete;
         const diff = (a.price || 0) - (x.boughtPrice || 0);

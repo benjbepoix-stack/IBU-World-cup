@@ -209,7 +209,7 @@ function leagueRanking(L, race, lg) {
   const me = lg.me;
   // Classement simple dans l'ordre, aux points du général de la course (Fantasy + pronos), ma ligne à sa place
   const rows = lg.list.slice().sort((a, b) => b.general - a.general || b.fantasy - a.fantasy);
-  const top = x => `<span class="rank ${x.generalRank <= 3 ? 'r' + x.generalRank : ''}">${x.generalRank}</span>${userAvatar(x.p, 24)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>
+  const top = x => `<span class="rank ${x.generalRank <= 3 ? 'r' + x.generalRank : ''}">${x.generalRank}</span>${userAvatar(x.p, 28)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>
     <span class="lr-pts"><b>${fmtPts(x.general)}</b> <span class="muted small">pts</span></span>`;
   return `<div class="card lr-compact"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Au général</span></div>
     ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div></div>`
