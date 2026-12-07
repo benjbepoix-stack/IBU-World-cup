@@ -25,6 +25,13 @@ function filtered(L) {
   return list.sort(sorters[F.sort] || sorters['price-desc']);
 }
 
+// Prochaine étape : biathlètes du pays organisateur (×1,5, ou Français ×2 au Grand-Bornand)
+function homeK(L, a) {
+  const st = L.nextStage;
+  if (!st || st.country !== a.nation) return null;
+  return st.host || (st.home ? Number(L.settings.homeStageCoef) || null : null);
+}
+
 function listHtml(L) {
   const list = filtered(L);
   const me = L.me;
@@ -34,10 +41,11 @@ function listHtml(L) {
     const st = L.stats[a.id] || {};
     const owned = me?.roster.some(x => x.id === a.id);
     const tr = trend(a.history);
+    const k = homeK(L, a);
     return `<div class="ac-row ${owned ? 'owned' : ''} ${a.active === false ? 'inactive' : ''}">
       <button class="ac-main" data-action="open-athlete" data-id="${esc(a.id)}">
         ${avatar(a, 38)}
-        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${fmtPts(st.points || 0)} pts</span></span>
+        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${fmtPts(st.points || 0)} pts${k ? ` <span class="host-tag" title="À domicile sur la prochaine étape">×${fmtPts(k)} à domicile</span>` : ''}</span></span>
         <span class="right price"><b>${fmtM(buyPrice(L, a))}</b>${L.transfers?.undo?.[a.id] ? '<small class="muted">retour</small>' : tr.includes('flat') ? '' : tr}</span>
       </button>${quickTrade(L, a, owned)}
     </div>`;

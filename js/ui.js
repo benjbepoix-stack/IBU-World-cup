@@ -191,6 +191,9 @@ export function athleteName(L, id) {
   return a ? esc(a.name) : `<span class="muted">${esc(id || '—')}</span>`;
 }
 
+// Nation à domicile : « Slovènes ×1,5 » (nom des habitants au pluriel, sinon « Biathlètes de … »)
+const DEMONYMS = { FRA: 'Français', NOR: 'Norvégiens', GER: 'Allemands', SWE: 'Suédois', ITA: 'Italiens', AUT: 'Autrichiens', SUI: 'Suisses', FIN: 'Finlandais', USA: 'Américains', CAN: 'Canadiens', CZE: 'Tchèques', SVK: 'Slovaques', SLO: 'Slovènes', POL: 'Polonais', UKR: 'Ukrainiens', EST: 'Estoniens', LAT: 'Lettons', LTU: 'Lituaniens', BEL: 'Belges', BUL: 'Bulgares', JPN: 'Japonais', KOR: 'Coréens', CHN: 'Chinois' };
+export const hostLabel = code => DEMONYMS[code] || `Biathlètes ${NATIONS[code] ? 'de ' + NATIONS[code] : code || ''}`.trim();
 export function teamName(code) { return `${flag(code)} ${esc(NATIONS[code] || code || '—')}`; }
 
 export { fmtM, fmtPts, fmtDate, fmtHour, values };

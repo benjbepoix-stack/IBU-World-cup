@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
+import { icon, hostLabel, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
@@ -293,7 +293,7 @@ function detailView(L, race, params) {
   const hints = `${race.provisional ? `<p class="hint warn">${icon('info', 15)} Résultats non encore officialisés par l'IBU : les points se mettront à jour automatiquement en cas de changement.</p>` : ''}
     ${result && result.source !== 'ibu' && result.source !== 'demo' && L.feed ? `<p class="hint">${icon('edit', 15)} Résultat saisi ou corrigé manuellement par l'administrateur.</p>` : ''}
     ${result?.source === 'demo' ? `<p class="hint">${icon('info', 15)} Résultat <b>fictif</b> (données de démonstration).</p>` : ''}
-    ${score?.boost ? `<p class="hint">${icon('bolt', 15)} Course bonifiée : Fantasy × ${fmtPts(score.boost.fantasy || 1)}, pronos × ${fmtPts(score.boost.pred || 1)}${score.boost.home ? ` · biathlètes ${esc(score.boost.home.nation)} × ${fmtPts(score.boost.home.coef)}` : ''}.</p>` : ''}`;
+    ${score?.boost ? `<p class="hint">${icon('bolt', 15)} Course bonifiée : Fantasy × ${fmtPts(score.boost.fantasy || 1)}, pronos × ${fmtPts(score.boost.pred || 1)}${score.boost.home ? ` · ${esc(hostLabel(score.boost.home.nation))} à domicile × ${fmtPts(score.boost.home.coef)}` : ''}.</p>` : ''}`;
   if (!a.hasData) return header + empty('Pas encore de résultat', 'Les résultats de cette course n\'ont pas encore été saisis.');
 
   const base = `#/resultats/${encodeURIComponent(race.id)}`;

@@ -8,7 +8,7 @@
 //                                    athletes, results, scores, teams, predictions, news, bots
 
 import { createBackend } from './backend.js';
-import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
+import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain } from './league-extras.js';
@@ -350,14 +350,24 @@ const isRealRace = (id, r) => id !== GLOBES_ID && id !== WORLDS_ID && !String(id
 // Coefficients d'une course : Mondiaux, étape à domicile (Grand-Bornand), finale de saison (Holmenkollen).
 // Les deux derniers ne valent que pour les courses parties après SEASON_EVENTS_FROM (aucun score passé ne change).
 function raceBoost(race, stage, settings, finaleId) {
-  if (isChampionship(stage)) return { fantasy: Number(settings?.championshipCoef) || 1, pred: Number(settings?.championshipPredCoef) || 1 };
-  if (!race?.start || race.start < SEASON_EVENTS_FROM) return null;
   const b = {};
+  if (isChampionship(stage)) { b.fantasy = Number(settings?.championshipCoef) || 1; b.pred = Number(settings?.championshipPredCoef) || 1; }
+  else if (!race?.start || race.start < SEASON_EVENTS_FROM) return null;
   const kH = Number(settings?.homeStageCoef) || 1;
-  if (kH !== 1 && isHomeStage(stage, HOME_NATION)) b.home = { nation: HOME_NATION, coef: kH };
+  if (!b.fantasy && kH !== 1 && isHomeStage(stage, HOME_NATION)) b.home = { nation: HOME_NATION, coef: kH };
+  // Nation à domicile : biathlètes du pays organisateur ×1,5 sur toutes les autres étapes (Mondiaux compris)
+  const kN = hostCoef(race, stage, settings);
+  if (!b.home && kN) b.home = { nation: stage.country, coef: kN, host: true };
   const kP = Number(settings?.finalePredCoef) || 1;
-  if (kP !== 1 && finaleId && race.stageId === finaleId) b.pred = kP;
+  if (!b.fantasy && kP !== 1 && finaleId && race.stageId === finaleId) b.pred = kP;
   return Object.keys(b).length ? b : null;
+}
+// Coefficient « nation à domicile » d'une course (null si la règle ne s'applique pas)
+export function hostCoef(race, stage, settings) {
+  const k = Number(settings?.hostNationCoef ?? DEFAULT_SETTINGS.hostNationCoef) || 1;
+  if (k === 1 || !stage?.country || !race?.start || race.start < HOST_NATION_FROM) return null;
+  if (!isChampionship(stage) && isHomeStage(stage, HOME_NATION)) return null;   // Grand-Bornand : règle des Français ×2
+  return k;
 }
 // Finale de saison : étape de la dernière course prévue
 function finaleStageId(races) {
@@ -437,6 +447,7 @@ export function league() {
     const rs = raceList.filter(r => r.stageId === s.id);
     s.races = rs; s.first = rs[0]?.start || null; s.last = rs[rs.length - 1]?.start || null; s.championship = isChampionship(s);
     s.home = !s.championship && isHomeStage(s, HOME_NATION) && (s.last || 0) >= SEASON_EVENTS_FROM;
+    s.host = hostCoef({ start: s.last }, s, settings);   // nation à domicile (coefficient ou null)
     s.finale = s.id === finaleId && (s.last || 0) >= SEASON_EVENTS_FROM;
   });
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
