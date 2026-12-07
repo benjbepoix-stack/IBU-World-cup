@@ -45,7 +45,7 @@ function listHtml(L) {
     return `<div class="ac-row ${owned ? 'owned' : ''} ${a.active === false ? 'inactive' : ''}">
       <button class="ac-main" data-action="open-athlete" data-id="${esc(a.id)}">
         ${avatar(a, 38)}
-        <span class="grow"><b>${esc(a.name)}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${fmtPts(st.points || 0)} pts${k ? ` <span class="host-tag" title="À domicile sur la prochaine étape">×${fmtPts(k)} à domicile</span>` : ''}</span></span>
+        <span class="grow"><b>${esc(a.name)}${k ? ` <span class="host-tag" title="À domicile sur la prochaine étape">×${fmtPts(k)}</span>` : ''}</b><span class="muted small">${flag(a.nation)} ${esc(a.nation)} · ${fmtPts(st.points || 0)} pts</span></span>
         <span class="right price"><b>${fmtM(buyPrice(L, a))}</b>${L.transfers?.undo?.[a.id] ? '<small class="muted">retour</small>' : tr.includes('flat') ? '' : tr}</span>
       </button>${quickTrade(L, a, owned)}
     </div>`;
