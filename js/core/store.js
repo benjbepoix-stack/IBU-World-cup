@@ -149,6 +149,8 @@ function subscribeDataset(ds) {
   }
   // Le fil de discussion ne bloque pas le chargement (si les règles Firebase ne sont pas encore à jour, il reste vide)
   let pending = new Set(PUBLIC_KEYS.filter(k => k !== 'chat'));
+  // Réactions emoji sur les résultats : même principe que la discussion, ne bloquent jamais le chargement
+  if (!subs.has('ds:reactions')) subs.set('ds:reactions', { off: backend.db.on(`datasets/${ds}/reactions`, v => { state.data = { ...state.data, reactions: v }; emit(); }, e => console.warn('reactions', e)) });
   if (!subs.has('ds:chat')) subs.set('ds:chat', { off: backend.db.on(`datasets/${ds}/chat`, v => { state.data = { ...state.data, chat: v }; state.chatError = null; emit(); }, e => { state.chatError = e; emit(); }) });
   for (const k of PUBLIC_KEYS) {
     if (k === 'chat') continue;
@@ -667,7 +669,7 @@ export function league() {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
     wcRank: Object.fromEntries(['M', 'F'].flatMap(g => (standings?.[g] || []).map((id, i) => [id, i + 1]))),
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me,
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me, reactions: d.reactions || {},
     byGeneral, byFantasy, byPred, byBudget, byValue, globesLive, news, predictions: { ...state.predictions, ...swPreds }, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -733,6 +735,14 @@ export async function postChat(text) {
 }
 export async function deleteChat(id) { await db().set(dsPath(`chat/${id}`), null); }
 // Réaction (un emoji par joueur et par message) ; re-cliquer le même emoji l'enlève
+// Réaction emoji d'un joueur sur la course d'un autre : reactions/{course}/{joueur visé}/{moi} = emoji (re-toucher l'enlève)
+export const RESULT_REACTIONS = ['🔥', '👏', '😂', '😬'];
+export async function reactResult(raceId, uid, emoji) {
+  if (!RESULT_REACTIONS.includes(emoji)) return;
+  if (uid === state.user.uid) throw new Error('Tu ne peux pas réagir à ta propre course.');
+  const cur = state.data.reactions?.[raceId]?.[uid]?.[state.user.uid];
+  await db().set(dsPath(`reactions/${raceId}/${uid}/${state.user.uid}`), cur === emoji ? null : emoji);
+}
 export async function reactChat(id, emoji) {
   const cur = state.data.chat?.[id]?.r?.[state.user.uid];
   await db().set(dsPath(`chat/${id}/r/${state.user.uid}`), cur === emoji ? null : emoji);

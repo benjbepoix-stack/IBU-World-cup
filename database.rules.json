@@ -88,6 +88,18 @@
           }
         },
 
+        "reactions": {
+          ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+          "$race": {
+            "$target": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && $uid !== $target && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true",
+                ".validate": "newData.isString() && newData.val().length <= 8"
+              }
+            }
+          }
+        },
+
         "chat": {
           ".read": "auth != null && root.child('members').child(auth.uid).exists()",
           "$msg": {

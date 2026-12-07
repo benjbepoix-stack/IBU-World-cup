@@ -2034,3 +2034,12 @@ html[data-slide] .main { animation: none; }
 @keyframes rv-crown { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
 @media (prefers-reduced-motion: reduce) { .sty-page.on .reveal li, .sty-page.on .reveal .p, .sty-page.on .reveal .step, .sty-page.on .reveal .crown { animation: none; } }
 .host-tag { display: inline-block; margin-left: 2px; padding: 0 6px; border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+/* Réactions emoji sur les résultats */
+.lr-reacts { display: inline-flex; gap: 2px; flex: none; }
+.lr-reacts span { display: inline-flex; align-items: center; gap: 1px; font-size: 13px; padding: 1px 5px; border-radius: 99px; background: var(--surface-2); line-height: 1.4; }
+.lr-reacts small { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.lr-react-bar { display: flex; align-items: center; gap: 6px; padding: 2px 0 4px; }
+.lr-react-bar .muted { margin-right: 2px; }
+.lr-react-bar .chat-react { font-size: 18px; }
+.lr-react-bar .chat-react { opacity: 1; background: var(--surface-2); }
