@@ -9,7 +9,7 @@ import { celebrate } from '../core/fx.js';
 import { FORMATS, NATIONS, IBU_POINTS } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
-import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag } from '../ui.js';
+import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
 import { globesLiveHtml } from './globes-live.js';
 import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine, specialLine } from './minigame.js';
 
@@ -234,7 +234,7 @@ export function pageEvent(L, { force = false } = {}) {
   const when = st.first > t ? `Premier départ dans ${countdownEl(st.first, t)}` : 'C\'est en ce moment';
   return { key: 'evenement', label: `${picto(e.pk, { size: 18 })} ${e.kicker}`, html: `
     <div class="sty-center sty-event ${e.cls}">
-      ${picto(e.pk, { size: 64, chip: true, cls: 'tuto-pk' })}
+      ${eventIcon(e.cls, st, 76)}
       <p class="sty-eyebrow">${e.kicker}${st.country ? ' ' + flag(st.country) : ''}</p>
       <h1>${e.title}</h1>
       <p class="sty-lead">${e.lead}</p>
