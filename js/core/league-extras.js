@@ -24,10 +24,10 @@ export const BADGES = [
   { id: 'stageKing', pk: 'trophy', label: 'Patron de l\'étape', desc: 'Meilleur joueur de la ligue sur une étape' },
   { id: 'flair', pk: 'star', label: 'Flair', desc: 'Avoir le vainqueur d\'une course dans son équipe' },
   { id: 'swHit', pk: 'flag', label: 'Coup de maître', desc: 'Son stage winner gagne une course de l\'étape' },
-  { id: 'tir1', pk: 'tir', label: 'Premier carton', desc: 'Un 5/5 au tir du jour' },
-  { id: 'tir5', pk: 'aim', label: 'Sniper', desc: '5 fois 5/5 au tir du jour' },
-  { id: 'pred10', pk: 'medal1', label: 'Devin', desc: '10 pronostics justes' },
-  { id: 'assidu', pk: 'globe', label: 'Assidu', desc: 'Des pronostics sur 10 courses' },
+  { id: 'tir5', pk: 'tir', label: 'Carton', desc: '5 fois 5/5 au tir du jour' },
+  { id: 'tir20', pk: 'aim', label: 'Sniper', desc: '20 fois 5/5 au tir du jour' },
+  { id: 'pred40', pk: 'medal1', label: 'Devin', desc: '40 pronostics justes' },
+  { id: 'assidu', pk: 'globe', label: 'Assidu', desc: 'Des pronostics sur 25 courses' },
 ];
 
 // Badges gagnés par chaque participant : { uid: { badgeId: { at, note } } }
@@ -66,10 +66,11 @@ export function computeBadges({ participants, validatedRaces, scores, stageList,
   for (const p of participants) {
     if (p.rank_general === 1 && p.general > 0) give(p.uid, 'leader', 0);
     const wins = values(minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).sort((a, b) => a.at - b.at);
-    if (wins[0]) give(p.uid, 'tir1', wins[0].at);
+    // Seuils pensés pour s'obtenir sur plusieurs étapes (une étape ≈ 11 pronostics justes, 6 courses)
     if (wins[4]) give(p.uid, 'tir5', wins[4].at);
-    if (p.predHits >= 10) give(p.uid, 'pred10', 0);
-    if (p.predCount >= 10) give(p.uid, 'assidu', 0);
+    if (wins[19]) give(p.uid, 'tir20', wins[19].at);
+    if (p.predHits >= 40) give(p.uid, 'pred40', 0);
+    if (p.predCount >= 25) give(p.uid, 'assidu', 0);
   }
   return out;
 }
