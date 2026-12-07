@@ -34,7 +34,7 @@ export const raceImg = (r, cls = '') => PHOTOS[r?.format]
   : `<span class="race-emblem f-${esc(r?.format || 'sprint')} ${r?.championship ? 'champ' : ''} ${cls}" title="${esc(FORMATS[r?.format]?.label || '')}">${formatIcon(r?.format, 40)}</span>`;
 // Nom court d'une étape (« Kontiolahti ») et type d'épreuve
 export const stageTitle = s => s ? (s.location || String(s.name || '').replace(/^.*?(world cup|world championships|coupe du monde)\s*(biathlon)?\s*/i, '') || s.name || 'Étape') : 'Étape';
-export const stageKind = s => s?.championship ? 'Championnats du monde' : 'Coupe du monde';
+export const stageKind = s => s?.championship ? 'Championnats du monde' : s?.summer ? 'Été · ski-roues' : 'Coupe du monde';
 
 const ICONS = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -191,6 +191,9 @@ export function athleteName(L, id) {
   return a ? esc(a.name) : `<span class="muted">${esc(id || '—')}</span>`;
 }
 
+// Nation à domicile : « Slovènes ×1,5 » (nom des habitants au pluriel, sinon « Biathlètes de … »)
+const DEMONYMS = { FRA: 'Français', NOR: 'Norvégiens', GER: 'Allemands', SWE: 'Suédois', ITA: 'Italiens', AUT: 'Autrichiens', SUI: 'Suisses', FIN: 'Finlandais', USA: 'Américains', CAN: 'Canadiens', CZE: 'Tchèques', SVK: 'Slovaques', SLO: 'Slovènes', POL: 'Polonais', UKR: 'Ukrainiens', EST: 'Estoniens', LAT: 'Lettons', LTU: 'Lituaniens', BEL: 'Belges', BUL: 'Bulgares', JPN: 'Japonais', KOR: 'Coréens', CHN: 'Chinois' };
+export const hostLabel = code => DEMONYMS[code] || `Biathlètes ${NATIONS[code] ? 'de ' + NATIONS[code] : code || ''}`.trim();
 export function teamName(code) { return `${flag(code)} ${esc(NATIONS[code] || code || '—')}`; }
 
 export { fmtM, fmtPts, fmtDate, fmtHour, values };

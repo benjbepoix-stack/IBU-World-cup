@@ -147,3 +147,20 @@ export function marketGain(txs, athletes) {
   for (const [id, pr] of Object.entries(bought)) gain += (Number(athletes[id]?.price) || pr) - pr;
   return round1(gain);
 }
+
+// Alerte forfaits : biathlètes de l'équipe absents de la liste de départ publiée d'une course à venir (36 h).
+// startLists = { raceId: { ids: [biathlètes au départ], at } } (lu par le robot sur biathlon.live).
+// Renvoie [{ race, missing: [{ id, name }] }] pour le joueur p (participant de league()).
+export function forfaitsFor(p, upcoming, startLists, now) {
+  const out = [];
+  if (!p?.roster?.length || !startLists) return out;
+  for (const race of upcoming || []) {
+    if (!race.start || race.start <= now || race.start - now > 36 * 3600e3 || race.gender === 'X') continue;
+    const sl = startLists[race.id];
+    if (!sl?.ids?.length) continue;
+    const on = new Set(sl.ids);
+    const missing = p.roster.filter(x => x.athlete && x.athlete.gender === race.gender && !on.has(x.id)).map(x => ({ id: x.id, name: x.athlete.name }));
+    if (missing.length) out.push({ race, missing });
+  }
+  return out;
+}

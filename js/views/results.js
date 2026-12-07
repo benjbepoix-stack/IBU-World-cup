@@ -1,7 +1,8 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
+import { icon, hostLabel, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
+import { RESULT_REACTIONS } from '../core/store.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
 // Mes résultats passent toujours en premier ; chaque joueur peut être comparé à moi (face-à-face).
@@ -209,12 +210,18 @@ function leagueRanking(L, race, lg) {
   const me = lg.me;
   // Classement simple dans l'ordre, aux points du général de la course (Fantasy + pronos), ma ligne à sa place
   const rows = lg.list.slice().sort((a, b) => b.general - a.general || b.fantasy - a.fantasy);
-  const top = x => `<span class="rank ${x.generalRank <= 3 ? 'r' + x.generalRank : ''}">${x.generalRank}</span>${userAvatar(x.p, 28)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>
+  // Réactions emoji des autres joueurs (🔥 👏 😂 😬) : compteur sur la ligne, boutons dans le détail
+  const R = L.reactions?.[race.id] || {};
+  const counts = uid => { const c = {}; Object.values(R[uid] || {}).forEach(e => { c[e] = (c[e] || 0) + 1; }); return c; };
+  const chips = uid => { const c = counts(uid); const k = RESULT_REACTIONS.filter(e => c[e]); return k.length ? `<span class="lr-reacts">${k.map(e => `<span>${e}${c[e] > 1 ? `<small>${c[e]}</small>` : ''}</span>`).join('')}</span>` : ''; };
+  const mine = uid => R[uid]?.[L.me?.uid] || null;
+  const reactBar = x => !me || x === me ? '' : `<div class="lr-react-bar"><span class="muted small">Réagir</span>${RESULT_REACTIONS.map(e => `<button type="button" class="chat-react ${mine(x.p.uid) === e ? 'on' : ''}" data-action="result-react" data-race="${esc(race.id)}" data-uid="${esc(x.p.uid)}" data-e="${e}">${e}</button>`).join('')}</div>`;
+  const top = x => `<span class="rank ${x.generalRank <= 3 ? 'r' + x.generalRank : ''}">${x.generalRank}</span>${userAvatar(x.p, 28)}<b class="grow">${esc(x.p.name)}${x === me ? ' <span class="badge">moi</span>' : ''}</b>${chips(x.p.uid)}
     <span class="lr-pts"><b>${fmtPts(x.general)}</b> <span class="muted small">pts</span></span>`;
   return `<div class="card lr-compact"><div class="card-head"><h2>${icon('trophy')} La ligue sur cette course</h2><span class="muted small">Au général</span></div>
     ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div></div>`
-      : `<details class="lr"><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div></summary>
-        <div class="lr-detail">${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} ${flag(L.athletes[y.id]?.nation)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
+      : `<details class="lr" data-uid="${esc(x.p.uid)}"${openRow === x.p.uid ? ' open' : ''}><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div></summary>
+        <div class="lr-detail">${reactBar(x)}${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} ${flag(L.athletes[y.id]?.nation)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
         ${x.u.incomplete ? '<p class="muted small">Équipe incomplète au départ : 0 point.</p>' : ''}
         ${me ? `<a class="btn sm ghost duel-btn" href="#/resultats/${esc(race.id)}/duel/${esc(x.p.uid)}">${picto('duo', { size: 18 })} Face-à-face avec ${esc(x.p.name)}</a>` : ''}</div></details>`).join('')}
   </div>`;
@@ -293,7 +300,7 @@ function detailView(L, race, params) {
   const hints = `${race.provisional ? `<p class="hint warn">${icon('info', 15)} Résultats non encore officialisés par l'IBU : les points se mettront à jour automatiquement en cas de changement.</p>` : ''}
     ${result && result.source !== 'ibu' && result.source !== 'demo' && L.feed ? `<p class="hint">${icon('edit', 15)} Résultat saisi ou corrigé manuellement par l'administrateur.</p>` : ''}
     ${result?.source === 'demo' ? `<p class="hint">${icon('info', 15)} Résultat <b>fictif</b> (données de démonstration).</p>` : ''}
-    ${score?.boost ? `<p class="hint">${icon('bolt', 15)} Course bonifiée : Fantasy × ${fmtPts(score.boost.fantasy || 1)}, pronos × ${fmtPts(score.boost.pred || 1)}${score.boost.home ? ` · biathlètes ${esc(score.boost.home.nation)} × ${fmtPts(score.boost.home.coef)}` : ''}.</p>` : ''}`;
+    ${score?.boost ? `<p class="hint">${icon('bolt', 15)} Course bonifiée : Fantasy × ${fmtPts(score.boost.fantasy || 1)}, pronos × ${fmtPts(score.boost.pred || 1)}${score.boost.home ? ` · ${esc(hostLabel(score.boost.home.nation))} à domicile × ${fmtPts(score.boost.home.coef)}` : ''}.</p>` : ''}`;
   if (!a.hasData) return header + empty('Pas encore de résultat', 'Les résultats de cette course n\'ont pas encore été saisis.');
 
   const base = `#/resultats/${encodeURIComponent(race.id)}`;
@@ -307,7 +314,11 @@ function detailView(L, race, params) {
   return header + tabs + hints + body;
 }
 
+let openRow = null;   // ligne de la ligue dépliée (gardée ouverte quand une réaction redessine la page)
 export default {
+  actions: {
+    'result-react': (el, c) => { openRow = el.dataset.uid; c.store.reactResult(el.dataset.race, el.dataset.uid, el.dataset.e).catch(e => c.toast(e.message, 'error')); },
+  },
   render({ L }, params) {
     const id = params[0];
     if (id) {
@@ -318,6 +329,7 @@ export default {
     return listView(L);
   },
   mount(root) {
+    root.querySelectorAll('details.lr[data-uid]').forEach(d => d.addEventListener('toggle', () => { if (d.open) openRow = d.dataset.uid; else if (openRow === d.dataset.uid) openRow = null; }));
     root.querySelector('[data-duel]')?.addEventListener('change', e => {
       location.hash = `#/resultats/${encodeURIComponent(e.target.dataset.duel)}/duel/${encodeURIComponent(e.target.value)}`;
     });

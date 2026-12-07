@@ -1,8 +1,10 @@
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage, round1 } from '../core/utils.js';
+import { countKey } from '../core/fx.js';
+import { wrappedReady } from './wrapped.js';
 
 // Nom de l'étape toujours sur une ligne : la taille du texte s'adapte à sa longueur (34 px au plus)
 const pillFit = name => `white-space:nowrap;font-size:min(34px, calc((100vw - 150px) / ${(0.6 * Math.max(6, String(name).length)).toFixed(1)}))`;
-import { icon, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml, eventIcon } from '../ui.js';
+import { icon, hostLabel, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml, eventIcon } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
 import { BADGES } from '../core/league-extras.js';
@@ -65,7 +67,7 @@ export default {
       <div class="hh-center">
         <p class="kicker ${current?.championship ? 'gold' : ''}">${current ? stageKind(current) : 'Coupe du monde'} ${demoBadge(L)}</p>
         ${current ? `<a class="glass-pill" href="#/calendrier" style="${pillFit(stageTitle(current))}">${esc(stageTitle(current))} ${icon('arrow', 22)}</a>
-          <p class="hh-sub">${current.country ? flag(current.country) + ' · ' : ''}${esc(dateRange(current.first, current.last))}${current.championship ? ` · points ×${esc(L.settings.championshipCoef)}` : ''}${current.home ? ` · Français ×${esc(L.settings.homeStageCoef)}` : ''}${current.finale ? ` · pronos ×${esc(L.settings.finalePredCoef)}` : ''}</p>`
+          <p class="hh-sub">${current.country ? flag(current.country) + ' · ' : ''}${esc(dateRange(current.first, current.last))}${current.championship ? ` · points ×${esc(L.settings.championshipCoef)}` : ''}${current.home ? ` · Français ×${esc(L.settings.homeStageCoef)}` : ''}${current.host ? ` · ${esc(hostLabel(current.country))} ×${fmtPts(current.host)}` : ''}${current.finale ? ` · pronos ×${esc(L.settings.finalePredCoef)}` : ''}</p>`
           : `<a class="glass-pill" href="#/calendrier" style="${pillFit('Calendrier')}">Calendrier ${icon('arrow', 22)}</a>`}
         ${next ? `<p class="hh-count">${icon('clock', 15)} Prochain départ dans ${countdownEl(next.start, t)}</p>` : ''}
       </div>
@@ -90,7 +92,7 @@ export default {
       </div>
       <div class="card">
         <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
-        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
+        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b ${countKey('home-g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
       </div>
       ${me ? badgesCard(me) : ''}
     </section>`;
@@ -108,6 +110,10 @@ function todoCard(L, t, myPred) {
   const rows = [];
   const row = ({ href = '#', action = '', ico, title, sub = '', done = false, warn = false, side = '' }) => rows.push({ done, html: `<div class="todo-row${done ? ' done' : ''}${warn ? ' warn' : ''}">
       <a class="todo-main" href="${href}"${action ? ` data-action="${action}"` : ''}><span class="todo-ico">${done ? icon('check', 18) : ico}</span><span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${side ? '' : icon('arrow', 18)}</a>${side}</div>` });
+  // Alerte forfaits : un biathlète de l'équipe n'est pas sur la liste de départ publiée
+  for (const f of L.forfaits || []) row({ href: '#/equipe', ico: icon('info', 18), warn: true,
+    title: `Forfait · ${f.missing.map(x => esc(x.name)).join(', ')}`,
+    sub: `${f.missing.length > 1 ? 'Absents' : f.missing[0] && /F/.test(f.race.gender) ? 'Absente' : 'Absent'} de la liste de départ · ${esc(raceTitle(f.race))}, dans ${countdownEl(f.race.start, t)}` });
   const a = L.teamAlert;
   if (a) row({ href: '#/mercato', ico: icon('team', 18), warn: true, title: `Compléter l'équipe · ${a.men}/${L.settings.maxMen} H, ${a.women}/${L.settings.maxWomen} F`, sub: `Départ dans ${countdownEl(a.race.start, t)}` });
   const sw = L.stageWinner?.next;
@@ -140,6 +146,7 @@ function eventBanners(L, t) {
   const home = L.stageList.find(s => s.home && eventAnnounced(s, t, L.stageList));
   const fin = L.stageList.find(s => s.finale && eventAnnounced(s, t, L.stageList));
   let out = '';
+  if (wrappedReady(L)) out += `<a class="feature-banner gold" href="#" data-action="wrapped-open"><span class="fb-ico">${picto('star', { size: 26 })}</span><span class="grow"><b>Ta saison en résumé</b><small>Ton classement, ton biathlète fétiche, ton profil de joueur</small></span>${icon('arrow', 18)}</a>`;
   if (home) out += `<a class="feature-banner gold" href="#/mercato"><span class="fb-ico ev-wrap">${eventIcon('home', home)}</span><span class="grow"><b>Étape à domicile · ${esc(stageTitle(home))}</b><small>Points Fantasy des biathlètes français ×${esc(L.settings.homeStageCoef)} sur toute l'étape. C'est le moment d'avoir des Bleus dans l'équipe !</small></span>${icon('arrow', 20)}</a>`;
   if (fin) out += `<a class="feature-banner gold" href="#/classement"><span class="fb-ico ev-wrap">${eventIcon('finale', fin)}</span><span class="grow"><b>Finale de la saison · ${esc(stageTitle(fin))}</b><small>Gains de pronostics ×${esc(L.settings.finalePredCoef)} sur toutes les courses, puis la révélation des globes en direct dans Classements.</small></span>${icon('arrow', 20)}</a>`;
   return out;

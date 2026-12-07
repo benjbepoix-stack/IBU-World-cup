@@ -7,6 +7,7 @@ import { DATASETS } from '../core/store.js';
 import { PHOTOS } from '../config/photos.js';
 import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, POPUP_SUFFIX } from '../core/photo-frame.js';
 import { openSignupDemo } from './signup-demo.js';
+import { openWrapped } from './wrapped.js';
 
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
 function photoCard(L) {
@@ -176,7 +177,7 @@ let resultRaceId = null;
 let athQ = '';
 
 const TABS = [
-  ['ligue', 'Ligue'], ['participants', 'Participants'], ['biathletes', 'Biathlètes'], ['calendrier', 'Calendrier'],
+  ['ligue', 'Ligue'], ['activite', 'Activité'], ['participants', 'Participants'], ['biathletes', 'Biathlètes'], ['calendrier', 'Calendrier'],
   ['resultats', 'Résultats'], ['mercato', 'Mercato & valeurs'], ['baremes', 'Barèmes'], ['actus', 'Actualités'], ['donnees', 'Données'],
 ];
 
@@ -184,6 +185,23 @@ const nationOptions = v => Object.entries(NATIONS).sort((a, b) => a[1].localeCom
 const opt = (obj, v) => Object.entries(obj).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(typeof l === 'object' ? l.label : l)}</option>`).join('');
 
 /* ------------------------------------------------------------------ Onglets */
+
+// Mode été : étapes de ski-roues (cochées « Étape d'été » dans Calendrier), classement d'été et bonus de budget pour l'hiver
+function summerCard(L) {
+  const S = L.summer, st = L.settings, frozen = S.bonus && Object.keys(S.bonus).length;
+  const list = S.ranking.filter(x => x.played);
+  return `<div class="card"><div class="card-head"><h2>☀️ Mode été (ski-roues)</h2>${S.stages.length ? `<span class="badge ${S.active ? 'ok' : ''}">${S.active ? 'En cours' : S.over ? 'Terminé' : 'À venir'}</span>` : ''}</div>
+    <p class="muted small keep">Créez les étapes d'été dans Calendrier (case « Étape d'été »), puis leurs courses et leurs résultats comme l'hiver. Les joueurs font leurs pronostics et le tir du jour ; le classement d'été est séparé. À la fin de l'été, figez le bonus : il s'ajoute au budget de chacun pour l'hiver suivant.</p>
+    <form data-submit="summer-bonus" class="form-grid">
+      <label>Bonus du 1er (M)<input name="summerBonusFirst" type="number" step="0.05" min="0" value="${esc(st.summerBonusFirst ?? 3)}"></label>
+      <label>En moins par place (M)<input name="summerBonusStep" type="number" step="0.05" min="0" value="${esc(st.summerBonusStep ?? 0.25)}"></label>
+      <label>Minimum pour ceux qui ont joué (M)<input name="summerBonusMin" type="number" step="0.05" min="0" value="${esc(st.summerBonusMin ?? 0.5)}"></label>
+      <div class="full"><button class="btn">Enregistrer le barème</button></div>
+    </form>
+    ${list.length ? `<table class="table mt"><tbody>${list.map(x => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td class="num">${fmtPts(x.pts)} pts</td><td class="num"><b>${fmtM((frozen ? S.bonus : S.bonusPreview)[x.uid] || 0, true)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="muted small keep">Aucun joueur classé pour l\'instant.</p>'}
+    <div class="row gap-s mt">${frozen ? `<span class="badge ok">${icon('lock', 13)} Bonus figés et ajoutés aux budgets</span><button class="btn sm ghost" data-action="summer-unfreeze">Annuler</button>` : `<button class="btn primary" data-action="summer-freeze" ${list.length ? '' : 'disabled'}>Figer les bonus d'été</button>`}</div>
+  </div>`;
+}
 
 function tabLigue(L, state) {
   const ds = state.ds;
@@ -215,6 +233,7 @@ function tabLigue(L, state) {
       <label>Mondiaux : coefficient des points Fantasy<input name="championshipCoef" type="number" step="0.1" min="1" value="${L.settings.championshipCoef}"></label>
       <label>Mondiaux : coefficient des gains de pronostics<input name="championshipPredCoef" type="number" step="0.1" min="1" value="${L.settings.championshipPredCoef}"></label>
       <label>Étape à domicile (Grand-Bornand) : coefficient des points des Français<input name="homeStageCoef" type="number" step="0.1" min="1" value="${L.settings.homeStageCoef}"></label>
+      <label>Nation à domicile (autres étapes) : coefficient des points des biathlètes du pays organisateur<input name="hostNationCoef" type="number" step="0.1" min="1" value="${L.settings.hostNationCoef}"></label>
       <label>Finale de saison (Holmenkollen) : coefficient des gains de pronostics<input name="finalePredCoef" type="number" step="0.1" min="1" value="${L.settings.finalePredCoef}"></label>
       <label>Gage final du dernier (à fixer après l'étape du Grand-Bornand, vide = vote en cours)<input name="gageFinal" maxlength="140" list="gage-props" value="${esc(L.settings.gageFinal || '')}" placeholder="${esc(L.gage.proposals[0]?.text || 'Choisir parmi les propositions')}"></label>
       <datalist id="gage-props">${L.gage.proposals.map(x => `<option value="${esc(x.text)}">${x.votes} vote(s)</option>`).join('')}</datalist>
@@ -233,12 +252,53 @@ function tabLigue(L, state) {
     <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
     <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
   </div>
+  ${summerCard(L)}
+  <div class="card"><div class="card-head"><h2>Récap de fin de saison</h2></div>
+    <p class="muted small keep">« Ta saison en résumé » s'ouvre tout seul chez chaque joueur quand la saison est terminée. Aperçu ici avec tes chiffres actuels.</p>
+    <button class="btn" data-action="wrapped-preview">${icon('star', 16)} Voir l'aperçu</button>
+  </div>
   <div class="card"><div class="card-head"><h2>Démo d'inscription</h2></div>
     <p class="muted small keep">Parcourez les écrans d'un nouveau joueur, de la création du compte à sa première équipe. Chaque étape peut être passée sans rien remplir. Aucun compte n'est créé, rien n'est enregistré.</p>
     <button class="btn" data-action="signup-demo">${icon('team', 16)} Lancer la démo</button>
   </div>
   ${photoCard(L)}
   ${stagePhotoCard(L)}`;
+}
+
+// Tableau de bord : qui joue, qui décroche. « Inactif » = aucune visite ni action depuis 7 jours.
+function activityOf(L, state, uid) {
+  const m = state.members?.[uid] || {}, p = L.participants.find(x => x.uid === uid);
+  const preds = Object.values(state.predictions || {}).map(r => r?.[uid]?.updatedAt || 0);
+  const lastPred = Math.max(0, ...preds);
+  const txs = Object.values(state.data?.teams?.[uid]?.transactions || {}).map(t => t?.at || 0);
+  const days = Object.keys(state.data?.minigame?.[uid] || {});
+  const lastTir = days.length ? Date.parse(days.sort().slice(-1)[0] + 'T12:00:00') : 0;
+  const last = Math.max(m.lastSeen || 0, lastPred, ...txs, lastTir, m.joinedAt || 0);
+  const week = days.filter(d => L.now - Date.parse(d + 'T12:00:00') < 7 * 86400e3).length;
+  const nr = L.nextRace, missingPred = !!(nr && !state.predictions?.[nr.id]?.[uid]);
+  const teamOk = !p || (p.men >= L.settings.maxMen && p.women >= L.settings.maxWomen);
+  return { m, p, last, lastSeen: m.lastSeen || 0, lastPred, week, missingPred, teamOk, inactive: L.now - last > 7 * 86400e3 };
+}
+const ago = (t, now) => { if (!t) return 'jamais'; const d = Math.floor((now - t) / 86400e3); if (d <= 0) { const h = Math.floor((now - t) / 3600e3); return h <= 0 ? 'à l\'instant' : `il y a ${h} h`; } return d === 1 ? 'hier' : `il y a ${d} j`; };
+function nudgeText(L, name) {
+  const nr = L.nextRace;
+  return `Salut ${name} ! Le Petit Globe t'attend 🎯${nr ? ` Prochaine course : ${raceTitle(nr)}, ${fmtDateTime(nr.start)}. Pense à ton prono !` : ''}`;
+}
+function tabActivite(L, state) {
+  const rows = Object.entries(state.members || {}).filter(([, m]) => !m.disabled).map(([uid]) => ({ uid, ...activityOf(L, state, uid) }))
+    .sort((a, b) => b.inactive - a.inactive || a.last - b.last);
+  const inactive = rows.filter(r => r.inactive).length, url = location.origin + location.pathname;
+  return `<div class="card"><div class="card-head"><h2>${icon('team')} Activité des joueurs</h2><span class="badge ${inactive ? 'warn' : 'ok'}">${inactive} inactif${inactive > 1 ? 's' : ''}</span></div>
+    <p class="muted small">Inactif : aucune visite ni action (prono, tir, mercato) depuis 7 jours. « Relancer » envoie une notification sur son téléphone s'il les a activées ; « WhatsApp » prépare le même message.</p>
+    <ul class="act-list">${rows.map(r => {
+      const txt = nudgeText(L, r.m.name || 'toi');
+      const flags = [r.missingPred ? 'prono à faire' : '', !r.teamOk ? 'équipe incomplète' : '', `${r.week}/7 tirs`].filter(Boolean);
+      return `<li class="${r.inactive ? 'off' : ''}">
+        <div class="act-top"><span class="act-dot"></span><b class="grow">${esc(r.m.name || r.uid)}</b><span class="muted small">${r.lastSeen ? 'vu ' + ago(r.lastSeen, L.now) : 'actif ' + ago(r.last, L.now)}</span></div>
+        <div class="act-sub muted small">${flags.map(esc).join(' · ')}${r.lastPred ? ` · dernier prono ${ago(r.lastPred, L.now)}` : ''}</div>
+        <div class="act-btns"><button class="btn sm ${r.inactive ? 'primary' : 'ghost'}" data-action="adm-nudge" data-id="${esc(r.uid)}" data-t="${esc(txt)}">${icon('bell', 14)} Relancer</button>
+          <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + ' ' + url)}">WhatsApp</a></div></li>`;
+    }).join('')}</ul></div>`;
 }
 
 function tabParticipants(L, state) {
@@ -272,7 +332,7 @@ function tabBiathletes(L) {
 function tabCalendrier(L) {
   return `<div class="card"><div class="card-head"><h2>Étapes (${L.stageList.length})</h2><button class="btn sm primary" data-action="edit-stage">${icon('plus', 15)} Étape</button></div>
     ${L.stageList.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Étape</th><th>Lieu</th><th>Dates</th><th class="num">Courses</th><th></th></tr></thead><tbody>
-      ${L.stageList.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.location || '')} ${s.country ? flag(s.country) : ''}</td><td class="small">${s.first ? esc(fmtDate(s.first, { day: 'numeric', month: 'short' })) + ' → ' + esc(fmtDate(s.last, { day: 'numeric', month: 'short' })) : '—'}</td><td class="num">${s.races.length}</td>
+      ${L.stageList.map(s => `<tr><td><b>${esc(s.name)}</b>${s.summer ? ' <span class="badge gold-b">Été</span>' : ''}</td><td>${esc(s.location || '')} ${s.country ? flag(s.country) : ''}</td><td class="small">${s.first ? esc(fmtDate(s.first, { day: 'numeric', month: 'short' })) + ' → ' + esc(fmtDate(s.last, { day: 'numeric', month: 'short' })) : '—'}</td><td class="num">${s.races.length}</td>
       <td class="num nowrap"><button class="btn sm ghost" data-action="edit-stage" data-id="${esc(s.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
     </tbody></table></div>` : empty('Aucune étape')}
   </div>
@@ -514,7 +574,7 @@ const parseGender = s => { const k = normName(s); return /^(h|m|hommes?|men)$/.t
 
 export default {
   render({ L, state }) {
-    const body = { ligue: tabLigue, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
+    const body = { ligue: tabLigue, activite: tabActivite, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
     return `<section class="page-head"><div><p class="eyebrow">${icon('shield', 14)} Administration · espace ${esc(DATASETS[state.ds])} ${demoBadge(L)}</p><h1>Administration</h1></div></section>
       <div class="seg tabs scroll">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="adm-tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`;
@@ -544,6 +604,9 @@ export default {
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c, el.dataset.label),
     'signup-demo': (el, c) => openSignupDemo(c.L),
+    'wrapped-preview': (el, c) => openWrapped(c),
+    'summer-freeze': async (el, c) => { if (!(await c.confirmBox('Figer le bonus d\'été ? Il s\'ajoute tout de suite au budget de chaque joueur classé.'))) return; c.run(() => c.store.admin.freezeSummerBonus(), 'Bonus d\'été figés.', el); },
+    'summer-unfreeze': (el, c) => c.run(() => c.store.admin.freezeSummerBonus(true), 'Bonus d\'été retirés.', el),
 
     /* Ligue */
     'set-ds': async (el, c) => {
@@ -565,6 +628,7 @@ export default {
       c.run(() => c.store.admin.purgeDataset(v), 'Espace vidé.', el);
     },
 
+    'adm-nudge': (el, c) => c.run(() => c.store.nudgeMember(el.dataset.id, el.dataset.t), 'Relance envoyée : notification dans quelques minutes si ce joueur les a activées (pas entre 22 h et 8 h).', el),
     /* Participants */
     'edit-member': (el, c) => {
       const uid = el.dataset.id, m = c.state.members[uid] || {};
@@ -686,9 +750,10 @@ export default {
           <label>Lieu<input name="location" value="${esc(s.location || '')}" required></label>
           <label>Pays<select name="country">${nationOptions(s.country)}</select></label>
           <label>Ordre<input name="order" type="number" min="1" value="${s.order || 1}"></label>
+          <label class="full row gap-s"><input type="checkbox" name="summer" ${s.summer ? 'checked' : ''}> Étape d'été (ski-roues) : pronostics et tir du jour seulement, classement d'été séparé</label>
           <div class="full row between">${id ? '<button type="button" class="btn ghost danger-text" data-action="del-stage">Supprimer</button>' : '<span></span>'}<button class="btn primary">Enregistrer</button></div>
         </form>`, {
-        submits: { stage: async (f, fd, btn, cc) => { const ok = await cc.run(() => cc.store.admin.saveStage(id, { name: fd.get('name').trim(), location: fd.get('location').trim(), country: fd.get('country'), order: Number(fd.get('order')) || 1 }), 'Étape enregistrée.', btn); if (ok) cc.closeModal(); } },
+        submits: { stage: async (f, fd, btn, cc) => { const ok = await cc.run(() => cc.store.admin.saveStage(id, { name: fd.get('name').trim(), location: fd.get('location').trim(), country: fd.get('country'), order: Number(fd.get('order')) || 1, ...(fd.get('summer') ? { summer: true } : {}) }), 'Étape enregistrée.', btn); if (ok) cc.closeModal(); } },
         actions: { 'del-stage': async (b, cc) => { if (!(await cc.confirmBox('Supprimer cette étape ?', { danger: true }))) return; const ok = await cc.run(() => cc.store.admin.deleteStage(id).then(() => true), 'Étape supprimée.'); cc.closeModal(); if (ok) cc.closeModal(); } },
       });
     },
@@ -873,8 +938,9 @@ export default {
     invite: (f, fd, btn, c) => c.run(() => c.store.admin.setInviteCode(fd.get('code').trim()), 'Code d\'invitation enregistré.', btn),
     settings: (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
       leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
-      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, homeStageCoef: Number(fd.get('homeStageCoef')) || 1, finalePredCoef: Number(fd.get('finalePredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
+      maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, hostNationCoef: Number(fd.get('hostNationCoef')) || 1, homeStageCoef: Number(fd.get('homeStageCoef')) || 1, finalePredCoef: Number(fd.get('finalePredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
     }), 'Paramètres enregistrés.', btn),
+    'summer-bonus': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ summerBonusFirst: Number(fd.get('summerBonusFirst')) || 0, summerBonusStep: Number(fd.get('summerBonusStep')) || 0, summerBonusMin: Number(fd.get('summerBonusMin')) || 0 }), 'Barème d\'été enregistré.', btn),
     'mercato-mode': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ mercatoMode: fd.get('mercatoMode'), mercatoBufferHours: Number(fd.get('mercatoBufferHours')) || 0, maxTransfers: Math.max(0, Math.round(Number(fd.get('maxTransfers')) || 0)) }), 'Mercato mis à jour.', btn),
     'add-period': (f, fd, btn, c) => {
       const start = fromLocalInput(fd.get('start')), end = fromLocalInput(fd.get('end'));

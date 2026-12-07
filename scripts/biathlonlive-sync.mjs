@@ -155,6 +155,22 @@ function parseIndividual(html) {
   return rows;
 }
 
+// Liste de départ d'une course individuelle : structure inconnue à l'avance, lecture tolérante.
+// Chaque ligne de tableau qui porte un drapeau (code pays à 3 lettres) et un nom donne un partant.
+export function parseStartList(html) {
+  const out = [];
+  for (const tbody of html.match(/<tbody[\s\S]*?<\/tbody>/g) || []) {
+    for (const tr of tbody.match(/<tr[\s\S]*?<\/tr>/g) || []) {
+      const td = [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => m[1]);
+      const nation = (tr.match(/alt="([A-Z]{3})"/) || [])[1] || td.map(x => text(x)).find(x => /^[A-Z]{3}$/.test(x)) || '';
+      // Nom : la cellule de texte la plus longue sans chiffre
+      const name = td.map(x => cleanName(x)).filter(x => x && /[a-z]/i.test(x) && !/\d/.test(x) && !/^[A-Z]{3}$/.test(x)).sort((a, b) => b.length - a.length)[0];
+      if (name && nation) out.push({ name, nation });
+    }
+  }
+  return out;
+}
+
 // Résultats des relais : un bloc <article> par équipe, avec ses relayeurs
 export function parseRelay(html) {
   const teams = [];
@@ -306,6 +322,26 @@ async function main() {
   }
   log(`${Object.keys(results).length} course(s) avec résultats`);
 
+  // 2b. Listes de départ (alerte forfaits) : publiées peu avant la course. Lues pour les courses individuelles
+  //     des 36 prochaines heures, au plus toutes les 30 min, jusqu'au départ. Seuls les biathlètes déjà connus sont
+  //     reconnus (aucun nouveau biathlète n'est créé à partir d'une liste de départ).
+  const startLists = {};
+  // Même biathlète écrit « Prénom NOM » ou « NOM Prénom » : index par mots triés
+  const tokens = n => slug(n).split('-').filter(Boolean).sort().join('-');
+  const byTokens = new Map(Object.entries(athletes).map(([id, a]) => [tokens(a.name), id]));
+  for (const [raceId, sl] of Object.entries(cache?.startLists || {})) if (races[raceId] && races[raceId].start > now - 86400e3) startLists[raceId] = sl;
+  for (const [raceId, race] of Object.entries(races)) {
+    if (isRelay(race) || !race.start || race.start <= now || race.start - now > 36 * 3600e3) continue;
+    const prev = startLists[raceId];
+    if (prev && now - prev.at < 30 * 60e3) continue;
+    const html = await page(`/en/events/${race.stageId}/races/${race.slug}`);
+    if (!html || /start list not published/i.test(text(html))) continue;
+    const ids = parseStartList(html).map(r => athletes[athleteId(r.name)] ? athleteId(r.name) : byTokens.get(tokens(r.name))).filter(id => id && athletes[id]);
+    if (ids.length >= 20) startLists[raceId] = { ids: [...new Set(ids)], at: now };
+    else log(`liste de départ illisible : ${raceId} (${ids.length} biathlète(s) reconnu(s))`);
+  }
+  if (Object.keys(startLists).length) log(`${Object.keys(startLists).length} liste(s) de départ`);
+
   log(`${Object.keys(athletes).length} biathlète(s)`);
 
   // 3. Classement général de la saison précédente (lu une fois, puis conservé dans le fichier)
@@ -383,9 +419,9 @@ async function main() {
   for (const [id, a] of Object.entries(athletes)) a.active = raced.has(id);
 
   // 6. Écriture si changement
-  const payload = { athletes, stages, races, results, prevRanking, standings };
+  const payload = { athletes, stages, races, results, prevRanking, standings, startLists };
   const body = JSON.stringify(payload);
-  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings }) : null;
+  const prevBody = previous ? JSON.stringify({ athletes: previous.athletes, stages: previous.stages, races: previous.races, results: previous.results, prevRanking: previous.prevRanking, standings: previous.standings, startLists: previous.startLists || {} }) : null;
   log(`${requests} page(s) lue(s)`);
   if (prevBody === body) { log('aucun changement'); return; }
   const doc = { meta: { kind: 'official', provider: 'biathlon.live', source: 'Résultats officiels IBU, via biathlon.live', season: SEASON, generatedAt: new Date().toISOString() }, ...payload };

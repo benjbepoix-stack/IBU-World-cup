@@ -69,6 +69,8 @@ export const DEFAULT_SETTINGS = {
   priceMax: 26,                 // (30 → 26) : la meilleure équipe devient abordable vers les Mondiaux, pas avant
   championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
   championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés
+  summerBonusFirst: 3, summerBonusStep: 0.25, summerBonusMin: 0.5,   // Mode été : bonus de budget pour l'hiver suivant (1er, en moins par place, minimum)
+  hostNationCoef: 1.5,          // Nation à domicile : sur chaque étape, points Fantasy des biathlètes du pays hôte multipliés (hors Grand-Bornand, où les Français valent homeStageCoef)
   homeStageCoef: 2,             // Étape à domicile (Le Grand-Bornand) : points Fantasy des biathlètes français multipliés
   finalePredCoef: 2,            // Finale de saison (Holmenkollen) : gains de pronostics multipliés
   gageFinal: '',                // gage du dernier, arrêté par l'administrateur après le Grand-Bornand
@@ -135,6 +137,9 @@ export const BEST_SHOOTER_TIES_FROM = Date.parse('2026-12-04T00:00:00+01:00');
 // Relais : moitié des points sur le résultat de l'équipe, moitié sur le relais de chacun (temps de son relais + son tir), dès Hochfilzen
 export const RELAY_LEGS_FROM = Date.parse('2026-12-06T00:00:00+01:00');
 export const SEASON_EVENTS_FROM = Date.parse('2026-12-02T00:00:00+01:00');
+// Nation à domicile (choisie par Benjamin le 07/12/2026) : à partir de cette date, sur chaque étape
+// les biathlètes du pays organisateur rapportent hostNationCoef fois leurs points Fantasy (scores passés inchangés).
+export const HOST_NATION_FROM = Date.parse('2026-12-08T00:00:00+01:00');
 export const HOME_NATION = 'FRA';            // étape à domicile = étape organisée en France (Le Grand-Bornand cette saison)
 // Tir du jour « spécial » : cibles plus petites, points doublés.
 // Dates fixes, plus le 1er jour de course du Grand-Bornand et des Mondiaux et le dernier jour de la finale.

@@ -1,4 +1,5 @@
-import { esc, fmtM, fmtPts, fmtDateTime } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDateTime, round1 } from '../core/utils.js';
+import { countKey } from '../core/fx.js';
 import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
@@ -55,9 +56,9 @@ export default {
     return `
     <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div></section>
     <div class="stats-grid three">
-      ${stat('Points', fmtPts(me.fantasy), `${me.rank_fantasy}e Fantasy`, 'red')}
+      ${stat('Points', `<span ${countKey('team-pts', round1(me.fantasy))}>${fmtPts(me.fantasy)}</span>`, `${me.rank_fantasy}e Fantasy`, 'red')}
       ${stat('Valeur', fmtM(me.teamValue), `${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes`)}
-      ${stat('Budget', fmtM(me.budget), '', 'blue')}
+      ${stat('Budget', `<span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span>`, '', 'blue')}
     </div>
     ${stageWinnerCard(L)}
     ${!L.mercato.open ? `<p class="hint">${icon('lock', 15)} Mercato fermé : votre effectif est figé jusqu'à la prochaine ouverture.</p>` : ''}

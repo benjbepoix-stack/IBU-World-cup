@@ -29,15 +29,16 @@ const db = getDatabase();
 const messaging = getMessaging();
 
 // Données suivies en temps réel
-const live = { config: undefined, members: undefined, admins: undefined, push: undefined, data: undefined, ds: null };
+const live = { config: undefined, members: undefined, admins: undefined, push: undefined, nudges: {}, data: undefined, ds: null };
 let memo = null;
 let busy = false, timer = null;   // déclarés avant les écoutes Firebase, qui peuvent appeler soon() tout de suite
 let ibu = null;
-const follow = (key, path) => db.ref(path).on('value', s => { live[key] = s.val() || {}; if (key === 'push' || key === 'data') soon(); }, e => log('Lecture impossible', path, e.message));
+const follow = (key, path) => db.ref(path).on('value', s => { live[key] = s.val() || {}; if (key === 'push' || key === 'data' || key === 'nudges') soon(); }, e => log('Lecture impossible', path, e.message));
 follow('config', 'config');
 follow('members', 'members');
 follow('admins', 'admins');
 follow('push', 'push');
+follow('nudges', 'private/nudges');   // relances envoyées par l'administrateur
 let dsRef = null;
 db.ref('config/activeDataset').on('value', s => {
   const ds = s.val() === 'demo' ? 'demo' : 'official';
@@ -80,7 +81,7 @@ async function tick() {
     s.members = live.members; s.admins = live.admins; s.config = live.config; s.ibu = ibu; s.user = null;
     store.invalidate();
     const L = store.league();
-    const { msgs, memo: upd } = planNotifications({ L, data: live.data, members: live.members, push: live.push, memo, now });
+    const { msgs, memo: upd } = planNotifications({ L, data: live.data, members: live.members, push: live.push, memo, nudges: live.nudges, now });
     if (msgs.length) {
       const out = [];
       for (const m of msgs) for (const [tid, tk] of Object.entries(live.push[m.uid]?.tokens || {})) {

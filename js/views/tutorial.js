@@ -13,7 +13,7 @@ function slides(L) {
     { pk: 'globe', t: 'Bienvenue au Petit Globe', p: 'Un jeu entre amis qui suit toute la Coupe du monde de biathlon.' },
     { pk: 'duo', t: 'Ton équipe', p: `${men} hommes et ${women} femmes, avec ${budget} M de budget. Une équipe incomplète au départ d'une course ne marque aucun point.` },
     { pk: 'star', t: 'Les points', p: 'À chaque course, tes biathlètes marquent selon leur place et leur tir.' },
-    { pk: 'swap', t: 'Le mercato', p: 'Entre deux étapes, achète et revends. Les prix suivent la forme des athlètes.' },
+    { pk: 'swap', t: 'Le mercato', p: `Entre deux étapes, achète et revends. Les biathlètes du pays qui reçoit l'étape marquent ×${fmt(st.hostNationCoef ?? 1.5)}.` },
     { pk: 'aim', t: 'Les pronostics', p: 'Devine le podium de chaque course. Bien vu, tu gagnes de l\'argent.' },
     { pk: 'tir', t: 'Le tir du jour', p: `Une tentative par jour. 5 sur 5 et tu gagnes ${tir} points.` },
     { pk: 'medal1', t: 'Les Mondiaux', p: `Points ×${fmt(st.championshipCoef ?? 1.5)} et pronostics ×${fmt(st.championshipPredCoef ?? 2)}. Le grand tournant.` },
