@@ -1,5 +1,6 @@
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
+import { wrappedReady } from './wrapped.js';
 
 // Nom de l'étape toujours sur une ligne : la taille du texte s'adapte à sa longueur (34 px au plus)
 const pillFit = name => `white-space:nowrap;font-size:min(34px, calc((100vw - 150px) / ${(0.6 * Math.max(6, String(name).length)).toFixed(1)}))`;
@@ -145,6 +146,7 @@ function eventBanners(L, t) {
   const home = L.stageList.find(s => s.home && eventAnnounced(s, t, L.stageList));
   const fin = L.stageList.find(s => s.finale && eventAnnounced(s, t, L.stageList));
   let out = '';
+  if (wrappedReady(L)) out += `<a class="feature-banner gold" href="#" data-action="wrapped-open"><span class="fb-ico">${picto('star', { size: 26 })}</span><span class="grow"><b>Ta saison en résumé</b><small>Ton classement, ton biathlète fétiche, ton profil de joueur</small></span>${icon('arrow', 18)}</a>`;
   if (home) out += `<a class="feature-banner gold" href="#/mercato"><span class="fb-ico">${flag(home.country || 'FRA')}</span><span class="grow"><b>Étape à domicile · ${esc(stageTitle(home))}</b><small>Points Fantasy des biathlètes français ×${esc(L.settings.homeStageCoef)} sur toute l'étape. C'est le moment d'avoir des Bleus dans l'équipe !</small></span>${icon('arrow', 20)}</a>`;
   if (fin) out += `<a class="feature-banner gold" href="#/classement"><span class="fb-ico">${picto('globe', { size: 26 })}</span><span class="grow"><b>Finale de la saison · ${esc(stageTitle(fin))}</b><small>Gains de pronostics ×${esc(L.settings.finalePredCoef)} sur toutes les courses, puis la révélation des globes en direct dans Classements.</small></span>${icon('arrow', 20)}</a>`;
   return out;

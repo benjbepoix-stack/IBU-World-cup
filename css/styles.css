@@ -2052,3 +2052,44 @@ html[data-slide] .main { animation: none; }
 .act-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: none; }
 .act-list li.off .act-dot { background: var(--red); }
 .act-btns { display: flex; gap: 6px; margin-top: 4px; }
+
+/* ------------------------------------------------------------ Ta saison en résumé (js/views/wrapped.js) */
+.modal.full.wrapped { padding: 0; overflow: hidden; background: #0b1d2e; color: #fff; }
+.modal.full.wrapped .modal-close { top: calc(var(--safe-t) + 22px); right: 12px; z-index: 6; background: rgba(255, 255, 255, .16); color: #fff; }
+.wr { position: relative; height: 100%; min-height: 100vh; min-height: 100dvh; }
+.wr-bars { position: absolute; top: calc(var(--safe-t) + 10px); left: 14px; right: 14px; z-index: 5; display: flex; gap: 4px; }
+.wr-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .3); position: relative; overflow: hidden; }
+.wr-bars i.done, .wr-bars i.on { background: #fff; }
+.wr-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
+  padding: calc(var(--safe-t) + 70px) 28px calc(var(--safe-b) + 60px); opacity: 0; pointer-events: none; transform: scale(.96); transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .3, 1); }
+.wr-slide.on { opacity: 1; pointer-events: auto; transform: none; }
+.wr-slide.on > * { animation: wr-in .6s cubic-bezier(.2, .8, .3, 1) both; }
+.wr-slide.on > *:nth-child(2) { animation-delay: .12s; } .wr-slide.on > *:nth-child(3) { animation-delay: .24s; } .wr-slide.on > *:nth-child(4) { animation-delay: .36s; } .wr-slide.on > *:nth-child(5) { animation-delay: .48s; } .wr-slide.on > *:nth-child(6) { animation-delay: .6s; }
+@keyframes wr-in { from { opacity: 0; transform: translateY(22px); } }
+.wr-slide h1 { font: 700 46px/1 var(--display); text-transform: uppercase; letter-spacing: -.01em; color: #fff; }
+.wr-slide h2 { font: 700 30px/1.1 var(--display); text-transform: uppercase; color: #fff; justify-content: center; }
+.wr-k { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.wr-l { margin: 0; font-size: 17px; opacity: .92; max-width: 320px; }
+.wr-big { display: block; font: 700 84px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.wr-rank { display: block; font: 700 120px/1 var(--display); letter-spacing: -.03em; }
+.wr-mid { display: block; font: 700 32px/1 var(--display); }
+.wr-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.wr-row > div { min-width: 130px; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.wr-row .wr-big { font-size: 40px; }
+.wr-row small { display: block; margin-top: 4px; font-size: 12.5px; opacity: .9; }
+.wr-av { margin: 8px 0; }
+.wr-av .avatar { box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 12px 40px rgba(0, 0, 0, .35); }
+.wr-emoji { font-size: 96px; line-height: 1; }
+.wr-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 340px; margin-top: 8px; }
+.wr-badges span { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 92px; font-size: 12px; }
+.wr-share { position: relative; z-index: 6; margin-top: 14px; background: #fff; color: #0b1d2e; border-color: #fff; }
+.wr-tap { position: absolute; top: 0; bottom: 0; z-index: 4; border: 0; background: transparent; cursor: pointer; }
+.wr-tap.prev { left: 0; width: 30%; } .wr-tap.next { right: 0; width: 70%; }
+.wr .g1 { background: radial-gradient(120% 70% at 20% 10%, #2f7df6 0%, rgba(47, 125, 246, 0) 60%), radial-gradient(120% 70% at 90% 90%, #ff4f8b 0%, rgba(255, 79, 139, 0) 60%), #0b1d2e; }
+.wr .g2 { background: linear-gradient(160deg, #f2b705 0%, #f27405 100%); color: #1d1200; } .wr .g2 h1, .wr .g2 h2 { color: #1d1200; } .wr .g2 .wr-row > div { background: rgba(255, 255, 255, .35); }
+.wr .g3 { background: linear-gradient(160deg, #0f9470 0%, #0b5f6e 100%); }
+.wr .g4 { background: linear-gradient(160deg, #d7263d 0%, #7a1035 100%); }
+.wr .g5 { background: linear-gradient(160deg, #6a3df0 0%, #2a1a7a 100%); }
+.wr .g6 { background: radial-gradient(90% 60% at 50% 30%, #1f6fb2 0%, #0b1d2e 75%); }
+.wr .g7 { background: linear-gradient(160deg, #c99a2e 0%, #5a3e0a 100%); }
+.wr .g8 { background: radial-gradient(120% 70% at 80% 10%, #ff4f8b 0%, rgba(255, 79, 139, 0) 60%), radial-gradient(120% 70% at 10% 90%, #2fd4f6 0%, rgba(47, 212, 246, 0) 60%), #12081f; }

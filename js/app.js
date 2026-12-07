@@ -6,6 +6,7 @@ import { icon, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdown
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailyHandlers, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
 import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
+import { openWrapped, wrappedReady, wrappedSeen } from './views/wrapped.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import { openNotifications, openPushPrompt, notifStatusText } from './views/notifications.js';
@@ -233,6 +234,8 @@ function maybeShowDaily(r) {
   if (needsTuto(store.state) || needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowStory(L)) return;
   dailyShownAt = Date.now();
   try { sessionStorage.setItem(STORY_KEY, String(dailyShownAt)); } catch {}
+  // Saison terminée : le récap s'ouvre une fois à la place de la story
+  if (wrappedReady(L) && !wrappedSeen(L)) { setTimeout(() => { if (!modalStack.length) openWrapped(ctx()); }, 400); return; }
   setTimeout(() => { if (!modalStack.length) openStory(ctx()); }, 400);
 }
 // Notifications : proposition d'activation, une fois par appareil, quand aucune fenêtre n'est ouverte (donc après la story)
@@ -472,6 +475,7 @@ function openProfile() {
 let previewBack = null;   // stade regardé depuis Photos des étapes (pour y revenir)
 const globalActions = {
   'open-daily': (el, c) => openStory(c, { start: 'tir' }),
+  'wrapped-open': (el, c) => openWrapped(c),
   // Photos des étapes > Voir : la vraie page d'accueil ou la vraie pop-up, avec les photos de ce stade
   'photo-preview': (el, c) => {
     if (!c.state.isAdmin) return;

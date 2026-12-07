@@ -7,6 +7,7 @@ import { DATASETS } from '../core/store.js';
 import { PHOTOS } from '../config/photos.js';
 import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, POPUP_SUFFIX } from '../core/photo-frame.js';
 import { openSignupDemo } from './signup-demo.js';
+import { openWrapped } from './wrapped.js';
 
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
 function photoCard(L) {
@@ -233,6 +234,10 @@ function tabLigue(L, state) {
   <div class="card"><div class="card-head"><h2>Tir du jour</h2></div>
     <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
     <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
+  </div>
+  <div class="card"><div class="card-head"><h2>Récap de fin de saison</h2></div>
+    <p class="muted small keep">« Ta saison en résumé » s'ouvre tout seul chez chaque joueur quand la saison est terminée. Aperçu ici avec tes chiffres actuels.</p>
+    <button class="btn" data-action="wrapped-preview">${icon('star', 16)} Voir l'aperçu</button>
   </div>
   <div class="card"><div class="card-head"><h2>Démo d'inscription</h2></div>
     <p class="muted small keep">Parcourez les écrans d'un nouveau joueur, de la création du compte à sa première équipe. Chaque étape peut être passée sans rien remplir. Aucun compte n'est créé, rien n'est enregistré.</p>
@@ -581,6 +586,7 @@ export default {
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c, el.dataset.label),
     'signup-demo': (el, c) => openSignupDemo(c.L),
+    'wrapped-preview': (el, c) => openWrapped(c),
 
     /* Ligue */
     'set-ds': async (el, c) => {
