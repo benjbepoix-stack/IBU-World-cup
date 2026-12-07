@@ -2,6 +2,7 @@
 // Maintenir le bouton pour retenir sa respiration (la visée se stabilise), relâcher pour tirer.
 // Retenir trop longtemps fait trembler. La fatigue augmente à chaque tir.
 import { esc, fmtPts } from '../core/utils.js';
+import { celebrate, haptic } from '../core/fx.js';
 import { raceTitle, picto } from '../ui.js';
 import { TIR_SPECIAL_SCALE, TIR_SPECIAL_COEF } from '../core/defaults.js';
 
@@ -205,6 +206,7 @@ export function dailyHandlers(c) {
         card.innerHTML = gameHtml(w, false);                 // réglage : pas de chrono, le temps ne compte pas
         stop = runGame(card, (hits, shots) => {
           const win = hits === 5;
+          if (win) celebrate('snow', { duration: 3000 });
           card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Réglage sans points ni chrono · vent ${esc(w.text)}.`,
             reglageBtn(reglageLeft(L), true));
         }, w);
@@ -216,6 +218,7 @@ export function dailyHandlers(c) {
         card.innerHTML = gameHtml(w);
         stop = runGame(card, (hits, shots, ms) => {
           const win = hits === 5;
+          if (win) celebrate('snow', { duration: 3000 });
           card.innerHTML = tirEndHtml(win, hits, win ? 'Cibles blanchies !' : `Raté sur la cible ${shots}.`, `Essai sans points · vent ${esc(w.text)}.`,
             '<button class="btn primary block mt" data-action="tir-practice-go">Recommencer</button>', ms);
         }, w);
@@ -236,6 +239,7 @@ export function dailyHandlers(c) {
           card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! +${fmtPts(g.pts)} points` : `Raté sur la cible ${shots}.`,
             win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.',
             (newRecord ? '<p class="tir-newrec">Nouveau record de la saison !</p>' : '') + recordLine(g), win ? ms : null);
+          if (win) { celebrate('snow', { duration: 3800 }); haptic('success'); } else haptic('error');
           card.dispatchEvent(new CustomEvent('tir-end', { bubbles: true }));   // la story débloque sa navigation
         }, w);
       },

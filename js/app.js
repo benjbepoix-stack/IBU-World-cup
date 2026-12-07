@@ -10,7 +10,8 @@ import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import { openNotifications, openPushPrompt, notifStatusText } from './views/notifications.js';
 import { refreshPush, pushAsked } from './core/push.js';
-import { haptic, countUp, pullToRefresh } from './core/fx.js';
+import { haptic, countUp, pullToRefresh, celebrate } from './core/fx.js';
+import { BADGES } from './core/league-extras.js';
 import home from './views/home.js';
 import team from './views/team.js';
 import mercato from './views/mercato.js';
@@ -196,11 +197,27 @@ export function render() {
     main.innerHTML = `<div class="card error-card"><h2>Erreur d'affichage</h2><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Recharger</button></div>`;
   }
   main.dataset.route = location.hash;
+  checkNewBadges();
   maybeShowDaily(r);
   maybePushPrompt(r);
   if (!pushRefreshed) { pushRefreshed = true; refreshPush(); }
   if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
   showRefreshHint(false);
+}
+
+// Nouveau badge gagné depuis la dernière visite : confettis et message (une fois par badge et par appareil)
+function checkNewBadges() {
+  let me = null; try { me = store.league().me; } catch { return; }
+  if (!me || store.state.offlineAt) return;
+  const key = 'lpg-badges-seen-' + store.state.ds + '-' + me.uid;
+  const got = Object.keys(me.badges || {});
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(key)); } catch { seen = null; }
+  try { localStorage.setItem(key, JSON.stringify(got)); } catch { /* stockage plein */ }
+  if (!Array.isArray(seen)) return;   // première visite : on mémorise sans fêter les badges déjà là
+  const fresh = got.filter(id => !seen.includes(id));
+  if (!fresh.length) return;
+  const b = BADGES.find(x => x.id === fresh[0]);
+  setTimeout(() => { celebrate('confetti'); haptic('success'); toast(fresh.length > 1 ? `${fresh.length} nouveaux badges gagnés !` : `Nouveau badge : ${b?.label || fresh[0]} !`); }, 600);
 }
 
 // Story de lancement : seulement au lancement de l'app (pas à chaque actualisation de la page),

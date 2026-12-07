@@ -30,10 +30,16 @@ let seen = null;
 const seenMap = () => { if (!seen) { try { seen = JSON.parse(localStorage.getItem(SEEN)) || {}; } catch { seen = {}; } } return seen; };
 let saveT = null;
 const saveSeen = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch { /* stockage plein */ } }, 400); };
-const fmt = (v, dec) => v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const fmt = (v, dec) => v.toLocaleString('fr-FR', { maximumFractionDigits: dec });
 
 export function countUp(root = document) {
   const map = seenMap();
+  // Flèches ▲▼ : elles glissent en place seulement quand le mouvement a changé depuis la dernière visite
+  root.querySelectorAll('[data-pop]').forEach(el => {
+    const k = 'pop:' + el.dataset.pop, v = el.dataset.v;
+    if (map[k] !== undefined && String(map[k]) !== v && !reduced()) el.classList.add('move-in', 'up');
+    map[k] = v; saveSeen();
+  });
   root.querySelectorAll('[data-count]').forEach(el => {
     if (el.dataset.counted) return;
     el.dataset.counted = '1';
@@ -45,19 +51,19 @@ export function countUp(root = document) {
     const dec = Number(el.dataset.dec ?? (String(el.dataset.to).includes('.') ? 1 : 0));
     const suffix = el.dataset.suffix || '';
     const dur = Math.min(1400, 500 + Math.abs(to - from) * 6);
-    const t0 = performance.now();
+    const t0 = performance.now(), final = el.innerHTML, restore = () => { el.innerHTML = final; };
     el.classList.add('counting', to > from ? 'up' : 'down');
     const step = t => {
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
       el.textContent = fmt(from + (to - from) * e, dec) + suffix;
       if (k < 1 && el.isConnected) requestAnimationFrame(step);
-      else { el.textContent = fmt(to, dec) + suffix; setTimeout(() => el.classList.remove('counting', 'up', 'down'), 600); }
+      else { restore(); setTimeout(() => el.classList.remove('counting', 'up', 'down'), 600); }
     };
     el.textContent = fmt(from, dec) + suffix;
     requestAnimationFrame(step);
   });
 }
-// Mémorise une valeur sans l'animer (ex. : la page vient d'être ouverte pour la première fois)
+// Attributs à poser sur l'élément qui affiche le nombre
 export const countKey = (key, to, dec = 1, suffix = '') => `data-count="${key}" data-to="${to}" data-dec="${dec}"${suffix ? ` data-suffix="${suffix}"` : ''}`;
 
 /* ------------------------------------------------------------ Neige et confettis */

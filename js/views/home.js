@@ -1,4 +1,5 @@
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage, round1 } from '../core/utils.js';
+import { countKey } from '../core/fx.js';
 
 // Nom de l'étape toujours sur une ligne : la taille du texte s'adapte à sa longueur (34 px au plus)
 const pillFit = name => `white-space:nowrap;font-size:min(34px, calc((100vw - 150px) / ${(0.6 * Math.max(6, String(name).length)).toFixed(1)}))`;
@@ -90,7 +91,7 @@ export default {
       </div>
       <div class="card">
         <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
-        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
+        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b ${countKey('home-g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
       </div>
       ${me ? badgesCard(me) : ''}
     </section>`;

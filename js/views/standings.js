@@ -1,5 +1,6 @@
 import { gageText } from '../core/defaults.js';
-import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
+import { esc, fmtM, fmtPts, fmtDate, round1 } from '../core/utils.js';
+import { countKey } from '../core/fx.js';
 import { globesLiveHtml } from './globes-live.js';
 import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
 
@@ -32,7 +33,7 @@ function moves(L) {
   const out = {}; prev.forEach((x, i) => { const now = L.participants.find(p => p.uid === x.uid)?.rank_general; if (now) out[x.uid] = (i + 1) - now; });
   return out;
 }
-const moveHtml = d => !d ? '' : `<span class="st-mv ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}">${d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : ''}</span>`;
+const moveHtml = (d, uid) => !d ? '' : `<span class="st-mv ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}" data-pop="mv-${esc(uid)}" data-v="${d}">${d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : ''}</span>`;
 
 // Gage du dernier : propositions des joueurs (classées par votes) puis choix final après le Grand-Bornand
 function gageCard(L) {
@@ -88,7 +89,7 @@ export default {
     const mv = tab === 'general' ? moves(L) : {};
     const table = (list, cols, gapOf) => list.length ? `<ol class="st-list">
       ${list.map((p, i) => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
-        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}${moveHtml(mv[p.uid])}</span>${userAvatar(p, 30)}
+        <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}${moveHtml(mv[p.uid], p.uid)}</span>${userAvatar(p, 30)}
         <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => c[1](p) + (c[0] ? ' ' + c[0] : '')).join(' · ')}</small>` : ''}</span>
         <span class="st-val">${cols[0][1](p)}${gapOf && i ? `<small class="st-gap">${gapOf(list[0], p)}</small>` : ''}</span></button></li>`).join('')}
     </ol>` : empty('Aucun participant');
@@ -102,9 +103,9 @@ export default {
       body = `<div class="worlds-head"><span class="medal-row">${picto('trophy', { size: 30, chip: true })}</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
         + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['pts', p => fmtPts(p.wchF)], ['', p => fmtM(p.wchM, true)]], gap('wch'));
     }
-    if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
+    if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b ${countKey('g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
-    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['d\'équipe', p => fmtM(p.teamValue)]], gap('fantasy'));
+    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b ${countKey('f-' + p.uid, round1(p.fantasy))}>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['d\'équipe', p => fmtM(p.teamValue)]], gap('fantasy'));
     if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['bons pronos', p => p.predHits], ['courses', p => p.predCount]]);
 
     const top = L.byGeneral.slice(0, 5);

@@ -2022,3 +2022,14 @@ html[data-slide] .main { animation: none; }
   .feature-banner.warn { background: linear-gradient(135deg, #2d2210, #261c0c); }
   .feature-banner.warn.urgent { background: linear-gradient(135deg, #3a1820, #2e1218); }
 }
+
+/* Bilan d'étape façon podium (story) : la liste se dévoile du dernier au 4e, puis les marches 3, 2, 1 */
+.sty-page.on .sty-rest.reveal li { animation: rv-in .45s cubic-bezier(.2, .8, .3, 1) var(--d, 0ms) both; }
+.sty-page.on .sty-podium.reveal .p { animation: rv-up .6s cubic-bezier(.2, .9, .3, 1.15) var(--d, 0ms) both; }
+.sty-page.on .sty-podium.reveal .step { animation: rv-grow .55s cubic-bezier(.2, .8, .3, 1) var(--d, 0ms) both; transform-origin: bottom; }
+.sty-page.on .sty-podium.reveal .crown { animation: rv-crown .5s cubic-bezier(.3, 1.6, .5, 1) calc(var(--d, 0ms) + .45s) both; display: inline-block; }
+@keyframes rv-in { from { opacity: 0; transform: translateX(-18px); } }
+@keyframes rv-up { from { opacity: 0; transform: translateY(26px); } }
+@keyframes rv-grow { from { transform: scaleY(.15); } }
+@keyframes rv-crown { from { opacity: 0; transform: scale(.2) rotate(-25deg); } }
+@media (prefers-reduced-motion: reduce) { .sty-page.on .reveal li, .sty-page.on .reveal .p, .sty-page.on .reveal .step, .sty-page.on .reveal .crown { animation: none; } }
