@@ -127,6 +127,19 @@ export async function run(fn, okMsg, btn) {
   }
 }
 
+/* Thème : Auto (suit l'iPhone), Clair ou Sombre. index.html l'applique avant l'affichage ; ici on suit les changements. */
+const THEME_KEY = 'lpg-theme';
+const darkMq = window.matchMedia?.('(prefers-color-scheme: dark)');
+const themePref = () => { try { return localStorage.getItem(THEME_KEY) || 'light'; } catch { return 'light'; } };
+function applyTheme() {
+  const p = themePref(), dark = p === 'dark' || (p === 'auto' && !!darkMq?.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a1622' : '#0c1620');
+}
+function setTheme(p) { try { localStorage.setItem(THEME_KEY, p); } catch { /* stockage indisponible */ } applyTheme(); }
+darkMq?.addEventListener?.('change', applyTheme);
+applyTheme();
+
 const ctx = () => ({ store, state: store.state, L: store.league(), go, toast, openModal, closeModal, confirmBox, run, rerender: render });
 
 /* ------------------------------------------------------------ Rendu */
@@ -520,9 +533,15 @@ const globalActions = {
       ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
       <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>
       ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, biathlètes, résultats, barèmes') : ''}
+      <div class="more-item theme-row">${icon('moon', 22)}<span><b>Thème</b><small>Auto suit l'iPhone</small></span><div class="theme-seg">${[['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button type="button" class="${themePref() === k ? 'active' : ''}" data-action="theme-set" data-theme="${k}">${l}</button>`).join('')}</div></div>
       <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Pseudo, photo et notifications</small></span>${icon('chevron', 18)}</button>
       <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>
     </div>`, {}, { sheet: true });
+  },
+  'theme-set': el => {
+    setTheme(el.dataset.theme);
+    el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === el));
+    haptic();
   },
   'profile-open': () => { closeModal(); openProfile(); },
   'notif-open': (el, c) => { closeModal(); openNotifications(c); },
