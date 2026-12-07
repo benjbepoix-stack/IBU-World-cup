@@ -255,3 +255,24 @@ export function stageHistoryHtml(L, p) {
       <ol class="sh-list">${rows.map(([aid, v]) => { const a = L.athletes[aid] ? { id: aid, ...L.athletes[aid] } : { name: aid }; return `<li>${avatar(a, 28)}<span class="grow">${esc(a.name)}${p.uid && L.predictions?.['sw-' + s.stageId]?.[p.uid] && Object.values(L.predictions['sw-' + s.stageId][p.uid]).includes(aid) ? ` ${picto('star', { size: 13 })}` : ''}</span><b>${fmtPts(v)} pts</b></li>`; }).join('')}</ol></details>`;
   }).join('')}</div>`;
 }
+
+// Visuel des cartes d'événement spécial (bannières de l'accueil, page « événement » de la story) :
+// drapeau du pays hôte pour l'étape à domicile, médaille d'or pour les Mondiaux, globe de cristal pour la finale.
+const EV_FLAGS = { FRA: ['#0055a4', '#fff', '#ef4135'], ITA: ['#009246', '#fff', '#ce2b37'], BEL: ['#000', '#fdda24', '#ef3340'] };
+export function eventIcon(kind, stage = {}, size = 40) {
+  let svg = '';
+  if (kind === 'home') {
+    const c = EV_FLAGS[stage.country || 'FRA'];
+    if (!c) return `<span class="ev-ico ev-emoji" style="--ev:${size}px">${flag(stage.country)}</span>`;
+    svg = c.map((col, i) => `<rect x="${i * 16}" y="0" width="16" height="48" fill="${col}"/>`).join('')
+      + '<path d="M0 0h48v48H0z" fill="url(#evShine)"/><defs><linearGradient id="evShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient></defs>';
+  } else if (kind === 'worlds') {
+    svg = '<path d="M15 3h8l4 15h-8z" fill="#2f6fd6"/><path d="M33 3h-8l-4 15h8z" fill="#e0384f"/>'
+      + '<circle cx="24" cy="30" r="13" fill="#f3c74a" stroke="#c49a2c" stroke-width="2.2"/><circle cx="24" cy="30" r="8.5" fill="none" stroke="#c49a2c" stroke-width="1.4"/>'
+      + '<path d="M24 25.2l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#a87d14"/>';
+  } else {
+    svg = '<circle cx="24" cy="20" r="14" fill="#dff1fb" stroke="#3d9bd6" stroke-width="2.2"/><path d="M10 20h28M24 6c-6 5-6 23 0 28M24 6c6 5 6 23 0 28" fill="none" stroke="#3d9bd6" stroke-width="1.3"/>'
+      + '<path d="M17 13a8 8 0 0 1 6-4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M18 36h12l3 7H15z" fill="#7f8c99" stroke="#5d6873" stroke-width="1.6" stroke-linejoin="round"/>';
+  }
+  return `<span class="ev-ico ev-${kind}" style="--ev:${size}px" aria-hidden="true"><svg viewBox="0 0 48 48" width="${size}" height="${size}">${svg}</svg></span>`;
+}
