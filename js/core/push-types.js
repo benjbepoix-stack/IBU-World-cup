@@ -11,6 +11,7 @@ export const PUSH_TYPES = [
   { id: 'prono', group: 'before', emoji: '⏱', tone: 'red', label: 'Prono à faire', sub: '2 h avant le départ, si ton prono est vide' },
   { id: 'stageWinners', group: 'before', emoji: '⭐', tone: 'amber', label: 'Stage winners à choisir', sub: 'La veille de l\'étape, s\'ils manquent' },
   { id: 'team', group: 'before', emoji: '👥', tone: 'amber', label: 'Équipe incomplète', sub: 'La veille de l\'étape, s\'il te manque un biathlète' },
+  { id: 'forfait', group: 'before', emoji: '🚑', tone: 'red', label: 'Forfait dans ton équipe', sub: 'Un de tes biathlètes absent de la liste de départ' },
   { id: 'mercato', group: 'before', emoji: '⇄', tone: 'blue', label: 'Mercato', sub: 'À l\'ouverture, et 3 h avant la fermeture' },
   { id: 'results', group: 'after', emoji: '🏁', tone: 'green', label: 'Résultats d\'une course', sub: 'Tes points dès que la course est publiée' },
   { id: 'recap', group: 'after', emoji: '📊', tone: 'green', label: 'Bilan de l\'étape', sub: 'Ton rang dans la ligue et ta progression' },

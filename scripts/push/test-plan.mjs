@@ -14,6 +14,12 @@ for (const [uid, b] of Object.entries(d.bots || {})) {
   push[uid] = { tokens: { a: { token: 'x' } }, prefs: uid.endsWith('2') ? { chat: false, tirMode: 'special' } : {} };
 }
 d.bots = {};
+// Liste de départ fictive du premier sprint femmes à venir : toutes les femmes sauf deux (alerte forfaits)
+{ const r = Object.entries(d.races).filter(([, x]) => x.format === 'sprint' && x.gender === 'F' && x.start > t0).sort((a, b) => a[1].start - b[1].start)[0];
+  const owned = new Set(Object.values(d.teams).flatMap(tm => Object.values(tm.transactions || {}).map(x => x.athleteId)));
+  const fem = Object.keys(d.athletes).filter(id => d.athletes[id].gender === 'F');
+  const out = fem.filter(id => owned.has(id)).slice(0, 2);
+  if (r) d.startLists = { [r[0]]: { ids: fem.filter(id => !out.includes(id)), at: t0 } }; }
 d.minigame = {};
 d.chat = {};
 store.state.ds = 'demo';

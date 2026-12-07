@@ -11,6 +11,7 @@
 import { FORMATS, GENDERS } from '../../js/core/defaults.js';
 import { PUSH_TYPES, DEFAULT_PREFS } from '../../js/core/push-types.js';
 import { eventAnnounced } from '../../js/core/utils.js';
+import { forfaitsFor } from '../../js/core/league-extras.js';
 
 const H = 3600e3, D = 24 * H;
 const TZ = 'Europe/Paris';
@@ -78,6 +79,18 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
       add(r, 'prono', `prono_${race.id}`, `⏱ Prono à faire : ${raceName(race)}`,
         `Départ à ${hhmm(race.start)}, dans ${dt > 90 * 60e3 ? '2 h' : dt > 45 * 60e3 ? '1 h' : Math.max(1, Math.round(dt / 60e3)) + ' min'}. Ton podium n'est pas encore rempli.`,
         `#/pronostics/${encodeURIComponent(race.id)}`, { ttl: Math.max(60, Math.round(dt / 1000)) * 1000 });
+    }
+  }
+
+  // 1 bis. Forfait : un biathlète de l'équipe absent de la liste de départ publiée (dès sa publication, hors heures calmes)
+  if (!quiet) {
+    for (const r of recipients) {
+      const p = byUid[r.uid]; if (!p) continue;
+      for (const f of forfaitsFor(p, L.upcoming, L.startLists, now)) {
+        const names = f.missing.map(x => x.name);
+        add(r, 'forfait', `forfait_${f.race.id}`, `🚑 Forfait : ${raceName(f.race)}`,
+          `${names.join(', ')} ${names.length > 1 ? 'ne sont pas' : 'n\'est pas'} sur la liste de départ (${when(f.race.start, now)}).`, '#/equipe');
+      }
     }
   }
 

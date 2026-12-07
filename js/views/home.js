@@ -109,6 +109,10 @@ function todoCard(L, t, myPred) {
   const rows = [];
   const row = ({ href = '#', action = '', ico, title, sub = '', done = false, warn = false, side = '' }) => rows.push({ done, html: `<div class="todo-row${done ? ' done' : ''}${warn ? ' warn' : ''}">
       <a class="todo-main" href="${href}"${action ? ` data-action="${action}"` : ''}><span class="todo-ico">${done ? icon('check', 18) : ico}</span><span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${side ? '' : icon('arrow', 18)}</a>${side}</div>` });
+  // Alerte forfaits : un biathlète de l'équipe n'est pas sur la liste de départ publiée
+  for (const f of L.forfaits || []) row({ href: '#/equipe', ico: icon('info', 18), warn: true,
+    title: `Forfait · ${f.missing.map(x => esc(x.name)).join(', ')}`,
+    sub: `${f.missing.length > 1 ? 'Absents' : f.missing[0] && /F/.test(f.race.gender) ? 'Absente' : 'Absent'} de la liste de départ · ${esc(raceTitle(f.race))}, dans ${countdownEl(f.race.start, t)}` });
   const a = L.teamAlert;
   if (a) row({ href: '#/mercato', ico: icon('team', 18), warn: true, title: `Compléter l'équipe · ${a.men}/${L.settings.maxMen} H, ${a.women}/${L.settings.maxWomen} F`, sub: `Départ dans ${countdownEl(a.race.start, t)}` });
   const sw = L.stageWinner?.next;
