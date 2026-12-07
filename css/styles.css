@@ -2043,3 +2043,12 @@ html[data-slide] .main { animation: none; }
 .lr-react-bar .muted { margin-right: 2px; }
 .lr-react-bar .chat-react { font-size: 18px; }
 .lr-react-bar .chat-react { opacity: 1; background: var(--surface-2); }
+
+/* Administration › Activité */
+.act-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.act-list li { padding: 10px 12px; border-radius: 14px; background: var(--surface-2); display: grid; gap: 4px; }
+.act-list li.off { background: var(--red-soft); }
+.act-top { display: flex; align-items: center; gap: 8px; }
+.act-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex: none; }
+.act-list li.off .act-dot { background: var(--red); }
+.act-btns { display: flex; gap: 6px; margin-top: 4px; }

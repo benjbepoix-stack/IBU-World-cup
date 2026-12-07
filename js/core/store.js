@@ -99,6 +99,8 @@ function startUser() {
   });
   sub('me', `members/${uid}`, v => {
     state.member = v; state.memberLoaded = true;
+    // Dernière visite (tableau de bord de l'administrateur) : notée au plus toutes les 3 h
+    if (v && !v.disabled && !state.offlineAt && (!v.lastSeen || now() - v.lastSeen > 3 * 3600e3)) backend.db.set(`members/${uid}/lastSeen`, now()).catch(() => {});
     if (v && !v.disabled) startData(); else maybeCreateAdminMember();
     emit();
   });
@@ -736,6 +738,12 @@ export async function postChat(text) {
 }
 export async function deleteChat(id) { await db().set(dsPath(`chat/${id}`), null); }
 // Réaction (un emoji par joueur et par message) ; re-cliquer le même emoji l'enlève
+// Relance d'un joueur inactif (administrateur) : le robot des notifications l'envoie sur son téléphone
+export async function nudgeMember(uid, text) {
+  if (!state.isAdmin) throw new Error('Réservé à l\'administrateur.');
+  await db().set(`private/nudges/${uid}`, { at: now(), text: String(text || '').slice(0, 180), by: state.user.uid });
+}
+
 // Réaction emoji d'un joueur sur la course d'un autre : reactions/{course}/{joueur visé}/{moi} = emoji (re-toucher l'enlève)
 export const RESULT_REACTIONS = ['🔥', '👏', '😂', '😬'];
 export async function reactResult(raceId, uid, emoji) {

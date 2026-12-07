@@ -43,7 +43,7 @@ export const safeKey = s => String(s).replace(/[.#$/[\]]/g, '_');
  * @param now     date courante (ms)
  * @returns { msgs: [{ uid, type, key, title, body, url, tag, ttl }], memo: mises à jour de private/push (chemins relatifs) }
  */
-export function planNotifications({ L, data = {}, members = {}, push = {}, memo = {}, now }) {
+export function planNotifications({ L, data = {}, members = {}, push = {}, memo = {}, nudges = {}, now }) {
   const msgs = [], upd = {};
   const sent = memo.sent || {};
   const quiet = isQuiet(now);
@@ -56,7 +56,7 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
   const add = (r, type, key, title, body, url, extra = {}) => {
     const k = safeKey(`${key}_${r.uid}`);
     if (sent[k] || upd['sent/' + k]) return;
-    if (type !== 'test' && r.prefs[type] === false) return;
+    if (type !== 'test' && type !== 'nudge' && r.prefs[type] === false) return;
     upd['sent/' + k] = now;
     msgs.push({ uid: r.uid, type, key: k, title, body, url, tag: extra.tag || type, ttl: extra.ttl || 6 * H });
   };
@@ -68,6 +68,16 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
       upd['testDone/' + r.uid] = t;
       add(r, 'test', `test_${t}`, '🔔 Notification test', 'Tout fonctionne ! Tu recevras ici les alertes du Petit Globe.', '#/accueil', { ttl: H });
     } else if (t && t > (Number(memo.testDone?.[r.uid]) || 0)) upd['testDone/' + r.uid] = t;
+  }
+
+  // Relance envoyée par l'administrateur depuis Administration › Activité (hors heures calmes, valable 24 h)
+  for (const r of recipients) {
+    const n = nudges?.[r.uid], t = Number(n?.at) || 0;
+    if (!t || t <= (Number(memo.nudgeDone?.[r.uid]) || 0)) continue;
+    if (now - t > 24 * H) { upd['nudgeDone/' + r.uid] = t; continue; }
+    if (quiet) continue;
+    upd['nudgeDone/' + r.uid] = t;
+    add(r, 'nudge', `nudge_${t}`, '🎯 Le Petit Globe t\'attend', short(n.text || 'Reviens faire ton prono et ton tir du jour !'), '#/accueil', { ttl: 12 * H });
   }
 
   // 1. Prono à faire : 2 h avant le départ (toujours, même pendant les heures calmes)

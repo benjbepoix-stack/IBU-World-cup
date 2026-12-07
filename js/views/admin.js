@@ -176,7 +176,7 @@ let resultRaceId = null;
 let athQ = '';
 
 const TABS = [
-  ['ligue', 'Ligue'], ['participants', 'Participants'], ['biathletes', 'Biathlètes'], ['calendrier', 'Calendrier'],
+  ['ligue', 'Ligue'], ['activite', 'Activité'], ['participants', 'Participants'], ['biathletes', 'Biathlètes'], ['calendrier', 'Calendrier'],
   ['resultats', 'Résultats'], ['mercato', 'Mercato & valeurs'], ['baremes', 'Barèmes'], ['actus', 'Actualités'], ['donnees', 'Données'],
 ];
 
@@ -240,6 +240,42 @@ function tabLigue(L, state) {
   </div>
   ${photoCard(L)}
   ${stagePhotoCard(L)}`;
+}
+
+// Tableau de bord : qui joue, qui décroche. « Inactif » = aucune visite ni action depuis 7 jours.
+function activityOf(L, state, uid) {
+  const m = state.members?.[uid] || {}, p = L.participants.find(x => x.uid === uid);
+  const preds = Object.values(state.predictions || {}).map(r => r?.[uid]?.updatedAt || 0);
+  const lastPred = Math.max(0, ...preds);
+  const txs = Object.values(state.data?.teams?.[uid]?.transactions || {}).map(t => t?.at || 0);
+  const days = Object.keys(state.data?.minigame?.[uid] || {});
+  const lastTir = days.length ? Date.parse(days.sort().slice(-1)[0] + 'T12:00:00') : 0;
+  const last = Math.max(m.lastSeen || 0, lastPred, ...txs, lastTir, m.joinedAt || 0);
+  const week = days.filter(d => L.now - Date.parse(d + 'T12:00:00') < 7 * 86400e3).length;
+  const nr = L.nextRace, missingPred = !!(nr && !state.predictions?.[nr.id]?.[uid]);
+  const teamOk = !p || (p.men >= L.settings.maxMen && p.women >= L.settings.maxWomen);
+  return { m, p, last, lastSeen: m.lastSeen || 0, lastPred, week, missingPred, teamOk, inactive: L.now - last > 7 * 86400e3 };
+}
+const ago = (t, now) => { if (!t) return 'jamais'; const d = Math.floor((now - t) / 86400e3); if (d <= 0) { const h = Math.floor((now - t) / 3600e3); return h <= 0 ? 'à l\'instant' : `il y a ${h} h`; } return d === 1 ? 'hier' : `il y a ${d} j`; };
+function nudgeText(L, name) {
+  const nr = L.nextRace;
+  return `Salut ${name} ! Le Petit Globe t'attend 🎯${nr ? ` Prochaine course : ${raceTitle(nr)}, ${fmtDateTime(nr.start)}. Pense à ton prono !` : ''}`;
+}
+function tabActivite(L, state) {
+  const rows = Object.entries(state.members || {}).filter(([, m]) => !m.disabled).map(([uid]) => ({ uid, ...activityOf(L, state, uid) }))
+    .sort((a, b) => b.inactive - a.inactive || a.last - b.last);
+  const inactive = rows.filter(r => r.inactive).length, url = location.origin + location.pathname;
+  return `<div class="card"><div class="card-head"><h2>${icon('team')} Activité des joueurs</h2><span class="badge ${inactive ? 'warn' : 'ok'}">${inactive} inactif${inactive > 1 ? 's' : ''}</span></div>
+    <p class="muted small">Inactif : aucune visite ni action (prono, tir, mercato) depuis 7 jours. « Relancer » envoie une notification sur son téléphone s'il les a activées ; « WhatsApp » prépare le même message.</p>
+    <ul class="act-list">${rows.map(r => {
+      const txt = nudgeText(L, r.m.name || 'toi');
+      const flags = [r.missingPred ? 'prono à faire' : '', !r.teamOk ? 'équipe incomplète' : '', `${r.week}/7 tirs`].filter(Boolean);
+      return `<li class="${r.inactive ? 'off' : ''}">
+        <div class="act-top"><span class="act-dot"></span><b class="grow">${esc(r.m.name || r.uid)}</b><span class="muted small">${r.lastSeen ? 'vu ' + ago(r.lastSeen, L.now) : 'actif ' + ago(r.last, L.now)}</span></div>
+        <div class="act-sub muted small">${flags.map(esc).join(' · ')}${r.lastPred ? ` · dernier prono ${ago(r.lastPred, L.now)}` : ''}</div>
+        <div class="act-btns"><button class="btn sm ${r.inactive ? 'primary' : 'ghost'}" data-action="adm-nudge" data-id="${esc(r.uid)}" data-t="${esc(txt)}">${icon('bell', 14)} Relancer</button>
+          <a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt + ' ' + url)}">WhatsApp</a></div></li>`;
+    }).join('')}</ul></div>`;
 }
 
 function tabParticipants(L, state) {
@@ -515,7 +551,7 @@ const parseGender = s => { const k = normName(s); return /^(h|m|hommes?|men)$/.t
 
 export default {
   render({ L, state }) {
-    const body = { ligue: tabLigue, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
+    const body = { ligue: tabLigue, activite: tabActivite, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
     return `<section class="page-head"><div><p class="eyebrow">${icon('shield', 14)} Administration · espace ${esc(DATASETS[state.ds])} ${demoBadge(L)}</p><h1>Administration</h1></div></section>
       <div class="seg tabs scroll">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="adm-tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`;
@@ -566,6 +602,7 @@ export default {
       c.run(() => c.store.admin.purgeDataset(v), 'Espace vidé.', el);
     },
 
+    'adm-nudge': (el, c) => c.run(() => c.store.nudgeMember(el.dataset.id, el.dataset.t), 'Relance envoyée : notification dans quelques minutes si ce joueur les a activées (pas entre 22 h et 8 h).', el),
     /* Participants */
     'edit-member': (el, c) => {
       const uid = el.dataset.id, m = c.state.members[uid] || {};
