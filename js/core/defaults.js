@@ -69,6 +69,7 @@ export const DEFAULT_SETTINGS = {
   priceMax: 26,                 // (30 → 26) : la meilleure équipe devient abordable vers les Mondiaux, pas avant
   championshipCoef: 1.5,        // Championnats du monde : points Fantasy multipliés
   championshipPredCoef: 2,      // Championnats du monde : gains de pronostics multipliés
+  summerBonusFirst: 3, summerBonusStep: 0.25, summerBonusMin: 0.5,   // Mode été : bonus de budget pour l'hiver suivant (1er, en moins par place, minimum)
   hostNationCoef: 1.5,          // Nation à domicile : sur chaque étape, points Fantasy des biathlètes du pays hôte multipliés (hors Grand-Bornand, où les Français valent homeStageCoef)
   homeStageCoef: 2,             // Étape à domicile (Le Grand-Bornand) : points Fantasy des biathlètes français multipliés
   finalePredCoef: 2,            // Finale de saison (Holmenkollen) : gains de pronostics multipliés

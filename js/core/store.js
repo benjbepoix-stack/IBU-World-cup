@@ -304,12 +304,13 @@ async function mirrorRaces() {
       updates[`datasets/official/races/${id}`] = { stageId: r.stageId, format: r.format, gender: r.gender, start: r.start, status: r.status, source: 'ibu' };
     }
   }
-  const g = globesWindow(Object.entries({ ...(state.ibu.races || {}), ...db }).filter(([id, r]) => isRealRace(id, r)).map(([, r]) => r));
+  const summerSt = sid => !!state.data.stages?.[sid]?.summer;   // courses d'été : hors globes et stage winners
+  const g = globesWindow(Object.entries({ ...(state.ibu.races || {}), ...db }).filter(([id, r]) => isRealRace(id, r) && !summerSt(r.stageId)).map(([, r]) => r));
   const cg = db[GLOBES_ID];
   if (g && (!cg || cg.start !== g.lock || cg.opens !== g.opens)) updates[`datasets/official/races/${GLOBES_ID}`] = { kind: 'season', start: g.lock, opens: g.opens, status: 'scheduled', source: 'ibu' };
   // Pseudo-courses « stage winner » : une par étape, verrouillée au premier départ de l'étape
   const firstByStage = {};
-  for (const [id, r] of Object.entries({ ...(state.ibu.races || {}), ...db })) if (isRealRace(id, r) && r.stageId && r.start && r.status !== 'cancelled') firstByStage[r.stageId] = Math.min(firstByStage[r.stageId] || Infinity, r.start);
+  for (const [id, r] of Object.entries({ ...(state.ibu.races || {}), ...db })) if (isRealRace(id, r) && r.stageId && !summerSt(r.stageId) && r.start && r.status !== 'cancelled') firstByStage[r.stageId] = Math.min(firstByStage[r.stageId] || Infinity, r.start);
   for (const [sid, start] of Object.entries(firstByStage)) { const k = SW_PREFIX + sid; if (db[k]?.start !== start) updates[`datasets/official/races/${k}`] = { kind: 'stageWinner', stageId: sid, start, status: 'scheduled', source: 'ibu' }; }
   // Pseudo-course du tableau des médailles : verrouillée au premier départ des Championnats du monde
   const allStages = { ...(state.ibu.stages || {}), ...(state.data.stages || {}) };
@@ -398,6 +399,41 @@ export function globesWindow(raceArr) {
   return { opens: 0, lock: starts[starts.length - 1] };
 }
 
+/* ----------------------------------------------------------- Mode été */
+// Classement d'été : gains des pronostics sur les courses de ski-roues (× poids du général, comme l'hiver)
+// + points du tir du jour joués pendant la période d'été (du 7e jour avant la 1re course au lendemain de la dernière).
+// Bonus de budget pour l'hiver suivant : 1er +summerBonusFirst M, puis −summerBonusStep par place, au moins summerBonusMin
+// pour ceux qui ont joué. Figé par l'administrateur (settings.summerBonus = { uid: M }) puis ajouté au budget.
+export function summerBonusFor(ranking, settings) {
+  const first = Number(settings.summerBonusFirst ?? 3), step = Number(settings.summerBonusStep ?? 0.25), min = Number(settings.summerBonusMin ?? 0.5);
+  const out = {};
+  ranking.filter(x => x.played).forEach(x => { out[x.uid] = round1(Math.max(min, first - (x.rank - 1) * step)); });
+  return out;
+}
+function summerInfo({ stageList, raceList, scores, participants, minigame, settings, scoring, t }) {
+  const stages = stageList.filter(st => st.summer);
+  const races = raceList.filter(r => r.summer && r.status !== 'cancelled');
+  const starts = races.map(r => r.start).filter(Boolean);
+  if (!starts.length) return { active: false, stages, races, ranking: [], inWindow: () => false, bonus: settings.summerBonus || {} };
+  const from = Math.min(...starts) - 7 * 86400e3, to = Math.max(...starts) + 30 * 3600e3;
+  const dayStr = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+  const fromDay = dayStr(from), toDay = dayStr(to);
+  const inWindow = day => day >= fromDay && day <= toDay;
+  const W = Number(settings.generalPredictionWeight || 0), win = Number(scoring.minigameWin) || 0;
+  const validated = races.filter(r => scores[r.id]);
+  const ranking = participants.map(p => {
+    let money = 0, hits = 0, count = 0;
+    for (const r of validated) { const u = scores[r.id]?.users?.[p.uid]; if (!u) continue; money += u.predMoney || 0; hits += u.predHits || 0; if (u.predicted) count++; }
+    const tir = entries(minigame?.[p.uid]).filter(([day, x]) => inWindow(day) && x?.done && x.hits === 5).length;
+    return { uid: p.uid, name: p.name, photo: p.photo || null, isBot: p.isBot, money: round1(money), hits, count, tir, pts: round1(money * W + tir * win), played: count > 0 || tir > 0 };
+  }).sort((a, b) => b.pts - a.pts || b.money - a.money);
+  ranking.forEach((x, i) => { x.rank = i > 0 && ranking[i - 1].pts === x.pts ? ranking[i - 1].rank : i + 1; });
+  return {
+    active: t >= from && t <= to, over: t > to, from, to, stages, races, validated, upcoming: races.filter(r => r.start > t), ranking, inWindow,
+    bonus: settings.summerBonus || null, bonusPreview: summerBonusFor(ranking, settings),
+  };
+}
+
 /* ----------------------------------------------------------- Vue dérivée */
 
 function gageInfo(participants, settings) {
@@ -425,34 +461,40 @@ export function league() {
   const stageList = entries(stages).map(([id, s]) => ({ id, ...s }));
   const results = d.results || {};
   const races = withPursuitStarts(d.races || {}, results);
+  // Mode été (ski-roues) : les étapes marquées « summer » ne comptent que pour le classement d'été (pronostics + tir du jour).
+  // Pas d'équipe, pas de mercato, pas de stage winner : la saison d'hiver ignore ces courses.
+  const isSummerStage = sid => !!stages[sid]?.summer;
+  const winterRaces = Object.fromEntries(entries(races).filter(([, r]) => !isSummerStage(r?.stageId)));
   const teams = d.teams || {};
   const sim = mercatoSim();
   // Stage winners reconduits : sans nouveau choix, celui de l'étape précédente reste valable pour les étapes suivantes
-  const swPreds = carriedStageWinners(stages, d.races || {}, state.predictions);
+  const swPreds = carriedStageWinners(stages, Object.fromEntries(entries(d.races || {}).filter(([, r]) => !isSummerStage(r?.stageId))), state.predictions);
   const participantIds = [...entries(state.members).filter(([, m]) => !m.disabled).map(([uid]) => uid), ...Object.keys(d.bots || {})];
   // Points calculés automatiquement dès qu'un résultat est disponible (une validation manuelle les fige).
   const scores = { ...(d.scores || {}) };
   const scoringIn = mergeScoring(d.scoring), rewardsIn = mergeRewards(d.rewards);
-  const finaleId = finaleStageId(races);
+  const finaleId = finaleStageId(winterRaces);
   // Ordre chronologique : le coup de cœur est revérifié avec les points de la saison avant chaque course
   for (const [id, r] of entries(races).sort((a, b) => (a[1].start || 0) - (b[1].start || 0))) {
     if (scores[id] || !isRealRace(id, r) || !r.start || r.start > t || r.status === 'cancelled' || !values(results[id]?.rows).length) continue;
     try {
-      scores[id] = { ...computeRaceScores({ coupExcluded: coupExcludedAt(r, athletes, seasonPointsBefore(r, races, scores)), race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(r, stages[r.stageId], settings, finaleId), stageWinners: swPreds[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
+      if (isSummerStage(r.stageId)) { scores[id] = { ...computeRaceScores({ race: r, result: results[id], athletes, teams: {}, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t }), auto: true, summer: true }; continue; }
+      scores[id] = { ...computeRaceScores({ coupExcluded: coupExcludedAt(r, athletes, seasonPointsBefore(r, winterRaces, scores)), race: r, result: results[id], athletes, teams, predictions: state.predictions[id] || {}, scoring: scoringIn, rewards: rewardsIn, participantIds, now: t, boost: raceBoost(r, stages[r.stageId], settings, finaleId), stageWinners: swPreds[SW_PREFIX + r.stageId], fullTeam: { M: settings.maxMen, F: settings.maxWomen } }), auto: true };
     } catch (e) { console.warn('Calcul impossible pour', id, e); }
   }
   const raceList = entries(races).filter(([id, r]) => isRealRace(id, r)).map(([id, r]) => ({
     id, ...r, stage: stages[r.stageId] || null, championship: isChampionship(stages[r.stageId]),
     hasResult: !!values(results[id]?.rows).length, validated: !!scores[id], autoScored: !!scores[id]?.auto,
     provisional: results[id]?.source === 'ibu' && results[id]?.official === false, resultSource: results[id]?.source || null,
-    locked: !!(r.start && r.start <= t),
+    locked: !!(r.start && r.start <= t), summer: isSummerStage(r.stageId),
   })).sort((a, b) => (a.start || 0) - (b.start || 0));
+  const winterList = raceList.filter(r => !r.summer);
   // dates des étapes
   stageList.forEach(s => {
     const rs = raceList.filter(r => r.stageId === s.id);
     s.races = rs; s.first = rs[0]?.start || null; s.last = rs[rs.length - 1]?.start || null; s.championship = isChampionship(s);
-    s.home = !s.championship && isHomeStage(s, HOME_NATION) && (s.last || 0) >= SEASON_EVENTS_FROM;
-    s.host = hostCoef({ start: s.last }, s, settings);   // nation à domicile (coefficient ou null)
+    s.home = !s.summer && !s.championship && isHomeStage(s, HOME_NATION) && (s.last || 0) >= SEASON_EVENTS_FROM;
+    s.host = s.summer ? null : hostCoef({ start: s.last }, s, settings);   // nation à domicile (coefficient ou null)
     s.finale = s.id === finaleId && (s.last || 0) >= SEASON_EVENTS_FROM;
   });
   stageList.sort((a, b) => (a.first || Infinity) - (b.first || Infinity) || (a.order || 0) - (b.order || 0));
@@ -473,10 +515,10 @@ export function league() {
   raceList.forEach(r => { const st = stageById[r.stageId]; r.home = !!(st?.home && r.start >= SEASON_EVENTS_FROM); r.finale = !!(st?.finale && r.start >= SEASON_EVENTS_FROM); });
   const tirSpecial = tirSpecialDays(stageList);
   const tirDayCoef = day => tirSpecial[day] ? TIR_SPECIAL_COEF : 1;
-  const validatedRaces = raceList.filter(r => r.validated);
+  const validatedRaces = winterList.filter(r => r.validated);
 
   // Pronostic des globes de cristal
-  const gw = globesWindow(raceList);
+  const gw = globesWindow(winterList);
   const standings = state.ds === 'official' ? state.ibu?.standings || null : d.standings || null;
   const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, preds: state.predictions[GLOBES_ID] || {} } : null;
 
@@ -485,7 +527,7 @@ export function league() {
   entries(d.bots).forEach(([uid, b]) => participants.push({ uid, name: b.name, isBot: true }));
 
   // Record de la saison au tir du jour (meilleur chrono sur un 5/5) : bonus attribué en fin de saison
-  const realRaces = raceList.filter(r => isRealRace(r.id, r) && r.status !== 'cancelled');
+  const realRaces = winterList.filter(r => isRealRace(r.id, r) && r.status !== 'cancelled');
   const lastRealRace = realRaces[realRaces.length - 1];
   const seasonOver = !!globes?.standings?.final || !!(lastRealRace && lastRealRace.validated);
   let tirRecord = null;
@@ -497,6 +539,8 @@ export function league() {
     });
   }
   const tirRecordPts = Number(scoringIn.minigameRecord) || 0;
+  const summer = summerInfo({ stageList, raceList, scores, participants, minigame: d.minigame, settings, scoring: scoringIn, t });
+  const inSummer = day => summer.inWindow(day);
 
   // Mondiaux : pronostic du tableau des médailles (3 nations), points attribués à la fin des Championnats
   let worlds = null;
@@ -546,7 +590,7 @@ export function league() {
     if (p.worlds) fantasy += p.worlds.pts;
     p.marketGain = marketGain(txs, athletes);
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
-    p.minigamePts = entries(d.minigame?.[p.uid]).filter(([, x]) => x?.done && x.hits === 5).reduce((a, [day]) => a + (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), 0);
+    p.minigamePts = entries(d.minigame?.[p.uid]).filter(([day, x]) => x?.done && x.hits === 5 && !inSummer(day)).reduce((a, [day]) => a + (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), 0);
     p.minigameBest = Math.min(...values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5 && Number(x.ms) >= 1000).map(x => Number(x.ms)), Infinity);
     if (!isFinite(p.minigameBest)) p.minigameBest = null;
     p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
@@ -556,7 +600,7 @@ export function league() {
     p.predMoney = round1(predMoney);
     p.predHits = predHits; p.predCount = predCount;
     p.athletePts = athletePts;
-    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney);
+    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney + (Number(settings.summerBonus?.[p.uid]) || 0));   // + bonus d'été figé par l'administrateur
     p.teamValue = round1(p.roster.reduce((s, x) => s + (Number(x.athlete?.price) || 0), 0));
     p.general = round1(fantasy + predMoney * Number(settings.generalPredictionWeight || 0));
     p.stageHistory = stageHistory(p, validatedRaces, scores, stageList);
@@ -616,7 +660,8 @@ export function league() {
   participants.forEach(p => p.roster.forEach(x => { if (stats[x.id]) stats[x.id].owners++; }));
 
   const upcoming = raceList.filter(r => r.start > t && r.status !== 'cancelled');
-  const realMercato = mercatoStatus({ settings, stages, races: raceList, periods: d.mercatoPeriods, now: t });
+  const winterUpcoming = upcoming.filter(r => !r.summer);
+  const realMercato = mercatoStatus({ settings, stages, races: winterList, periods: d.mercatoPeriods, now: t });
   const mercato = sim ? { open: true, simulated: true, label: 'Simulation administrateur', since: sim.since, until: null, real: realMercato } : realMercato;
   const me = participants.find(p => p.uid === state.user?.uid) || null;
   // Transferts : au plus `limit` biathlètes de l'équipe verrouillée pour l'étape précédente (équipe au début du mercato)
@@ -631,13 +676,14 @@ export function league() {
   const transfers = { limit, used, base: baseIds, changed, undo, unlimited: !limit || !!mercato.unlimited, left: !limit || mercato.unlimited ? Infinity : Math.max(0, limit - used) };
   // Stage winner : étape en cours (verrouillée) et prochaine étape (choix ouvert)
   const swOf = st => st ? { stage: st, id: SW_PREFIX + st.id, pick: me ? swPreds[SW_PREFIX + st.id]?.[me.uid] || null : null, own: me ? state.predictions[SW_PREFIX + st.id]?.[me.uid] || null : null, picks: swPreds[SW_PREFIX + st.id] || {}, locked: st.first <= t } : null;
-  const curStage = stageList.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
-  const nextStage = stageList.find(st => st.first && st.first > t);
+  const winterStages = stageList.filter(st => !st.summer);
+  const curStage = winterStages.find(st => st.first && st.first <= t && t <= (st.last || 0) + 6 * 3600e3);
+  const nextStage = winterStages.find(st => st.first && st.first > t);
   const stageWinner = { current: swOf(curStage), next: swOf(nextStage) };
   // Bilan de l'étape précédente : entre la fin d'une étape et le début de la suivante
   let lastStage = null;
   if (!curStage) {
-    const done = stageList.filter(st => st.last && st.last + 6 * 3600e3 < t).sort((a, b) => b.last - a.last)[0];
+    const done = winterStages.filter(st => st.last && st.last + 6 * 3600e3 < t).sort((a, b) => b.last - a.last)[0];
     if (done) {
       const ids = new Set(raceList.filter(r => r.stageId === done.id && r.validated).map(r => r.id));
       if (ids.size) {
@@ -656,11 +702,11 @@ export function league() {
   stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length);
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
-  const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver };
+  const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver: seasonOver && !summer.active };
   // Équipe incomplète : rappel tant qu'il manque un homme ou une femme (sinon 0 point Fantasy à la prochaine course)
-  const taStage = upcoming[0] ? stageList.find(st => st.id === upcoming[0].stageId) || null : null;
-  const teamAlert = me && (me.men < settings.maxMen || me.women < settings.maxWomen) && upcoming[0]
-    ? { race: upcoming[0], stage: taStage, started: !!(taStage?.first && taStage.first <= t), men: me.men, women: me.women }
+  const taStage = winterUpcoming[0] ? stageList.find(st => st.id === winterUpcoming[0].stageId) || null : null;
+  const teamAlert = me && (me.men < settings.maxMen || me.women < settings.maxWomen) && winterUpcoming[0] && !summer.active
+    ? { race: winterUpcoming[0], stage: taStage, started: !!(taStage?.first && taStage.first <= t), men: me.men, women: me.women }
     : null;
   // Rappel : prochaine course à venir sans pronostic, sans délai (dès que la précédente est partie)
   const pendingPred = me ? upcoming.find(r => !state.predictions[r.id]?.[me.uid]) || null : null;
@@ -672,7 +718,7 @@ export function league() {
     now: t, ds: state.ds, isDemo: state.ds === 'demo', meta: d.meta || null,
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
     wcRank: Object.fromEntries(['M', 'F'].flatMap(g => (standings?.[g] || []).map((id, i) => [id, i + 1]))),
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me, reactions: d.reactions || {}, startLists: d.startLists || {}, forfaits: me ? forfaitsFor(me, upcoming, d.startLists, t) : [],
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me, summer, reactions: d.reactions || {}, startLists: d.startLists || {}, forfaits: me ? forfaitsFor(me, upcoming, d.startLists, t) : [],
     byGeneral, byFantasy, byPred, byBudget, byValue, globesLive, news, predictions: { ...state.predictions, ...swPreds }, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -1021,6 +1067,12 @@ export const admin = {
     if (!race) throw new Error('Course introuvable.');
     if (!values(result?.rows).length) throw new Error('Aucun résultat saisi pour cette course.');
     const preds = state.predictions[raceId] || {};
+    // Course d'été (ski-roues) : pronostics seulement, ni équipe ni valeur marchande
+    if (L.stages[race.stageId]?.summer) {
+      const sc = { ...computeRaceScores({ race, result, athletes: L.athletes, teams: {}, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now() }), summer: true };
+      await db().update({ [dsPath(`scores/${raceId}`)]: sc, [dsPath(`races/${raceId}/status`)]: 'finished' });
+      return sc;
+    }
     const sc = computeRaceScores({ coupExcluded: coupExcludedAt(race, L.athletes, seasonPointsBefore(race, L.races, L.scores)), race, result, athletes: L.athletes, teams: L.teams, predictions: preds, scoring: L.scoring, rewards: L.rewards, participantIds: L.participants.map(p => p.uid), now: now(), boost: raceBoost(L.stages[race.stageId], L.settings), stageWinners: L.predictions[SW_PREFIX + race.stageId], fullTeam: { M: L.settings.maxMen, F: L.settings.maxWomen } });
     const prevAdjusted = (state.data.scores || {})[raceId]?.priceAdjusted;
     const updates = {};
@@ -1042,6 +1094,11 @@ export const admin = {
     return sc;
   },
   unvalidateRace: raceId => db().remove(dsPath(`scores/${raceId}`)),
+  // Fige le bonus de budget d'été (classement d'été actuel) : ajouté au budget de chaque joueur pour l'hiver suivant
+  async freezeSummerBonus(clear = false) {
+    const L = league();
+    await db().set(dsPath('settings/summerBonus'), clear ? null : L.summer.bonusPreview);
+  },
   async recomputeAll() {
     const L = league();
     let n = 0;

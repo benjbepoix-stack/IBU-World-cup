@@ -194,7 +194,7 @@ export default {
     const groups = [];
     for (const r of upcoming) { const k = r.stageId || r.id; let g = groups[groups.length - 1]; if (!g || g.k !== k) groups.push(g = { k, st: r.stage, races: [] }); g.races.push(r); }
     const upHtml = upcoming.length ? groups.map(g => `<div class="pg-group">
-      <div class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b>${g.races[0].finale ? `<span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span>` : ''}${g.races[0].championship ? `<span class="badge gold">Mondiaux · gains ×${esc(L.settings.championshipPredCoef)}</span>` : ''}</div>
+      <div class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b>${g.races[0].summer ? '<span class="badge gold-b">Été · ski-roues</span>' : ''}${g.races[0].finale ? `<span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span>` : ''}${g.races[0].championship ? `<span class="badge gold">Mondiaux · gains ×${esc(L.settings.championshipPredCoef)}</span>` : ''}</div>
       ${g.races.map(r => {
         const p = mine(r.id);
         const open = openId === r.id;

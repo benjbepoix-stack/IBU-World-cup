@@ -90,18 +90,23 @@ export default {
     const table = (list, cols, gapOf) => list.length ? `<ol class="st-list">
       ${list.map((p, i) => `<li class="${p.uid === meId ? 'me' : ''}"><button class="st-row" data-action="see-team" data-uid="${esc(p.uid)}">
         <span class="st-rank">${rankBadge(p[cols[0][2]], tab === 'worlds' ? 'worlds' : 'season')}${moveHtml(mv[p.uid], p.uid)}</span>${userAvatar(p, 30)}
-        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => c[1](p) + (c[0] ? ' ' + c[0] : '')).join(' · ')}</small>` : ''}</span>
+        <span class="st-who"><b>${esc(p.name)}${p.isBot ? ' <span class="badge demo">DÉMO</span>' : ''}</b>${cols.length > 1 ? `<small>${cols.slice(1).map(c => { const v = c[1](p); return v === '' ? '' : v + (c[0] ? ' ' + c[0] : ''); }).filter(Boolean).join(' · ')}</small>` : ''}</span>
         <span class="st-val">${cols[0][1](p)}${gapOf && i ? `<small class="st-gap">${gapOf(list[0], p)}</small>` : ''}</span></button></li>`).join('')}
     </ol>` : empty('Aucun participant');
     const gap = k => (a, p) => '−' + fmtPts(Math.round((a[k] - p[k]) * 10) / 10);
 
-    const tabs = L.championshipRaces.length ? [...TABS, ['worlds', 'Mondiaux']] : TABS;
+    const tabs = [...TABS, ...(L.championshipRaces.length ? [['worlds', 'Mondiaux']] : []), ...(L.summer.stages.length ? [['summer', 'Été ☀️']] : [])];
     if (!tabs.some(([k]) => k === tab)) tab = 'general';
     let body = '';
     if (tab === 'worlds') {
       const stage = L.stageList.find(st => st.championship);
       body = `<div class="worlds-head"><span class="medal-row">${picto('trophy', { size: 30, chip: true })}</span><div><b>Championnats du monde${stage ? ` · ${esc(stage.location || '')}` : ''}</b><p class="muted small">Points Fantasy ×${esc(L.settings.championshipCoef)} et gains de pronostics ×${esc(L.settings.championshipPredCoef)} sur les courses des Mondiaux. Le premier est sacré champion du monde de la ligue.</p></div></div>`
         + table(worlds(L), [['Total', p => `<b>${fmtPts(p.wch)}</b>`, 'rank_wch'], ['pts', p => fmtPts(p.wchF)], ['', p => fmtM(p.wchM, true)]], gap('wch'));
+    }
+    if (tab === 'summer') {
+      const S = L.summer, B = S.bonus && Object.keys(S.bonus).length ? S.bonus : S.bonusPreview;
+      body = `<div class="worlds-head"><span class="medal-row">☀️</span><div><b>Classement d'été · ski-roues</b><p class="muted small">Gains des pronostics × ${W} + tir du jour pendant l'été. Le classement donne un bonus de budget pour l'hiver suivant : +${fmtM(L.settings.summerBonusFirst)} pour le 1er, puis ${fmtM(L.settings.summerBonusStep)} de moins par place (au moins ${fmtM(L.settings.summerBonusMin)} pour ceux qui ont joué).</p></div></div>`
+        + table(S.ranking, [['Total', p => `<b>${fmtPts(p.pts)}</b>`, 'rank'], ['', p => p.played ? `pronos ${fmtM(p.money, true)}` : 'pas encore joué'], ['', p => p.played ? `bonus ${fmtM(B[p.uid] || 0, true)}` : '']]);
     }
     if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b ${countKey('g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;

@@ -186,6 +186,23 @@ const opt = (obj, v) => Object.entries(obj).map(([k, l]) => `<option value="${k}
 
 /* ------------------------------------------------------------------ Onglets */
 
+// Mode été : étapes de ski-roues (cochées « Étape d'été » dans Calendrier), classement d'été et bonus de budget pour l'hiver
+function summerCard(L) {
+  const S = L.summer, st = L.settings, frozen = S.bonus && Object.keys(S.bonus).length;
+  const list = S.ranking.filter(x => x.played);
+  return `<div class="card"><div class="card-head"><h2>☀️ Mode été (ski-roues)</h2>${S.stages.length ? `<span class="badge ${S.active ? 'ok' : ''}">${S.active ? 'En cours' : S.over ? 'Terminé' : 'À venir'}</span>` : ''}</div>
+    <p class="muted small keep">Créez les étapes d'été dans Calendrier (case « Étape d'été »), puis leurs courses et leurs résultats comme l'hiver. Les joueurs font leurs pronostics et le tir du jour ; le classement d'été est séparé. À la fin de l'été, figez le bonus : il s'ajoute au budget de chacun pour l'hiver suivant.</p>
+    <form data-submit="summer-bonus" class="form-grid">
+      <label>Bonus du 1er (M)<input name="summerBonusFirst" type="number" step="0.05" min="0" value="${esc(st.summerBonusFirst ?? 3)}"></label>
+      <label>En moins par place (M)<input name="summerBonusStep" type="number" step="0.05" min="0" value="${esc(st.summerBonusStep ?? 0.25)}"></label>
+      <label>Minimum pour ceux qui ont joué (M)<input name="summerBonusMin" type="number" step="0.05" min="0" value="${esc(st.summerBonusMin ?? 0.5)}"></label>
+      <div class="full"><button class="btn">Enregistrer le barème</button></div>
+    </form>
+    ${list.length ? `<table class="table mt"><tbody>${list.map(x => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td class="num">${fmtPts(x.pts)} pts</td><td class="num"><b>${fmtM((frozen ? S.bonus : S.bonusPreview)[x.uid] || 0, true)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="muted small keep">Aucun joueur classé pour l\'instant.</p>'}
+    <div class="row gap-s mt">${frozen ? `<span class="badge ok">${icon('lock', 13)} Bonus figés et ajoutés aux budgets</span><button class="btn sm ghost" data-action="summer-unfreeze">Annuler</button>` : `<button class="btn primary" data-action="summer-freeze" ${list.length ? '' : 'disabled'}>Figer les bonus d'été</button>`}</div>
+  </div>`;
+}
+
 function tabLigue(L, state) {
   const ds = state.ds;
   return `
@@ -235,6 +252,7 @@ function tabLigue(L, state) {
     <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
     <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
   </div>
+  ${summerCard(L)}
   <div class="card"><div class="card-head"><h2>Récap de fin de saison</h2></div>
     <p class="muted small keep">« Ta saison en résumé » s'ouvre tout seul chez chaque joueur quand la saison est terminée. Aperçu ici avec tes chiffres actuels.</p>
     <button class="btn" data-action="wrapped-preview">${icon('star', 16)} Voir l'aperçu</button>
@@ -314,7 +332,7 @@ function tabBiathletes(L) {
 function tabCalendrier(L) {
   return `<div class="card"><div class="card-head"><h2>Étapes (${L.stageList.length})</h2><button class="btn sm primary" data-action="edit-stage">${icon('plus', 15)} Étape</button></div>
     ${L.stageList.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Étape</th><th>Lieu</th><th>Dates</th><th class="num">Courses</th><th></th></tr></thead><tbody>
-      ${L.stageList.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.location || '')} ${s.country ? flag(s.country) : ''}</td><td class="small">${s.first ? esc(fmtDate(s.first, { day: 'numeric', month: 'short' })) + ' → ' + esc(fmtDate(s.last, { day: 'numeric', month: 'short' })) : '—'}</td><td class="num">${s.races.length}</td>
+      ${L.stageList.map(s => `<tr><td><b>${esc(s.name)}</b>${s.summer ? ' <span class="badge gold-b">Été</span>' : ''}</td><td>${esc(s.location || '')} ${s.country ? flag(s.country) : ''}</td><td class="small">${s.first ? esc(fmtDate(s.first, { day: 'numeric', month: 'short' })) + ' → ' + esc(fmtDate(s.last, { day: 'numeric', month: 'short' })) : '—'}</td><td class="num">${s.races.length}</td>
       <td class="num nowrap"><button class="btn sm ghost" data-action="edit-stage" data-id="${esc(s.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
     </tbody></table></div>` : empty('Aucune étape')}
   </div>
@@ -587,6 +605,8 @@ export default {
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c, el.dataset.label),
     'signup-demo': (el, c) => openSignupDemo(c.L),
     'wrapped-preview': (el, c) => openWrapped(c),
+    'summer-freeze': async (el, c) => { if (!(await c.confirmBox('Figer le bonus d\'été ? Il s\'ajoute tout de suite au budget de chaque joueur classé.'))) return; c.run(() => c.store.admin.freezeSummerBonus(), 'Bonus d\'été figés.', el); },
+    'summer-unfreeze': (el, c) => c.run(() => c.store.admin.freezeSummerBonus(true), 'Bonus d\'été retirés.', el),
 
     /* Ligue */
     'set-ds': async (el, c) => {
@@ -730,9 +750,10 @@ export default {
           <label>Lieu<input name="location" value="${esc(s.location || '')}" required></label>
           <label>Pays<select name="country">${nationOptions(s.country)}</select></label>
           <label>Ordre<input name="order" type="number" min="1" value="${s.order || 1}"></label>
+          <label class="full row gap-s"><input type="checkbox" name="summer" ${s.summer ? 'checked' : ''}> Étape d'été (ski-roues) : pronostics et tir du jour seulement, classement d'été séparé</label>
           <div class="full row between">${id ? '<button type="button" class="btn ghost danger-text" data-action="del-stage">Supprimer</button>' : '<span></span>'}<button class="btn primary">Enregistrer</button></div>
         </form>`, {
-        submits: { stage: async (f, fd, btn, cc) => { const ok = await cc.run(() => cc.store.admin.saveStage(id, { name: fd.get('name').trim(), location: fd.get('location').trim(), country: fd.get('country'), order: Number(fd.get('order')) || 1 }), 'Étape enregistrée.', btn); if (ok) cc.closeModal(); } },
+        submits: { stage: async (f, fd, btn, cc) => { const ok = await cc.run(() => cc.store.admin.saveStage(id, { name: fd.get('name').trim(), location: fd.get('location').trim(), country: fd.get('country'), order: Number(fd.get('order')) || 1, ...(fd.get('summer') ? { summer: true } : {}) }), 'Étape enregistrée.', btn); if (ok) cc.closeModal(); } },
         actions: { 'del-stage': async (b, cc) => { if (!(await cc.confirmBox('Supprimer cette étape ?', { danger: true }))) return; const ok = await cc.run(() => cc.store.admin.deleteStage(id).then(() => true), 'Étape supprimée.'); cc.closeModal(); if (ok) cc.closeModal(); } },
       });
     },
@@ -919,6 +940,7 @@ export default {
       leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
       maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, hostNationCoef: Number(fd.get('hostNationCoef')) || 1, homeStageCoef: Number(fd.get('homeStageCoef')) || 1, finalePredCoef: Number(fd.get('finalePredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
     }), 'Paramètres enregistrés.', btn),
+    'summer-bonus': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ summerBonusFirst: Number(fd.get('summerBonusFirst')) || 0, summerBonusStep: Number(fd.get('summerBonusStep')) || 0, summerBonusMin: Number(fd.get('summerBonusMin')) || 0 }), 'Barème d\'été enregistré.', btn),
     'mercato-mode': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ mercatoMode: fd.get('mercatoMode'), mercatoBufferHours: Number(fd.get('mercatoBufferHours')) || 0, maxTransfers: Math.max(0, Math.round(Number(fd.get('maxTransfers')) || 0)) }), 'Mercato mis à jour.', btn),
     'add-period': (f, fd, btn, c) => {
       const start = fromLocalInput(fd.get('start')), end = fromLocalInput(fd.get('end'));
