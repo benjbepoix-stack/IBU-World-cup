@@ -1,9 +1,47 @@
-// Service worker du Petit Globe : uniquement pour les notifications push (aucune mise en cache).
+// Service worker du Petit Globe : notifications push, et copie de secours des fichiers pour ouvrir l'app hors connexion.
 // Les messages sont envoyés par le robot (scripts/push/robot.mjs) via Firebase Cloud Messaging,
 // en « données » : c'est ce fichier qui affiche la notification (obligatoire sur iPhone).
+//
+// Hors connexion : le réseau passe TOUJOURS en premier (les mises à jour arrivent comme avant) ; la copie gardée
+// ne sert que si le réseau ne répond pas (pas de connexion, ou plus de 6 s d'attente en montagne).
+// Les données de la ligue ne passent pas par ici : l'app garde elle-même sa dernière copie (js/core/store.js).
+
+const CACHE = 'lpg-app-v1';
+const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\//;
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('lpg-app-') && k !== CACHE) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const same = url.origin === self.location.origin;
+  if (!same && !SDK.test(req.url)) return;            // Firebase (base, connexion), photos externes : réseau seul
+  if (same && url.pathname.endsWith('/version.json')) return;
+  e.respondWith(networkFirst(req, same && req.mode === 'navigate'));
+});
+
+async function networkFirst(req, isPage) {
+  const cache = await caches.open(CACHE);
+  const key = isPage ? 'lpg-page' : req;
+  const net = fetch(req).then(res => {
+    // Page d'accueil gardée sous une seule clé (son adresse change avec ?v=)
+    if (res && res.ok && (res.type === 'basic' || res.type === 'cors')) cache.put(key, res.clone()).catch(() => {});
+    return res;
+  });
+  const fromCache = async () => (await cache.match(key)) || (isPage ? null : await cache.match(req, { ignoreSearch: true }));
+  try {
+    return await Promise.race([net, new Promise((_, ko) => setTimeout(() => ko(new Error('lent')), 6000))]);
+  } catch (err) {
+    const hit = await fromCache();
+    if (hit) return hit;
+    return net;   // pas de copie : on attend quand même le réseau
+  }
+}
 
 self.addEventListener('push', e => {
   let p = {};

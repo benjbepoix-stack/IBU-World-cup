@@ -10,6 +10,7 @@ import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import { openNotifications, openPushPrompt, notifStatusText } from './views/notifications.js';
 import { refreshPush, pushAsked } from './core/push.js';
+import { haptic, countUp, pullToRefresh } from './core/fx.js';
 import home from './views/home.js';
 import team from './views/team.js';
 import mercato from './views/mercato.js';
@@ -71,6 +72,7 @@ export function openModal(html, handlers = {}, { wide = false, sheet = false, fu
   modalStack.push({ el: wrap, handlers });
   handlers.mount?.(wrap);
   foldHelp(wrap);
+  countUp(wrap);
   requestAnimationFrame(() => wrap.classList.add('in'));
   return wrap;
 }
@@ -108,11 +110,14 @@ export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
 export async function run(fn, okMsg, btn) {
   if (btn) { btn.disabled = true; btn.classList.add('loading'); }
   try {
+    if (store.state.offlineAt) throw new Error('Hors connexion : ces données sont une copie. Réessaie quand le réseau revient.');
     const out = await fn();
+    if (btn || okMsg) haptic('success');
     if (okMsg) toast(typeof okMsg === 'function' ? okMsg(out) : okMsg);
     return out;
   } catch (e) {
     console.error(e);
+    haptic('error');
     toast(errorMessage(e), 'error');
     return undefined;
   } finally {
@@ -184,6 +189,7 @@ export function render() {
       main.innerHTML = r.view.render(ctx(), params);
       r.view.mount?.(main, ctx(), params);
       foldHelp(main);
+      countUp(main);
     }
   } catch (e) {
     console.error(e);
@@ -324,7 +330,9 @@ function updateShell(r) {
     if (ps) { ps.hidden = !pv; if (pv) { let lb = pv; try { lb = store.league().settings.stageBg?.label || pv; } catch {} ps.innerHTML = `${icon('eye', 15)}<span>Aperçu ${esc(lb)}</span><b>· Terminer</b>`; } } }
   { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (r.id === 'mercato' && a.dataset.nav === 'equipe') || (more && a.dataset.nav === 'plus')));
-  const off = $('#offline'); if (off) off.hidden = store.state.online;
+  const off = $('#offline');
+  if (off) { const oa = store.state.offlineAt; off.hidden = store.state.online && !oa;
+    off.textContent = oa ? `Hors ligne · copie du ${new Date(oa).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Hors ligne'; }
   document.body.dataset.route = r.id;
   // Thème Championnats du monde : pendant l'étape (ou en aperçu demandé par l'administrateur)
   { let worlds = false; try { const L = store.league(), t = L.now; let preview = false; try { preview = localStorage.getItem('mpb-theme-worlds') === '1'; } catch {}
@@ -620,7 +628,34 @@ setInterval(checkUpdate, 5 * 60e3);
 checkUpdate(); // dès le lancement, avant la fenêtre « Aujourd'hui »
 setTimeout(() => { if (!updateChecked) { updateChecked = true; scheduleRender(); } }, 4000); // réseau lent : on n'attend pas plus
 
-window.addEventListener('hashchange', () => { if (!modalStack.length) render(); else { while (modalStack.length) closeModal(); render(); } });
+// Passage d'une page à l'autre en glissé (comme les apps iPhone) : vers la gauche quand on avance dans la barre d'onglets,
+// vers la droite quand on recule ou qu'on revient en arrière. La barre d'onglets et l'en-tête restent en place.
+const TAB_ORDER = ['accueil', 'equipe', 'mercato', 'pronostics', 'resultats', 'classement', 'calendrier', 'discussion', 'trophees', 'admin'];
+let lastRouteId = route().r.id, lastDepth = 0;
+function slideRender() {
+  const { r, params } = route();
+  const depth = params.length;
+  const a = TAB_ORDER.indexOf(lastRouteId), b = TAB_ORDER.indexOf(r.id);
+  const dir = r.id === lastRouteId ? (depth >= lastDepth ? 'fwd' : 'back') : (b >= a ? 'fwd' : 'back');
+  lastRouteId = r.id; lastDepth = depth;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduced || !document.getElementById('main') || document.getElementById('tuto-layer')) { render(); return; }
+  document.documentElement.dataset.slide = dir;
+  const vt = document.startViewTransition(() => render());
+  vt.finished.finally(() => { delete document.documentElement.dataset.slide; });
+}
+window.addEventListener('hashchange', () => { while (modalStack.length) closeModal(); slideRender(); });
+
+// Tirer vers le bas en haut de la page : recharge l'application (dernière version et données fraîches)
+pullToRefresh({
+  canStart: e => !modalStack.length && !document.getElementById('tuto-layer') && !!document.getElementById('main') && !e.target.closest('input, textarea, select'),
+  onRefresh: () => location.reload(),
+});
+
+// Hors connexion : le service worker garde une copie des fichiers de l'app pour l'ouvrir sans réseau
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e)));
+}
 store.onChange(scheduleRender);
 render();
 store.boot();

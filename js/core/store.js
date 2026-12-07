@@ -35,6 +35,7 @@ let emitQueued = false;
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 function emit() {
   version++;
+  queueSnapshot();
   if (emitQueued) return;
   emitQueued = true;
   queueMicrotask(() => { emitQueued = false; listeners.forEach(f => f()); });
@@ -76,7 +77,7 @@ export async function boot() {
   backend.auth.onChange(user => {
     unsub(() => true);
     Object.assign(state, { user, authReady: true, adminsLoaded: false, admins: {}, isAdmin: false, memberLoaded: false, member: null, memberError: null, config: {}, members: {}, ds: null, data: {}, predictions: {}, dataLoaded: false, inviteCode: null });
-    if (user) startUser();
+    if (user) { startUser(); setTimeout(() => offlineFallback(user.uid), 3500); setTimeout(() => offlineFallback(user.uid, true), 12000); }
     emit();
   });
   loadFeed();
@@ -133,13 +134,16 @@ function startData() {
 }
 
 function subscribeDataset(ds) {
-  if (state.ds === ds) return;
+  if (state.ds === ds && [...subs.keys()].some(k => k.startsWith('ds:'))) return;
   unsub(k => k.startsWith('ds:') || k.startsWith('pred:') || k.startsWith('stagePhoto:'));
-  state.ds = ds; state.data = {}; state.predictions = {}; state.dataLoaded = false;
+  // Copie hors connexion affichée : on la garde à l'écran jusqu'à l'arrivée des données fraîches
+  const keep = !!state.offlineAt && state.ds === ds;
+  state.ds = ds;
+  if (!keep) { state.data = {}; state.predictions = {}; state.dataLoaded = false; }
   if (state.isAdmin) {
     sub('ds:all', `datasets/${ds}`, v => {
       const d = v || {};
-      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; emit(); mirrorRaces();
+      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; state.offlineAt = null; emit(); mirrorRaces();
     });
     return;
   }
@@ -151,7 +155,7 @@ function subscribeDataset(ds) {
     sub('ds:' + k, `datasets/${ds}/${k}`, v => {
       state.data = { ...state.data, [k]: v };
       pending.delete(k);
-      if (!pending.size) state.dataLoaded = true;
+      if (!pending.size) { state.dataLoaded = true; state.offlineAt = null; }
       if (k === 'races') syncPredictionSubs();
       emit();
     });
@@ -195,6 +199,37 @@ function syncPredictionSubs() {
     });
     subs.get(key).mode = want;
   }
+}
+
+/* ------------------------------------------------- Copie hors connexion */
+// La dernière version des données de la ligue est gardée sur l'appareil (stockage Cache du navigateur).
+// Sans réseau au lancement, l'app l'affiche (lecture seule, bandeau « Hors ligne ») au lieu de rester bloquée.
+const SNAP_CACHE = 'lpg-data', snapKey = uid => `/__lpg-snapshot/${uid}`;
+let snapTimer = null;
+function queueSnapshot() {
+  if (snapTimer || !state.dataLoaded || state.offlineAt || !state.user || !state.member || !state.online || typeof caches === 'undefined') return;
+  snapTimer = setTimeout(async () => {
+    snapTimer = null;
+    if (!state.dataLoaded || state.offlineAt || !state.user || !state.member) return;
+    const { user, member, admins, isAdmin, config, members, ds, data, predictions } = state;
+    try {
+      const c = await caches.open(SNAP_CACHE);
+      await c.put(snapKey(user.uid), new Response(JSON.stringify({ at: Date.now(), member, admins, isAdmin, config, members, ds, data, predictions }), { headers: { 'content-type': 'application/json' } }));
+    } catch { /* stockage indisponible ou plein */ }
+  }, 8000);
+}
+async function offlineFallback(uid, anyway = false) {
+  if (state.user?.uid !== uid || (state.dataLoaded && state.memberLoaded)) return;
+  if (!anyway && navigator.onLine !== false && state.online) return;
+  if (typeof caches === 'undefined') return;
+  let snap = null;
+  try { const r = await (await caches.open(SNAP_CACHE)).match(snapKey(uid)); snap = r ? await r.json() : null; } catch { snap = null; }
+  if (!snap || state.user?.uid !== uid || (state.dataLoaded && state.memberLoaded)) return;
+  Object.assign(state, {
+    offlineAt: snap.at, member: state.member || snap.member, memberLoaded: true, admins: snap.admins || {}, adminsLoaded: true, isAdmin: !!snap.isAdmin,
+    config: snap.config || {}, members: snap.members || {}, ds: snap.ds, data: snap.data || {}, predictions: snap.predictions || {}, dataLoaded: true,
+  });
+  emit();
 }
 
 /* ------------------------------------------------- Flux automatique IBU */
