@@ -97,6 +97,13 @@ function predInfo(L, race, a, pred, line) {
     return { pick: pred?.bestShooter ? `${nm(pred.bestShooter)}${pm !== null ? ` · ${faults(pm)}` : ''}` : '—',
       real: bm !== null ? `${faults(bm)}${best.length > 1 ? ` (${best.length} biathlètes)` : ` (${nm(best[0])})`}` : best.map(nm).join(', ') || '—' };
   }
+  if (l === 'Prono du perdant') {
+    const v = id => { const x = a.rows.find(r => r.athleteId === id)?.misses; return x === null || x === undefined || x === '' ? null : Number(x); };
+    const f = n => `${n} faute${n > 1 ? 's' : ''}`;
+    const ids = a.worstShooterIds || [], pm = pred?.worstShooter ? v(pred.worstShooter) : null;
+    return { pick: pred?.worstShooter ? `${nm(pred.worstShooter)}${pm !== null ? ` · ${f(pm)}` : ''}` : '—',
+      real: a.worstMisses ? `${f(a.worstMisses)} (${ids.length > 1 ? `${ids.length} biathlètes` : nm(ids[0])})` : '—' };
+  }
   if (l === 'Meilleur temps de ski') return { pick: nm(pred?.bestSki), real: nm(a.bestSkiId) };
   if (l === 'Fautes du vainqueur') return { pick: esc(pred?.winnerMisses ?? '—'), real: esc(a.winnerMisses ?? '—') };
   if (l === 'Français dans le top 10') return { pick: esc(pred?.frenchTop10 ?? '—'), real: esc(a.frenchTop10 ?? '—') };

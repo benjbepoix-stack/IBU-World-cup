@@ -1,5 +1,5 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate, fmtHour } from '../core/utils.js';
-import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF } from '../core/defaults.js';
+import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, loserPredictionOpen } from '../core/defaults.js';
 import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn, rankBadge } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
@@ -59,7 +59,9 @@ function formHtml(L, race, pred) {
       <label>Français top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
       ${race.format === 'pursuit' ? sel('bestComeback', o, p.bestComeback, 'Plus grosse remontée') : ''}
       ${sel('coupDeCoeur', sprintOrder(race, coupOptions(L, race, p.coupDeCoeur)), p.coupDeCoeur, "Coup de cœur")}
-    </div><p class="muted small keep pf-note">Coup de cœur : hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison.</p>`}
+    </div><p class="muted small keep pf-note">Coup de cœur : hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison.</p>
+    ${loserPredictionOpen(race) ? `<div class="pf-loser">${sel('worstShooter', o, p.worstShooter, 'Prono du perdant')}
+      <p class="muted small keep">Le biathlète qui fera le plus de fautes au tir (parmi les classés). Ex-aequo : tous gagnants. <b>${fmtM(L.rewards?.worstShooter ?? 2.5, true)}</b></p></div>` : ''}`}
     <button class="btn primary block" type="submit">${pred ? 'Mettre à jour' : 'Valider mon pronostic'}</button>
     <p class="muted small keep pf-lock">${icon('lock', 13)} Verrouillé au départ, ${esc(fmtDateTime(race.start))}</p>
   </form>`;
@@ -76,6 +78,7 @@ function summary(L, race, p) {
     ${relay ? '' : (BEST_SKI_PREDICTION ? item('Meilleur skieur', pickName(L, race, p.bestSki)) : '') + item('Meilleur tireur', pickName(L, race, p.bestShooter)) + item('Français top 10', esc(p.frenchTop10 ?? '—'))}
     ${relay ? '' : item('Fautes du vainqueur', esc(p.winnerMisses ?? '—'))}
     ${race.format === 'pursuit' ? item('Plus grosse remontée', pickName(L, race, p.bestComeback)) : ''}
+    ${loserPredictionOpen(race) ? item('Prono du perdant', pickName(L, race, p.worstShooter)) : ''}
     ${relay ? '' : item('Coup de cœur', pickName(L, race, p.coupDeCoeur) + (!race.locked && !coupStillOk(L, race, p.coupDeCoeur) ? ' <span class="badge warn">plus éligible : aucun gain</span>' : ''))}
   </div>`;
 }
@@ -238,7 +241,7 @@ export default {
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>
-        ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10], ['Poursuite : plus grosse remontée', R.bestComeback], [`Coup de cœur (hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants) dans le top 10`, R.coupDeCoeur]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
+        ${[...(PODIUM_ONLY ? [] : [['Vainqueur exact', R.winner]]), ['Podium : place exacte (chacune)', R.podiumExact], ['Podium : présent mal placé', R.podiumPresence], ['Bonus podium parfait', R.perfectPodium], ...(PODIUM_ONLY ? [] : [['Top 5 : place exacte', R.top5Exact], ['Top 5 : présent mal placé', R.top5Presence]]), ...(BEST_SKI_PREDICTION ? [['Meilleur temps de ski', R.bestSki]] : []), ['Meilleur tireur', R.bestShooter], ['Fautes du vainqueur exactes', R.winnerMisses], ['Nombre de Français dans le top 10', R.frenchTop10], ['Poursuite : plus grosse remontée', R.bestComeback], [`Coup de cœur (hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants) dans le top 10`, R.coupDeCoeur], ['Prono du perdant : le plus de fautes au tir (après le Grand-Bornand, ex-aequo tous gagnants)', R.worstShooter]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtM(v, true)}</b></td></tr>`).join('')}
       </tbody></table>
       <h3>Gros globe de cristal (top 10, points Fantasy en fin de saison)</h3><table class="table"><tbody>
         ${[['Place exacte au général', c.L.scoring.globeExact], ['Dans le top 10 mais mal placé', c.L.scoring.globePresence], ['Top 3 exact (par classement)', c.L.scoring.globePerfect]].map(([l, v]) => `<tr><td>${l}</td><td class="num"><b>${fmtPts(v)} pts</b></td></tr>`).join('')}
@@ -269,6 +272,7 @@ export default {
       if (fd.has('bestShooter')) Object.assign(pred, { ...(fd.has('bestSki') ? { bestSki: g('bestSki') } : {}), bestShooter: g('bestShooter'), frenchTop10: nOrNull('frenchTop10') });
       if (fd.has('bestComeback')) pred.bestComeback = g('bestComeback');
       if (fd.has('coupDeCoeur')) pred.coupDeCoeur = g('coupDeCoeur');
+      if (fd.has('worstShooter')) pred.worstShooter = g('worstShooter');
       if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins une place du podium.', 'error'); f.dataset.dirty = '1'; return; }
       // Enregistré : le volet se referme
       Promise.resolve(c.run(() => c.store.savePrediction(raceId, pred).then(() => true), 'Pronostic enregistré.', btn)).then(ok => { if (ok) { openId = ''; c.rerender(); } });
