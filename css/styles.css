@@ -2291,6 +2291,66 @@ html[data-theme="dark"] .sty-trend-h small, html[data-theme="dark"] .sty-hint { 
 .feature-banner .fb-ico.ev-wrap { background: none; width: auto; height: auto; }
 .sty-event .ev-ico { margin-bottom: 8px; box-shadow: 0 0 0 1px rgba(12, 22, 32, .05), 0 14px 34px rgba(12, 32, 51, .13); }
 
+/* ------------------------------------------------------------ Boucle du jour (ski de fond, démo admin) */
+.ski-card .sk-prof, .ski .sk-prof { width: 100%; height: auto; display: block; }
+.sk-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+.sk-legend i { display: inline-block; width: 10px; height: 4px; border-radius: 2px; vertical-align: middle; }
+.sk-rules { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.sk-rules li { display: flex; gap: 12px; align-items: center; font-size: 14px; color: var(--text-2); }
+.sk-rules li b { color: var(--text); }
+.sk-ic { width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--ice); color: var(--petrol-2); display: grid; place-items: center; font-weight: 700; font-size: 17px; }
+.modal.full.ski-modal { padding-top: calc(env(safe-area-inset-top) + 14px); padding-left: 0; padding-right: 0; overflow: hidden; }
+.modal.full.ski-modal .modal-close { top: calc(env(safe-area-inset-top) + 10px); }
+.ski { display: flex; flex-direction: column; height: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sk-hud { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 18px 8px; }
+.sk-hud .t { font-family: var(--display); font-size: 38px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.sk-hud small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); margin-bottom: 4px; }
+.sk-gap { text-align: right; padding-right: 48px; }
+.sk-gap .g { font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.sk-gap .g.bad { color: #ff8a8a; } .sk-gap .g.good { color: #6fe3b9; }
+.sk-scene { position: relative; margin: 0 12px; border-radius: 22px; overflow: hidden; flex: none; }
+.sk-scene svg { display: block; width: 100%; height: auto; }
+.sk-banner { position: absolute; left: 10px; top: 10px; background: rgba(11, 29, 46, .78); color: #fff; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.sk-banner.down { background: rgba(245, 196, 81, .9); color: #3d2a00; }
+.sk-banner.down.on { background: #f5c451; }
+.sk-speed { position: absolute; right: 10px; top: 10px; background: rgba(11, 29, 46, .78); color: #fff; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sk-count { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 64px; font-weight: 700; color: #0b1d2e; text-shadow: 0 2px 0 #fff; background: rgba(255, 255, 255, .25); }
+.sk-track { padding: 10px 18px 0; }
+.sk-track .row { font-size: 12px; color: rgba(255, 255, 255, .65); font-weight: 600; margin-bottom: 4px; }
+.sk-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 18px; }
+.sk-gauge { background: rgba(255, 255, 255, .07); border-radius: 16px; padding: 9px 12px; }
+.sk-gauge small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
+.sk-gauge b { font-family: var(--display); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sk-gauge b.red { color: #ff8a8a; }
+.sk-bar { position: relative; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, .12); margin-top: 5px; overflow: hidden; }
+.sk-bar .zone { position: absolute; top: 0; bottom: 0; background: rgba(111, 227, 185, .45); }
+.sk-bar .red { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(255, 90, 90, .5); }
+.sk-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #fff; width: 0; }
+.sk-bar .fill.red { background: #ff8a8a; }
+.sk-bar .needle { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; transition: left .12s; }
+.sk-hint { text-align: center; font-size: 13px; color: rgba(255, 255, 255, .75); padding: 0 24px; margin: 2px 0; min-height: 20px; }
+.sk-hint b { color: #f5c451; } .sk-hint b.neg { color: #ff8a8a; }
+.sk-pads { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 16px calc(14px + var(--safe-b)); }
+.sk-pad { height: 124px; border-radius: 26px; background: rgba(255, 255, 255, .08); border: 1.5px solid rgba(255, 255, 255, .14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-weight: 700; font-size: 13px; color: rgba(255, 255, 255, .65); touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform .08s, background .15s; }
+.sk-pad .k { font-family: var(--display); font-size: 40px; line-height: 1; color: #fff; }
+.sk-pad.next { background: rgba(245, 196, 81, .16); border-color: #f5c451; color: #f5c451; }
+.sk-pad.next .k { color: #f5c451; }
+.sk-pad:active { transform: scale(.96); }
+.sk-pad.held { background: #f5c451; border-color: #f5c451; color: #3d2a00; }
+.sk-pad.held .k { color: #3d2a00; }
+.sk-res { text-align: center; }
+.sk-res .big { font-family: var(--display); font-size: 64px; font-weight: 600; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sk-win { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 14px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-weight: 700; font-size: 14px; }
+.sk-win.miss { background: var(--red-soft); color: var(--red); }
+.sk-splits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.sk-split { background: rgba(255, 255, 255, .08); border-radius: 14px; padding: 10px; text-align: center; }
+.sk-split small { display: block; color: rgba(255, 255, 255, .6); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.sk-split b { font-family: var(--display); font-size: 21px; font-weight: 600; display: block; }
+.sk-split i { font-style: normal; font-size: 12px; font-weight: 700; }
+.sk-split i.pos { color: #6fe3b9; } .sk-split i.neg { color: #ff8a8a; }
+.sk-splits-note { text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .6); margin: 8px 0 16px; }
+.ski-host { height: 100%; }
+.btn.sk-again { background: #f5c451; color: #3d2a00; }
 /* Pop-up de lancement : course en direct (pastille rouge pulsée, bordure rouge sur le bandeau, mes biathlètes en piste) */
 .sty-live-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 99px; background: #e5243b; color: #fff; font: 700 12px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; text-shadow: none; box-shadow: 0 4px 14px rgba(229, 36, 59, .45); }
 .sty-live-pill i, .sty-live-dot { position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fff; }

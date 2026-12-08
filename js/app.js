@@ -5,6 +5,7 @@ import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailyHandlers, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
+import { skiIntroHtml, skiHandlers } from './views/skigame.js';
 import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
 import { openWrapped, wrappedReady, wrappedSeen } from './views/wrapped.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
@@ -520,6 +521,7 @@ const globalActions = {
   },
   'reglage-open': (el, c) => { closeModal(); if (c.L?.me) openModal(reglageSheetHtml(c.L), dailyHandlers(c), { full: true }); },
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
+  'ski-demo-open': (el, c) => { if (c.state.isAdmin) openModal(skiIntroHtml(), skiHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
   'retry-admin': (el) => run(() => store.retryAdminProfile(), 'Profil administrateur créé.', el).then(() => { shellKey = null; render(); }),

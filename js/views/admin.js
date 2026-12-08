@@ -252,6 +252,10 @@ function tabLigue(L, state) {
     <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
     <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
   </div>
+  <div class="card"><div class="card-head"><h2>Boucle du jour (ski)</h2><span class="badge">Démo</span></div>
+    <p class="muted small keep">Nouveau mini-jeu de ski de fond, visible seulement par l'administrateur pour l'instant. Rien n'est enregistré et aucun point n'est gagné.</p>
+    <button class="btn" data-action="ski-demo-open">⛷ Tester la boucle</button>
+  </div>
   ${summerCard(L)}
   <div class="card"><div class="card-head"><h2>Récap de fin de saison</h2></div>
     <p class="muted small keep">« Ta saison en résumé » s'ouvre tout seul chez chaque joueur quand la saison est terminée. Aperçu ici avec tes chiffres actuels.</p>
