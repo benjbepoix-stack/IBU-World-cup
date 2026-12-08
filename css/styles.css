@@ -1859,6 +1859,13 @@ div.sim-note.mt { padding: 12px; border-radius: 12px; }
 .pf-medal.m3 { background: #e9b48a; color: #4a2a10; }
 .pf-sub { margin: 6px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pf-note { margin: -2px 0 0; }
+/* Prono du perdant (après le Grand-Bornand) */
+.pf-loser { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--red-soft); border: 1px solid rgba(215, 38, 61, .22); }
+.pf-loser label { grid-template-columns: 1fr; gap: 6px; }
+.pf-loser label > span { color: var(--red); }
+.pf-loser p { margin: 0; }
+.pf-loser p b { color: var(--red); }
+html[data-theme="dark"] .pf-loser label > span, html[data-theme="dark"] .pf-loser p b { color: #ff8a98; }
 .pf-lock { margin: 0; text-align: center; display: flex; gap: 5px; align-items: center; justify-content: center; }
 .ph-group + .ph-group { margin-top: 14px; }
 .ph-group .pg-head { margin-bottom: 4px; }

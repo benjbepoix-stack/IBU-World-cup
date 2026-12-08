@@ -121,6 +121,7 @@ export const DEFAULT_REWARDS = {
   frenchTop10: 1,
   bestComeback: 2,     // poursuite : plus grosse remontée
   coupDeCoeur: 2,      // coup de cœur (hors 15 plus chers) dans le top 10
+  worstShooter: 2.5,   // prono du perdant : le biathlète qui fait le plus de fautes au tir
 };
 export const COUP_DE_COEUR_EXCLUDED = 15;   // les 15 biathlètes les plus chers (par sexe) ne peuvent pas être « coup de cœur »
 export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus de points Fantasy cette saison
@@ -131,6 +132,11 @@ export const COUP_DE_COEUR_RECHECK_FROM = Date.parse('2026-12-01T00:00:00+01:00'
 // (ex. plusieurs 0 faute : chacun fait gagner le prono). Décision de Benjamin du 04/12/2026, courses à partir de cette date.
 // Le bonus Fantasy « Meilleur tireur » reste attribué à un seul biathlète (le mieux classé des ex-aequo).
 export const BEST_SHOOTER_TIES_FROM = Date.parse('2026-12-04T00:00:00+01:00');
+// Prono du perdant (demandé par Benjamin le 08/12/2026) : deviner le biathlète qui fait le plus de fautes au tir
+// (parmi les classés). Tous les ex-aequo au plus grand nombre de fautes font gagner le prono. Pas en relais.
+// Ouvert pour les étapes après le Grand-Bornand (courses à partir du 21/12/2026, soit Pokljuka et la suite).
+export const LOSER_PREDICTION_FROM = Date.parse('2026-12-21T00:00:00+01:00');
+export const loserPredictionOpen = race => !!race && (race.start || 0) >= LOSER_PREDICTION_FROM && !FORMATS[race.format]?.relay;
 
 // Événements spéciaux de la saison (choisis par Benjamin le 01/12/2026).
 // Ils ne s'appliquent qu'à partir de cette date : aucun score passé ne change.
@@ -167,6 +173,7 @@ export const REWARD_LABELS = {
   bestSki: 'Meilleur temps de ski', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
   frenchTop10: 'Nombre de Français dans le top 10',
   bestComeback: 'Poursuite : plus grosse remontée', coupDeCoeur: 'Coup de cœur dans le top 10',
+  worstShooter: 'Prono du perdant (le plus de fautes au tir)',
 };
 
 export const NATIONS = {
