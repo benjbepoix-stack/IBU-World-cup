@@ -639,17 +639,19 @@ export function league() {
 
   // Statistiques des biathlètes
   const stats = {};
-  athleteList.forEach(a => { stats[a.id] = { points: 0, races: 0, wins: 0, podiums: 0, top10: 0, misses: 0, shotRaces: 0, last: [], owners: 0 }; });
+  athleteList.forEach(a => { stats[a.id] = { points: 0, indivPoints: 0, races: 0, wins: 0, podiums: 0, top10: 0, misses: 0, shotRaces: 0, last: [], owners: 0 }; });
   for (const r of validatedRaces) {
     const sc = scores[r.id];
     const rows = values(results[r.id]?.rows);
     for (const [aid, v] of Object.entries(sc.athletes || {})) {
       const s = stats[aid]; if (!s) continue;
-      s.points = round1(s.points + v.total); s.races++;
-      if (v.rank === 1) s.wins++;
-      if (v.rank && v.rank <= 3) s.podiums++;
-      if (v.rank && v.rank <= 10) s.top10++;
+      s.points = round1(s.points + v.total);   // points fantasy de la saison (relais compris : ils comptent pour les équipes)
+      // Statistiques de la fiche : courses individuelles seulement (les relais restent dans les dernières performances)
       if (!isRelay(r)) {
+        s.indivPoints = round1(s.indivPoints + v.total); s.races++;
+        if (v.rank === 1) s.wins++;
+        if (v.rank && v.rank <= 3) s.podiums++;
+        if (v.rank && v.rank <= 10) s.top10++;
         const row = rows.find(x => x.athleteId === aid);
         if (row && row.misses !== null && row.misses !== undefined && row.misses !== '') { s.misses += Number(row.misses); s.shotRaces++; }
       }
