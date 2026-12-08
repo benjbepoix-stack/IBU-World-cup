@@ -127,19 +127,21 @@ function skierSvg(k, tuck, ghost, ang) {
     <line x1="${(-2 - k * 6).toFixed(1)}" y1="-44" x2="${(-26 - k * 8).toFixed(1)}" y2="2" stroke="${col}" stroke-width="2" opacity=".6"/></g>`;
 }
 
-const SW = 361, SH = 240;
+const SW = 361, SH = 380, GY = 304;   // GY : hauteur de la piste sous le skieur
 function sceneSvg() {
   const trees = [30, 95, 150, 230, 290, 340, 395].map((x, i) => `<g class="sk-tree" data-x="${x}" data-s="${(.7 + (i % 3) * .18).toFixed(2)}" data-y="${122 - (i % 2) * 6}"><path d="M0 -46 L14 -18 L8 -18 L18 0 L-18 0 L-8 -18 L-14 -18Z" fill="#1d4a5f"/><rect x="-2" y="0" width="4" height="7" fill="#123345"/></g>`).join('');
   const flags = [...Array(8)].map((_, i) => `<g class="sk-flag" data-x="${i * 90}"><line x1="0" y1="0" x2="0" y2="-16" stroke="#e05a47" stroke-width="2"/><rect x="0" y="-16" width="9" height="6" fill="#e05a47"/></g>`).join('');
   const lines = [...Array(9)].map((_, i) => `<line x1="${20 + i * 37 % 320}" y1="${40 + i * 19 % 120}" x2="${70 + i * 37 % 320}" y2="${40 + i * 19 % 120}" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/>`).join('');
-  return `<svg viewBox="0 0 ${SW} ${SH}" aria-hidden="true">
+  return `<svg viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><linearGradient id="sk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3e2"/><stop offset="1" stop-color="#e8f1f8"/></linearGradient>
     <linearGradient id="sk-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe7f1"/></linearGradient></defs>
     <rect width="${SW}" height="${SH}" fill="url(#sk-sky)"/>
+    <g fill="#fff" opacity=".75"><ellipse cx="70" cy="120" rx="34" ry="10"/><ellipse cx="92" cy="112" rx="22" ry="11"/><ellipse cx="270" cy="80" rx="40" ry="11"/><ellipse cx="294" cy="72" rx="22" ry="11"/><ellipse cx="200" cy="160" rx="26" ry="7"/></g>
+    <g transform="translate(0 134)">
     <path d="M0 104 L50 64 L90 86 L150 34 L210 82 L260 52 L320 90 L361 66 L361 134 L0 134Z" fill="#b9d0e3"/>
     <path d="M150 34 L136 46 L146 44 L152 50 L160 43 L168 48Z" fill="#fff"/>
     <path d="M0 124 L60 98 L120 116 L190 90 L250 114 L310 94 L361 110 L361 144 L0 144Z" fill="#8fb1cb"/>
-    <g id="sk-trees">${trees}</g>
+    <g id="sk-trees">${trees}</g></g>
     <g id="sk-ground">
       <rect x="-420" y="0" width="840" height="220" fill="url(#sk-snow)"/>
       <line x1="-420" y1="10" x2="420" y2="10" stroke="#c8d8e6" stroke-width="2"/>
@@ -150,8 +152,42 @@ function sceneSvg() {
       <g id="sk-ghost"></g><g id="sk-me"></g>
     </g>
     <g id="sk-lines" opacity="0">${lines}</g>
+    <g id="sk-beat" transform="translate(${SW / 2 + 6} ${GY - 36})" opacity="0">
+      <circle id="sk-beat-target" r="36" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/>
+      <circle id="sk-beat-ring" r="36" fill="none" stroke="#f5c451" stroke-width="4"/>
+    </g>
     <g id="sk-flakes" fill="#fff">${[...Array(28)].map(() => `<circle r="${(1 + Math.random() * 1.8).toFixed(1)}" opacity="${(.5 + Math.random() * .5).toFixed(2)}"/>`).join('')}</g>
   </svg>`;
+}
+
+
+/* ------------------------------------------------------------ Comment jouer */
+const HOWTO_KEY = 'lpg-ski-howto';
+const howtoSeen = () => { try { return localStorage.getItem(HOWTO_KEY) === '1'; } catch { return true; } };
+const markHowto = () => { try { localStorage.setItem(HOWTO_KEY, '1'); } catch { /* stockage plein */ } };
+// Petites vignettes : même décor que la course, en miniature
+const mini = (inner, h = 92) => `<svg class="sk-how-ill" viewBox="0 0 150 ${h}" aria-hidden="true"><rect width="150" height="${h}" rx="14" fill="#dbe9f4"/>${inner}</svg>`;
+const snowLine = (y = 74, ang = 0) => `<g transform="translate(75 ${y}) rotate(${ang})"><rect x="-90" y="0" width="180" height="40" fill="#fff"/><line x1="-90" y1="6" x2="90" y2="6" stroke="#c8d8e6" stroke-width="1.5"/></g>`;
+const miniSkier = (k, tuck, ang = 0, x = 75, y = 74, sc = .62) => `<g transform="translate(${x} ${y}) rotate(${-ang}) scale(${sc})">${skierSvg(k, tuck, false, ang)}</g>`;
+const miniPad = (x, label, state) => `<g transform="translate(${x} 18)"><rect width="56" height="56" rx="14" fill="${state === 'held' ? '#f5c451' : state === 'next' ? 'rgba(245,196,81,.18)' : '#1d3346'}" stroke="${state ? '#f5c451' : 'rgba(255,255,255,.2)'}" stroke-width="2"/><text x="28" y="37" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="24" fill="${state === 'held' ? '#3d2a00' : state === 'next' ? '#f5c451' : '#fff'}">${label}</text></g>`;
+const HOWTO = [
+  ['Suis le cercle', 'Un cercle se resserre autour du skieur. Tape au moment où il touche le cercle pointillé : <b>Parfait !</b>',
+    mini(`${snowLine()}${miniSkier(.4, false)}<circle cx="78" cy="52" r="24" fill="none" stroke="#0b1d2e" stroke-width="1.6" stroke-dasharray="4 4"/><circle cx="78" cy="52" r="34" fill="none" stroke="#f5c451" stroke-width="3"/><path d="M118 30 l-8 6 M118 30 l-2 9" stroke="#b77500" stroke-width="2" stroke-linecap="round"/><text x="75" y="14" text-anchor="middle" font-size="10" font-weight="800" fill="#b77500" font-family="Inter, sans-serif">PARFAIT !</text>`)],
+  ['Gauche, droite, gauche…', 'Alterne les deux boutons, le bouton à toucher brille. Deux fois le même côté, c\'est un <b>faux pas</b>.',
+    `<svg class="sk-how-ill" viewBox="0 0 150 92" aria-hidden="true"><rect width="150" height="92" rx="14" fill="#0f2233"/>${miniPad(12, 'G', '')}${miniPad(82, 'D', 'next')}<text x="75" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="rgba(255,255,255,.7)" font-family="Inter, sans-serif">ensuite : gauche</text></svg>`],
+  ['Montée et plat', 'En montée, le cercle va plus vite : <b>pas courts</b>. Sur le plat, il ralentit : <b>grands pas</b>.',
+    mini(`<path d="M10 76 L40 74 L95 40 L140 38 L140 92 L10 92Z" fill="#fff"/><path d="M10 76 L40 74" stroke="#8696a5" stroke-width="3"/><path d="M40 74 L95 40" stroke="#d7563d" stroke-width="3"/><path d="M95 40 L140 38" stroke="#8696a5" stroke-width="3"/><text x="58" y="44" font-size="10" font-weight="800" fill="#d7563d" font-family="Inter, sans-serif">vite</text><text x="104" y="28" font-size="10" font-weight="800" fill="#56697a" font-family="Inter, sans-serif">calme</text>`)],
+  ['Écoute ton cœur', 'Taper plus vite que le cercle fait monter le cœur. <b>Dans le rouge</b>, tu avances moins : ralentis pour récupérer.',
+    mini(`<path d="M75 70 C40 48 46 22 62 22 C70 22 75 30 75 30 C75 30 80 22 88 22 C104 22 110 48 75 70Z" fill="#d7263d"/><text x="75" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Inter, sans-serif">186</text><rect x="20" y="78" width="110" height="6" rx="3" fill="#c8d6e2"/><rect x="20" y="78" width="96" height="6" rx="3" fill="#ff8a8a"/><rect x="104" y="78" width="26" height="6" rx="3" fill="#d7263d" opacity=".55"/>`)],
+  ['En descente, les deux pouces', 'Garde <b>les deux boutons appuyés</b> : position de recherche de vitesse, tu vas plus vite et ton cœur récupère.',
+    mini(`${snowLine(62, -20)}${miniSkier(0, true, 20, 75, 62, .8)}<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"><line x1="14" y1="20" x2="40" y2="20"/><line x1="22" y1="32" x2="44" y2="32"/><line x1="104" y1="18" x2="132" y2="18"/></g>`)],
+  ['Séries, fantôme et chrono', 'Chaque bon pas d\'affilée ajoute 1 % de poussée, jusqu\'à <b>+12 %</b>. Bats le fantôme et passe sous le <b>temps à battre</b>.',
+    mini(`${snowLine()}<g opacity=".55">${miniSkier(-.4, false, 0, 104, 74, .55).replace(/#0b1d2e|#d7263d|#f5c451|#2b3440/g, '#ffffff')}</g>${miniSkier(.5, false, 0, 62, 74, .6)}<rect x="8" y="8" width="66" height="18" rx="9" fill="#f5c451"/><text x="41" y="21" text-anchor="middle" font-size="10" font-weight="800" fill="#3d2a00" font-family="Inter, sans-serif">Série ×12</text>`)],
+];
+export function skiHowtoHtml() {
+  return `<h2>Comment jouer</h2>
+  <ol class="sk-how">${HOWTO.map(([t, d, ill], i) => `<li class="card">${ill}<div><b><span>${i + 1}</span>${t}</b><p>${d}</p></div></li>`).join('')}</ol>
+  <button class="btn block sk-again" data-action="ski-start" style="min-height:54px;font-size:16px">Prendre le départ</button>`;
 }
 
 /* ------------------------------------------------------------ Écrans */
@@ -169,11 +205,12 @@ export function skiIntroHtml() {
     <div style="margin-top:8px">${svg}</div>
     <div class="sk-legend"><span><i style="background:#d7563d"></i> Montée</span><span><i style="background:#8696a5"></i> Plat</span><span><i style="background:#2289d1"></i> Descente</span></div>
     <ul class="sk-rules">
-      <li><span class="sk-ic">↔</span><span><b>Gauche, droite, gauche…</b><br>Tape en rythme pour pousser sur tes skis. Pas courts en montée, grands pas sur le plat.</span></li>
+      <li><span class="sk-ic">◎</span><span><b>Suis le cercle.</b><br>Tape gauche, droite… quand le cercle touche le skieur.</span></li>
       <li><span class="sk-ic">♥</span><span><b>Reste hors du rouge.</b><br>Trop vite, le cœur s'emballe et tu avances moins.</span></li>
       <li><span class="sk-ic">⚡</span><span><b>En descente, garde les deux pouces.</b><br>Position de recherche de vitesse, et tu récupères.</span></li>
     </ul>
     <button class="btn primary block mt" data-action="ski-go" style="min-height:54px;font-size:16px">Prendre le départ</button>
+    <button class="btn ghost block mt" data-action="ski-howto">Comment jouer ?</button>
   </div>`;
 }
 
@@ -184,12 +221,8 @@ function raceHtml(snow, target) {
       <div class="sk-gap"><small>Fantôme · à battre ${fmt(target)}</small><span class="g" id="sk-gap">±0,0 s</span></div></div>
     <div class="sk-scene">${sceneSvg()}<span class="sk-banner" id="sk-banner"></span><span class="sk-speed" id="sk-kmh">0 km/h</span>
       <div class="sk-count" id="sk-count">3</div><div class="sk-pops" id="sk-pops"></div>
-      <span class="sk-combo" id="sk-combo" hidden></span><div class="sk-inter" id="sk-inter" hidden></div></div>
+      <span class="sk-combo" id="sk-combo" hidden></span><span class="sk-heart" id="sk-heart"><i>♥</i><b>125</b></span><div class="sk-inter" id="sk-inter" hidden></div></div>
     <div class="sk-track"><div class="row between"><span id="sk-dist">0 m</span><span>❄ ${esc(snow.label)}</span><span>${LEN} m</span></div>${svg}</div>
-    <div class="sk-gauges">
-      <div class="sk-gauge"><small>Rythme</small><b id="sk-cad">—</b><div class="sk-bar"><span class="zone" style="left:37%;width:28%"></span><span class="needle" id="sk-needle" style="left:0%"></span></div></div>
-      <div class="sk-gauge"><small>Cœur</small><b id="sk-hr">125 bpm</b><div class="sk-bar"><span class="red" style="width:${((200 - HR_RED) / 80 * 100).toFixed(0)}%"></span><span class="fill" id="sk-hrbar"></span></div></div>
-    </div>
     <p class="sk-hint" id="sk-hint">Attends le départ…</p>
     <div class="sk-pads">
       <button class="sk-pad" data-side="G" type="button"><span class="k">G</span><span class="l">Gauche</span></button>
@@ -232,6 +265,7 @@ function runRace(modal, onEnd) {
   const prof = profileSvg(357, 50, true);
   const pads = [...box.querySelectorAll('.sk-pad')];
   const trees = [...box.querySelectorAll('.sk-tree')], flags = [...box.querySelectorAll('.sk-flag')];
+  let startS = 0;
   let raf = 0, over = false, started = false, t0 = 0, last = 0, k = 0, kTarget = 0, gi = 0, flash = '', flashT = 0, prevSec = 'plat', interT = 0;
   const flakes = [...box.querySelectorAll('#sk-flakes circle')].map(c => ({ c, x: Math.random() * SW, y: Math.random() * SH, v: 18 + Math.random() * 30 }));
   const pops = $('sk-pops');
@@ -271,7 +305,7 @@ function runRace(modal, onEnd) {
   function draw() {
     const sec = section(me.pos), s = slope(me.pos), ang = Math.atan(s * 2.6) * 180 / Math.PI;
     const tuck = me.tuck && sec === 'descente';
-    $('sk-ground').setAttribute('transform', `translate(${SW / 2} 168) rotate(${(-ang).toFixed(2)})`);
+    $('sk-ground').setAttribute('transform', `translate(${SW / 2} ${GY}) rotate(${(-ang).toFixed(2)})`);
     trees.forEach(t => { const x = ((+t.dataset.x - me.pos * 4) % 420 + 420) % 420 - 30; t.setAttribute('transform', `translate(${x.toFixed(1)} ${t.dataset.y}) scale(${t.dataset.s})`); });
     flags.forEach(f => { const x = ((+f.dataset.x - me.pos * 12) % 720 + 720) % 720 - 360; f.setAttribute('transform', `translate(${x.toFixed(1)} 0)`); });
     k += (kTarget - k) * .25; kTarget *= .92;
@@ -300,23 +334,32 @@ function runRace(modal, onEnd) {
     const b = $('sk-banner');
     b.className = 'sk-banner' + (sec === 'descente' ? (tuck ? ' down on' : ' down') : '');
     b.textContent = sec === 'montee' ? '⛰ Montée · pas courts et rapides' : sec === 'descente' ? (tuck ? '⚡ Recherche de vitesse' : '⚡ Descente · deux pouces !') : '→ Plat · grands pas réguliers';
-    const ideal = IDEAL[sec], iv = me.interval && performance.now() / 1000 - me.last < 1.2 ? me.interval : 0;
-    $('sk-cad').textContent = tuck ? 'Repos' : iv ? `${Math.round(60 / iv)} pas/min` : '—';
-    $('sk-needle').style.left = `${iv && !tuck ? Math.max(0, Math.min(100, 50 + (ideal / iv - 1) * 100)) : 0}%`;
-    const hr = Math.round(me.hr);
-    $('sk-hr').textContent = `${hr} bpm`; $('sk-hr').classList.toggle('red', me.red);
-    $('sk-hrbar').style.width = `${Math.max(0, Math.min(100, (hr - 120) / 80 * 100))}%`;
-    $('sk-hrbar').classList.toggle('red', me.red);
+    // Cercle de rythme : il se resserre autour du skieur et touche le cercle pointillé au moment idéal du pas suivant
+    const ideal = IDEAL[sec], nowS = performance.now() / 1000;
+    const phase = (nowS - (me.last || startS)) / ideal;
+    const showBeat = started && !over && sec !== 'descente' && !me.tuck;
+    const beat = $('sk-beat'), ring = $('sk-beat-ring'), inWin = Math.abs(phase - 1) < .16;
+    beat.setAttribute('opacity', showBeat ? (phase > 1.5 ? Math.max(.25, 1 - (phase - 1.5)) : 1).toFixed(2) : '0');
+    ring.setAttribute('r', (36 + Math.max(0, 1 - phase) * 74).toFixed(1));
+    ring.setAttribute('stroke', me.red ? '#ff8a8a' : inWin ? '#6fe3b9' : '#f5c451');
+    ring.setAttribute('stroke-width', inWin ? '6' : '4');
+    $('sk-beat-target').setAttribute('stroke', inWin ? '#6fe3b9' : '#fff');
+    // Cœur : bat à sa vraie fréquence, rouge dans la zone rouge
+    const hr = Math.round(me.hr), heart = $('sk-heart');
+    heart.querySelector('b').textContent = hr; heart.classList.toggle('red', me.red); heart.classList.toggle('high', me.hr > HR_RED - 12);
+    heart.querySelector('i').style.animationDuration = `${(60 / hr).toFixed(2)}s`;
     const hint = $('sk-hint');
     if (flashT > 0) hint.innerHTML = esc(flash);
     else if (!started) hint.textContent = 'Attends le départ…';
     else if (me.red) hint.innerHTML = '<b class="neg">Dans le rouge</b> : ralentis le rythme pour récupérer';
     else if (sec === 'descente') hint.textContent = tuck ? 'Garde les deux pouces jusqu\'en bas' : 'Appuie sur les deux en même temps';
+    else if (me.steps < 6) hint.innerHTML = 'Tape quand le cercle <b>touche le skieur</b>';
     else hint.innerHTML = `Prochain pas : <b>${me.side === 'G' ? 'droite' : 'gauche'}</b>`;
     pads.forEach(p => {
       const side = p.dataset.side;
       p.classList.toggle('held', tuck || (sec === 'descente' && held[side]));
-      p.classList.toggle('next', started && !tuck && sec !== 'descente' && side !== me.side);
+      const isNext = started && !tuck && sec !== 'descente' && side !== me.side;
+      p.classList.toggle('next', isNext); p.classList.toggle('beat', isNext && inWin);
       p.querySelector('.l').textContent = tuck ? 'maintenu' : side === 'G' ? 'Gauche' : 'Droite';
     });
   }
@@ -349,31 +392,39 @@ function runRace(modal, onEnd) {
   // Compte à rebours 3, 2, 1, partez
   const count = $('sk-count');
   [3, 2, 1].forEach((n, i) => setTimeout(() => { if (!over) { count.textContent = n; haptic(); } }, i * 700));
-  setTimeout(() => { if (over) return; count.textContent = 'Partez !'; started = true; t0 = performance.now(); haptic('success'); setTimeout(() => count.remove(), 600); }, 2100);
+  setTimeout(() => { if (over) return; count.textContent = 'Partez !'; started = true; t0 = performance.now(); startS = t0 / 1000; haptic('success'); setTimeout(() => count.remove(), 600); }, 2100);
   last = performance.now(); raf = requestAnimationFrame(frame);
   return () => { over = true; cancelAnimationFrame(raf); removeEventListener('keydown', keys); removeEventListener('keyup', keys); };
 }
 
 export function skiHandlers(c) {
   let stop = null;
+  const hostOf = el => {
+    const modal = el.closest('.modal');
+    let host = modal.querySelector('.ski-host');
+    if (!host) {
+      [...modal.children].forEach(n => { if (!n.classList.contains('modal-close')) n.remove(); });
+      host = document.createElement('div'); host.className = 'ski-host'; modal.appendChild(host);
+    }
+    modal.scrollTop = 0;
+    return { modal, host };
+  };
+  const showHowto = el => { stop?.(); stop = null; const { modal, host } = hostOf(el); modal.classList.remove('ski-modal'); host.innerHTML = skiHowtoHtml(); };
+  const start = el => {
+    stop?.();
+    const { modal, host } = hostOf(el);
+    stop = runRace(modal, (me, ghost, target) => {
+      stop?.(); stop = null;
+      modal.classList.remove('ski-modal');
+      host.innerHTML = endHtml(me, ghost, target);
+    });
+  };
   return {
     actions: {
-      'ski-go': el => {
-        if (!c.state.isAdmin) return;
-        stop?.();
-        const modal = el.closest('.modal');
-        let host = modal.querySelector('.ski-host');
-        if (!host) {
-          [...modal.children].forEach(n => { if (!n.classList.contains('modal-close')) n.remove(); });
-          host = document.createElement('div'); host.className = 'ski-host'; modal.appendChild(host);
-        }
-        modal.scrollTop = 0;
-        stop = runRace(modal, (me, ghost, target) => {
-          stop?.(); stop = null;
-          modal.classList.remove('ski-modal');
-          host.innerHTML = endHtml(me, ghost, target);
-        });
-      },
+      // Premier départ sur cet appareil : la page « Comment jouer » s'affiche d'abord
+      'ski-go': el => { if (c.state.isAdmin) (howtoSeen() ? start(el) : showHowto(el)); },
+      'ski-start': el => { if (c.state.isAdmin) { markHowto(); start(el); } },
+      'ski-howto': el => { if (c.state.isAdmin) showHowto(el); },
     },
     onClose: () => stop?.(),
   };

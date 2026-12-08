@@ -2308,8 +2308,8 @@ html[data-theme="dark"] .sty-trend-h small, html[data-theme="dark"] .sty-hint { 
 .sk-gap { text-align: right; padding-right: 48px; }
 .sk-gap .g { font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .sk-gap .g.bad { color: #ff8a8a; } .sk-gap .g.good { color: #6fe3b9; }
-.sk-scene { position: relative; margin: 0 12px; border-radius: 22px; overflow: hidden; flex: none; }
-.sk-scene svg { display: block; width: 100%; height: auto; }
+.sk-scene { position: relative; margin: 0 12px; border-radius: 22px; overflow: hidden; flex: 1 1 auto; min-height: 230px; max-height: 390px; }
+.sk-scene svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .sk-banner { position: absolute; left: 10px; top: 10px; background: rgba(11, 29, 46, .78); color: #fff; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
 .sk-banner.down { background: rgba(245, 196, 81, .9); color: #3d2a00; }
 .sk-banner.down.on { background: #f5c451; }
@@ -2317,17 +2317,6 @@ html[data-theme="dark"] .sty-trend-h small, html[data-theme="dark"] .sty-hint { 
 .sk-count { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 64px; font-weight: 700; color: #0b1d2e; text-shadow: 0 2px 0 #fff; background: rgba(255, 255, 255, .25); }
 .sk-track { padding: 10px 18px 0; }
 .sk-track .row { font-size: 12px; color: rgba(255, 255, 255, .65); font-weight: 600; margin-bottom: 4px; }
-.sk-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 18px; }
-.sk-gauge { background: rgba(255, 255, 255, .07); border-radius: 16px; padding: 9px 12px; }
-.sk-gauge small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-.sk-gauge b { font-family: var(--display); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sk-gauge b.red { color: #ff8a8a; }
-.sk-bar { position: relative; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, .12); margin-top: 5px; overflow: hidden; }
-.sk-bar .zone { position: absolute; top: 0; bottom: 0; background: rgba(111, 227, 185, .45); }
-.sk-bar .red { position: absolute; top: 0; bottom: 0; right: 0; background: rgba(255, 90, 90, .5); }
-.sk-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #fff; width: 0; }
-.sk-bar .fill.red { background: #ff8a8a; }
-.sk-bar .needle { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; transition: left .12s; }
 .sk-hint { text-align: center; font-size: 13px; color: rgba(255, 255, 255, .75); padding: 0 24px; margin: 2px 0; min-height: 20px; }
 .sk-hint b { color: #f5c451; } .sk-hint b.neg { color: #ff8a8a; }
 .sk-pads { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 16px calc(14px + var(--safe-b)); }
@@ -2372,7 +2361,7 @@ html[data-theme="dark"] .sty-live-prono { color: var(--text); border-top-color: 
 .sty-live-card li { padding: 6px 0; }
 /* Boucle du jour : retours de jeu (note de chaque pas, série, intermédiaires, cœur dans le rouge) */
 .sk-pops { position: absolute; inset: 0; pointer-events: none; }
-.sk-pop { position: absolute; top: 24%; left: 50%; padding: 3px 12px; border-radius: 999px; background: rgba(11, 29, 46, .78); font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .03em; color: #fff; white-space: nowrap; animation: sk-pop .65s ease-out forwards; }
+.sk-pop { position: absolute; bottom: 196px; left: 50%; padding: 3px 12px; border-radius: 999px; background: rgba(11, 29, 46, .78); font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: .03em; color: #fff; white-space: nowrap; animation: sk-pop .65s ease-out forwards; }
 .sk-pop.parfait { color: #f5c451; }
 .sk-pop.bon { color: #6fe3b9; }
 .sk-pop.vite, .sk-pop.faux { color: #ff8a8a; }
@@ -2393,3 +2382,22 @@ html[data-theme="dark"] .sty-live-prono { color: var(--text); border-top-color: 
 .sk-stats span { display: flex; flex-direction: column; font-size: 11.5px; color: var(--muted); font-weight: 600; }
 .sk-stats b { font-family: var(--display); font-size: 22px; color: var(--ink); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .sk-pop, .sk-inter.show, .ski.in-red .sk-scene { animation: none; } }
+.sk-heart { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(11, 29, 46, .82); color: #fff; padding: 5px 11px 5px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.sk-heart i { font-style: normal; color: #ff8a8a; font-size: 15px; display: inline-block; animation: sk-heart .5s ease-in-out infinite; }
+.sk-heart b { font-family: var(--display); font-size: 19px; font-weight: 600; line-height: 1; }
+.sk-heart b::after { content: ' bpm'; font-family: var(--font); font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, .6); }
+.sk-heart.high { background: rgba(160, 40, 50, .85); }
+.sk-heart.red { background: #d7263d; }
+.sk-heart.red i { color: #fff; }
+@keyframes sk-heart { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.35); } 35% { transform: scale(1.1); } }
+.sk-pad.next.beat { background: rgba(111, 227, 185, .22); border-color: #6fe3b9; color: #6fe3b9; }
+.sk-pad.next.beat .k { color: #6fe3b9; }
+.sk-how { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.sk-how li { display: flex; gap: 12px; align-items: center; padding: 10px; }
+.sk-how-ill { width: 118px; flex: none; height: auto; display: block; border-radius: 14px; }
+.sk-how b { display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--text); }
+.sk-how b span { width: 20px; height: 20px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 11.5px; display: grid; place-items: center; flex: none; }
+.sk-how p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.sk-how p b { display: inline; font-size: inherit; }
+html[data-theme="dark"] .sk-how b span { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .sk-heart i { animation: none; } }
