@@ -1987,9 +1987,9 @@ html[data-slide] .main { animation: none; }
 /* ------------------------------------------------------------ Mode sombre (suit le réglage de l'iPhone) */
 /* ------------------------------------------------------------ Mode sombre : html[data-theme="dark"] (choix Auto / Clair / Sombre dans Plus) */
 html[data-theme="dark"] {
-    --bg: #0f1012; --surface: #18191c; --surface-2: #1d1e21; --surface-3: #242528; --line: #2a2b2e;
+    --bg: #0a1622; --surface: #13212f; --surface-2: #182838; --surface-3: #1f3244; --line: #26394b;
     --text: #e8eef4; --text-2: #c9d5e0; --muted: #9cadbd;
-    --ink: #eef4fa; --accent: #57aef0; --accent-soft: rgba(74, 168, 236, .16); --ice: #1d1e21;
+    --ink: #eef4fa; --accent: #57aef0; --accent-soft: rgba(74, 168, 236, .16); --ice: #16293a;
     --red: #ff5a6e; --red-soft: rgba(255, 90, 110, .14); --green: #3ccf9b; --green-soft: rgba(60, 207, 155, .14);
     --amber: #f2b33d; --amber-soft: rgba(242, 179, 61, .16); --gold: #ebc35e; --gold-soft: rgba(235, 195, 94, .16);
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
@@ -2003,7 +2003,7 @@ html[data-theme="dark"] .ptr { background: var(--surface-3); }
 html[data-theme="dark"] .page-band, html[data-theme="dark"] .auth.has-photo { background: var(--bg); }
 html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { color: var(--text); }
 /* Écrans clairs (chargement, story) : passent en bleu nuit */
-html[data-theme="dark"] .center-screen, html[data-theme="dark"] .modal.full.story { background: radial-gradient(120% 80% at 50% 0%, #1a2d40 0%, #0f1f2e 55%, #0f1012 100%); color: var(--text); }
+html[data-theme="dark"] .center-screen, html[data-theme="dark"] .modal.full.story { background: radial-gradient(120% 80% at 50% 0%, #1a2d40 0%, #0f1f2e 55%, #0a1622 100%); color: var(--text); }
 html[data-theme="dark"] .center-screen .logo-mark { background: var(--surface-3); border-color: var(--line); color: var(--text); }
 html[data-theme="dark"] .modal.full.story .modal-close { background: rgba(255, 255, 255, .1); color: var(--text); }
 html[data-theme="dark"] .sty-center h1, html[data-theme="dark"] .sty-stats b, html[data-theme="dark"] .sty-mini b, html[data-theme="dark"] .sty-podium .nm, html[data-theme="dark"] .sty-podium .step .rk, html[data-theme="dark"] .sty-rest li, html[data-theme="dark"] .sty-rules b, html[data-theme="dark"] .sty-trend-h, html[data-theme="dark"] .sty-trend li b, html[data-theme="dark"] .sty-start { color: var(--text); }
@@ -2017,15 +2017,15 @@ html[data-theme="dark"] .pp-prev.pp-empty .pp-edit { background: var(--surface-3
 html[data-theme="dark"] .tir-photo { background: var(--surface-2); }
 html[data-theme="dark"] .modal { background: var(--surface); color: var(--text); }
 html[data-theme="dark"] .toast { background: var(--surface-3); color: var(--text); }
-html[data-theme="dark"] .sty-tir, html[data-theme="dark"] .sty-alertes, html[data-theme="dark"] .sty-bilan, html[data-theme="dark"] .sty-globes, html[data-theme="dark"] .sty-evenement, html[data-theme="dark"] .sty-page.sty-course { background: radial-gradient(110% 50% at 50% 14%, #1d3349 0%, rgba(29, 51, 73, 0) 70%), linear-gradient(180deg, #0f1f2e, #0f1012); }
-html[data-theme="dark"] .sty-alertes, html[data-theme="dark"] .sty-bilan, html[data-theme="dark"] .sty-globes, html[data-theme="dark"] .sty-evenement { background: radial-gradient(110% 50% at 50% 14%, #33291a 0%, rgba(51, 41, 26, 0) 70%), linear-gradient(180deg, #121d29, #0f1012); }
+html[data-theme="dark"] .sty-tir, html[data-theme="dark"] .sty-alertes, html[data-theme="dark"] .sty-bilan, html[data-theme="dark"] .sty-globes, html[data-theme="dark"] .sty-evenement, html[data-theme="dark"] .sty-page.sty-course { background: radial-gradient(110% 50% at 50% 14%, #1d3349 0%, rgba(29, 51, 73, 0) 70%), linear-gradient(180deg, #0f1f2e, #0a1622); }
+html[data-theme="dark"] .sty-alertes, html[data-theme="dark"] .sty-bilan, html[data-theme="dark"] .sty-globes, html[data-theme="dark"] .sty-evenement { background: radial-gradient(110% 50% at 50% 14%, #33291a 0%, rgba(51, 41, 26, 0) 70%), linear-gradient(180deg, #121d29, #0a1622); }
 html[data-theme="dark"] .sty-bars i { background: rgba(255, 255, 255, .18); }
 html[data-theme="dark"] .sty-bars i::after { background: #fff; }
 html[data-theme="dark"] .sty-foot { background: linear-gradient(180deg, rgba(10, 22, 34, 0), rgba(10, 22, 34, .92) 40%); }
 html[data-theme="dark"] .res-tabs, html[data-theme="dark"] .toolbar .seg, html[data-theme="dark"] .main > .seg { background: rgba(19, 33, 47, .82) !important; }
-html[data-theme="dark"] .seg button.active, html[data-theme="dark"] .res-tabs a.active { background: #2c2d31; }
+html[data-theme="dark"] .seg button.active, html[data-theme="dark"] .res-tabs a.active { background: #2d4560; }
 html[data-theme="dark"] .st-list li.me .st-row, html[data-theme="dark"] .sty-rest li.me { background: #1b3550; }
-html[data-theme="dark"] .globes-card { background: linear-gradient(160deg, #15263a 0%, #18191c 100%); }
+html[data-theme="dark"] .globes-card { background: linear-gradient(160deg, #15263a 0%, #13212f 100%); }
 html[data-theme="dark"] .avatar { background: linear-gradient(150deg, #2a4258, #1d3245); color: #cfe0ee; }
 html[data-theme="dark"] .avatar.m { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px rgba(74, 168, 236, .6); }
 html[data-theme="dark"] .avatar.f { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px rgba(255, 90, 110, .55); }
@@ -2050,7 +2050,7 @@ html[data-theme="dark"] .sty-lead, html[data-theme="dark"] .sty-mini { color: va
 html[data-theme="dark"] .sty-wind, html[data-theme="dark"] .sty-wind b { color: var(--text); }
 html[data-theme="dark"] .tir-special, html[data-theme="dark"] .sty-event .sty-count { color: #f2c76a; }
 html[data-theme="dark"] .gage-lantern small { color: #ff7d8d; }
-html[data-theme="dark"] .tuto { background: radial-gradient(120% 80% at 50% 0%, #1a2d40 0%, #0f1f2e 55%, #0f1012 100%); color: var(--text); }
+html[data-theme="dark"] .tuto { background: radial-gradient(120% 80% at 50% 0%, #1a2d40 0%, #0f1f2e 55%, #0a1622 100%); color: var(--text); }
 html[data-theme="dark"] .tuto-slide h1, html[data-theme="dark"] .tuto-slide h2 { color: var(--ink); }
 html[data-theme="dark"] .tuto-slide p, html[data-theme="dark"] .center-screen .muted, html[data-theme="dark"] .sd .onboard .page-head .eyebrow { color: var(--text-2); }
 html[data-theme="dark"] .tuto-skip { color: var(--muted); }
@@ -2064,7 +2064,7 @@ html[data-theme="dark"] .pl-row.ko .pl-m { color: var(--muted); }
 html[data-theme="dark"] .pl-row.ko { opacity: 1; }
 html[data-theme="dark"] .more-item:not(.danger) .ico:first-child, html[data-theme="dark"] .card-head h2 .ico, html[data-theme="dark"] .ntf-entry .ico:first-child, html[data-theme="dark"] .empty-ico, html[data-theme="dark"] .ntf-badge { color: var(--accent); }
 html[data-theme="dark"] .ntf-badge { background: rgba(255, 255, 255, .08); }
-html[data-theme="dark"] .theme-seg button.active { background: #2c2d31; color: #fff; }
+html[data-theme="dark"] .theme-seg button.active { background: #2d4560; color: #fff; }
 html[data-theme="dark"] .hero-prono .hm-k, html[data-theme="dark"] .hero-prono .hm-sub2 { color: #e0bd6a; }
 html[data-theme="dark"] .race-king { background: linear-gradient(135deg, #2b2615, #221d10); color: var(--text); }
 html[data-theme="dark"] .race-thumb .race-emblem.champ, html[data-theme="dark"] .up-img .race-emblem.champ { background: #2b2615; }
@@ -2082,7 +2082,7 @@ html[data-theme="dark"] .gage-rank { color: #ff7d8d; }
 html[data-theme="dark"] .gage-list li.lead .gage-pos { background: #1f6fb2; }
 html[data-theme="dark"] .hint { color: #bfe0f7; }
 html[data-theme="dark"] .hint.warn { color: var(--amber); }
-html[data-theme="dark"] .trophy.last { background: linear-gradient(160deg, #18191c, #2a1820); }
+html[data-theme="dark"] .trophy.last { background: linear-gradient(160deg, #13212f, #2a1820); }
 html[data-theme="dark"] .pp-prev.pp-empty { color: var(--text-2); border-color: rgba(255, 255, 255, .22); }
 html[data-theme="dark"] .sty-label { color: var(--text-2); }
 html[data-theme="dark"] .sty-trend-h small, html[data-theme="dark"] .sty-hint { color: var(--muted); }

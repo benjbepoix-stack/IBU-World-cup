@@ -135,7 +135,7 @@ const themePref = () => { try { return localStorage.getItem(THEME_KEY) || 'light
 function applyTheme() {
   const p = themePref(), dark = p === 'dark' || (p === 'auto' && !!darkMq?.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f1012' : '#0c1620');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a1622' : '#0c1620');
 }
 function setTheme(p) { try { localStorage.setItem(THEME_KEY, p); } catch { /* stockage indisponible */ } applyTheme(); }
 darkMq?.addEventListener?.('change', applyTheme);
