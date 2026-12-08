@@ -2351,3 +2351,22 @@ html[data-theme="dark"] .sty-trend-h small, html[data-theme="dark"] .sty-hint { 
 .sk-splits-note { text-align: center; font-size: 12.5px; color: rgba(255, 255, 255, .6); margin: 8px 0 16px; }
 .ski-host { height: 100%; }
 .btn.sk-again { background: #f5c451; color: #3d2a00; }
+/* Pop-up de lancement : course en direct (pastille rouge pulsée, bordure rouge sur le bandeau, mes biathlètes en piste) */
+.sty-live-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 99px; background: #e5243b; color: #fff; font: 700 12px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; text-shadow: none; box-shadow: 0 4px 14px rgba(229, 36, 59, .45); }
+.sty-live-pill i, .sty-live-dot { position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.sty-live-dot { background: #e5243b; margin: 0 6px; }
+.sty-live-pill i::after, .sty-live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: live-ping 1.4s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes live-ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+.v-live .sty-banner { box-shadow: 0 0 0 3px #e5243b, 0 16px 36px rgba(229, 36, 59, .28); animation: live-glow 2.4s ease-in-out infinite; }
+@keyframes live-glow { 50% { box-shadow: 0 0 0 3px #e5243b, 0 16px 44px rgba(229, 36, 59, .5); } }
+.v-live .sty-banner::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(229, 36, 59, .22), transparent 40%); }
+.sty-live-card { box-shadow: 0 0 0 1.5px rgba(229, 36, 59, .35), 0 6px 18px rgba(229, 36, 59, .1); }
+.sty-live-card .sty-trend-h .sty-live-dot { margin: 0 4px 0 2px; }
+.sty-live-prono { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px -14px 0; padding: 9px 14px 8px; border-top: 1px solid rgba(12, 32, 51, .07); font-size: 13px; color: #0c1620; }
+.sty-live-prono span { color: #6c7e8f; font-size: 12.5px; margin-right: 4px; }
+.sty-live-prono i { font-style: normal; font-weight: 700; font-size: 11px; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; background: #ffd23f; color: #0c1620; }
+.sty-live-prono i.m2 { background: #d5dde6; } .sty-live-prono i.m3 { background: #e7b98a; }
+.sty-live-prono b { margin-right: 6px; }
+html[data-theme="dark"] .sty-live-prono { color: var(--text); border-top-color: rgba(255, 255, 255, .08); }
+@media (prefers-reduced-motion: reduce) { .sty-live-pill i::after, .sty-live-dot::after, .v-live .sty-banner { animation: none; } }
+.sty-live-card li { padding: 6px 0; }
