@@ -4,7 +4,7 @@
 import { esc, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { BADGES } from '../core/league-extras.js';
 import { avatar, userAvatar, raceTitle, picto, flag } from '../ui.js';
-import { celebrate, haptic } from '../core/fx.js';
+import { haptic } from '../core/fx.js';
 
 const SEEN = 'lpg-wrapped-seen';
 const seenKey = L => `${SEEN}-${L.ds}-${L.settings.season}`;
@@ -173,7 +173,6 @@ export function openWrapped(c) {
     haptic();
     // Un petit retour à chaque cible touchée
     if (P[i].shots) for (let s = 0; s < P[i].shots; s++) shotT.push(setTimeout(() => haptic(), 520 + s * 300));
-    if (P[i].confetti || P[i].last) shotT.push(setTimeout(() => celebrate('confetti'), P[i].last ? 900 : 1300));
   };
   markSeen(L);
   const card = P[P.length - 1];

@@ -5,7 +5,6 @@
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart } from '../core/utils.js';
-import { celebrate } from '../core/fx.js';
 import { FORMATS, NATIONS, IBU_POINTS } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
@@ -261,9 +260,6 @@ function pageRecap(L, { force = false } = {}) {
   return { key: 'bilan', label: showRecap ? `${picto('trophy', { size: 18 })} Étape précédente` : `${picto('star', { size: 18 })} La semaine`, html: `<div class="sty-center top">${body}</div>`,
     onShow: () => {
       if (showWeekly) markSeen(L, 'semaine', weeklyId(L));
-      // Le joueur sur le podium de l'étape : neige qui tombe quand sa marche apparaît
-      const mine = showRecap ? ls.ranking.slice(0, 3).findIndex(x => x.uid === L.me?.uid) : -1;
-      if (mine >= 0 && ls.ranking[0]?.pts > 0) { const m = Math.max(0, ls.ranking.length - 3), gap = Math.min(140, 900 / Math.max(1, m)); setTimeout(() => { if (document.querySelector('.sty-bilan.on')) celebrate('snow', { duration: 4200 }); }, [m * gap + 900, m * gap + 450, m * gap][mine] + 500); }
     } };
 }
 
