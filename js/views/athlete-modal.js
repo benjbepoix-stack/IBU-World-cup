@@ -39,7 +39,7 @@ export function athleteModalHtml(L, id) {
     </div>
     <div class="stats-grid sm">
       ${stat('Prix actuel', fmtM(a.price), trend(a.history), 'blue')}
-      ${stat('Points saison', fmtPts(s.points || 0), `${s.races || 0} course(s)`)}
+      ${stat('Points en individuel', fmtPts(s.indivPoints || 0), `${s.races || 0} course(s) individuelle(s)`)}
       ${stat('Victoires / podiums', `${s.wins || 0} / ${s.podiums || 0}`, `${s.top10 || 0} top 10`)}
       ${stat('Fautes moy.', s.avgMisses ?? '—', `Recruté par ${s.owners || 0} participant(s)`)}
     </div>
