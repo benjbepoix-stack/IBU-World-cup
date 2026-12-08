@@ -30,7 +30,53 @@ export const RECAP_DAYS = 2;   // bilan affiché jusqu'au soir du 2e jour après
 const weeklyId = L => L.weekly ? String(L.weekly.from) : null;
 
 /* ---------- Pages ---------- */
+// Course en direct : entre le départ et les résultats officiels. Durée maximale par format (minutes),
+// pour ne pas rester « en direct » si les résultats tardent à arriver.
+const LIVE_MIN = { sprint: 75, pursuit: 65, individual: 110, shortIndividual: 85, mass: 60, relay: 105, mixedRelay: 100, singleMixed: 65 };
+export function liveRace(L) {
+  const t = L.now;
+  return (L.raceList || []).filter(r => r.start && r.start <= t && t < r.start + (LIVE_MIN[r.format] || 90) * 60e3
+    && r.status !== 'cancelled' && r.status !== 'finished' && !(r.hasResult && !r.provisional)).pop() || null;
+}
+const ago = (from, now) => { const m = Math.max(0, Math.round((now - from) / 60e3)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+
+// Mes biathlètes (ou mes nations en relais) dans la course en direct, avec le classement provisoire s'il est déjà publié
+function liveCard(L, r) {
+  const roster = (L.me?.roster || []).map(x => x.athlete ? { id: x.id, ...x.athlete } : null).filter(Boolean);
+  const rows = r.hasResult ? normalizeRows(r, L.results[r.id]) : [];
+  const relay = FORMATS[r.format]?.relay;
+  const sl = L.startLists?.[r.id]?.ids;
+  const pos = k => k ? `<span class="sty-start">${k}<sup>${k === 1 ? 'er' : 'e'}</sup></span>` : '';
+  let items = [], title;
+  if (relay) {
+    title = 'Tes nations en piste';
+    const byNat = {};
+    roster.filter(a => r.gender === 'X' || a.gender === r.gender).forEach(a => (byNat[a.nation] ||= []).push(a));
+    items = Object.entries(byNat).map(([n, l]) => ({ n, l, rank: rows.find(x => x.nation === n && x.rank)?.rank || null }))
+      .sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99) || y.l.length - x.l.length)
+      .map(x => `<li><span class="sty-flag">${flag(x.n)}</span><span class="grow"><b>${esc(NATIONS[x.n] || x.n)}</b><small>${x.l.map(a => esc(a.name.split(' ').slice(-1)[0])).join(', ')}</small></span>${pos(x.rank)}</li>`);
+  } else {
+    title = 'Tes biathlètes en piste';
+    let team = roster.filter(a => a.gender === r.gender);
+    if (rows.length) team = team.filter(a => rows.some(x => x.athleteId === a.id));
+    else if (sl?.length) team = team.filter(a => sl.includes(a.id));
+    items = team.map(a => { const row = rows.find(x => x.athleteId === a.id); return { a, row, rank: row?.status === 'OK' ? row.rank : null }; })
+      .sort((x, y) => (x.rank ?? 999) - (y.rank ?? 999))
+      .map(({ a, row, rank }) => `<li>${avatar(a, 28)}<span class="grow"><b>${esc(a.name)} ${flag(a.nation)}</b><small>${row ? (row.status !== 'OK' ? esc(row.status === 'DNF' ? 'Abandon' : row.status) : row.misses != null ? `${row.misses} faute${row.misses > 1 ? 's' : ''}` : 'En course') : 'En course'}</small></span>${pos(rank)}</li>`);
+  }
+  const sub = rows.length ? 'classement provisoire' : 'départ donné';
+  const body = items.length ? `<ol>${items.join('')}</ol>` : `<p class="sty-hint">${relay ? 'Aucune de tes nations n\'est au départ.' : 'Aucun de tes biathlètes n\'est au départ.'}</p>`;
+  // Mon pronostic sur cette course, pour suivre en direct
+  const pred = L.predictions?.[r.id]?.[L.me?.uid];
+  const pod = Array.isArray(pred?.podium) ? pred.podium : pred?.podium ? Object.values(pred.podium) : [];
+  const nm = id => { const a = L.athletes[id]; return a ? esc(a.name.split(' ').slice(-1)[0]) : esc(relay ? (NATIONS[id] || id) : '?'); };
+  const prono = pod.filter(Boolean).length ? `<div class="sty-live-prono"><span>Ton prono</span>${pod.map((id, i) => id ? `<i class="m${i + 1}">${i + 1}</i><b>${nm(id)}</b>` : '').join('')}</div>` : '';
+  return `<div class="sty-trend sty-live-card"><div class="sty-trend-h"><span class="sty-live-dot" aria-hidden="true"></span><b>${title}</b><small>${sub}</small></div>${body}${prono}</div>`;
+}
+
 function pageRace(L, isAdmin) {
+  const live = L.me ? liveRace(L) : null;
+  if (live) return pageLive(L, live);
   const me = L.me, r = L.nextRace, st = r?.stage || L.nextStage;
   const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
   const n = (L.participants || []).length;
@@ -134,7 +180,7 @@ function trendCard(L, r) {
 }
 
 // Duel avec le joueur juste devant (ou le 2e si je suis 1er), puis la tendance de la course
-function pageRaceDuel(L, { ls, edit, head, rank, r }) {
+function pageRaceDuel(L, { ls, edit, head, rank, r, live = false }) {
   const me = L.me;
   const sorted = [...(L.participants || [])].sort((a, b) => (b.general || 0) - (a.general || 0));
   const i = sorted.findIndex(p => p.uid === me.uid), rival = i > 0 ? sorted[i - 1] : sorted[1];
@@ -146,7 +192,18 @@ function pageRaceDuel(L, { ls, edit, head, rank, r }) {
       <span class="vs">${ahead ? '+' : '−'}${fmtPts(gap)}<small>pts</small></span>
       <span class="who">${userAvatar(rival, 44)}<b>${esc(rival.name)}</b><small>${rival.rank_general}<sup>${rival.rank_general === 1 ? 'er' : 'e'}</sup></small></span></div>
     <p>${ahead ? `Garde ta couronne : <b>${esc(rival.name)}</b> est à ${fmtPts(gap)} pts.` : `Il te manque <b>${fmtPts(gap)} pts</b> pour passer ${esc(rival.name)}.`}</p></div>` : '';
-  return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${duel}${trendCard(L, r)}</div>` };
+  return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${live ? liveCard(L, r) + duel : duel + trendCard(L, r)}</div>` };
+}
+
+// Page 1 pendant une course : bandeau « En direct », mes biathlètes en piste, puis le duel
+function pageLive(L, r) {
+  const st = r.stage;
+  const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
+  const head = `<span class="sty-live-pill"><i aria-hidden="true"></i>En direct${r.championship ? ' · Mondiaux' : ''}</span><h1>${esc(raceTitle(r))}</h1>
+       <p class="sty-where">${st ? `${esc(stageTitle(st))}${st.country ? ' ' + flag(st.country) : ''} · ` : ''}départ ${esc(fmtHour(r.start))}</p>
+       <span class="sty-count">${icon('clock', 15)} Course lancée depuis ${ago(r.start, L.now)}</span>`;
+  const duel = pageRaceDuel(L, { ls, edit: '', head, rank: L.me.rank_general, r, live: true });
+  return { ...duel, key: 'course v-duel v-live', label: 'Le Petit Globe · en direct' };
 }
 
 export function pageTir(L) {
