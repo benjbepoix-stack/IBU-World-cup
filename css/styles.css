@@ -2308,7 +2308,7 @@ html[data-theme="dark"] .sty-trend-h small, html[data-theme="dark"] .sty-hint { 
 .sk-gap { text-align: right; padding-right: 48px; }
 .sk-gap .g { font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .sk-gap .g.bad { color: #ff8a8a; } .sk-gap .g.good { color: #6fe3b9; }
-.sk-scene { position: relative; margin: 0 12px; border-radius: 22px; overflow: hidden; flex: 1 1 auto; min-height: 230px; max-height: 390px; }
+.sk-scene { position: relative; margin: 0 12px; border-radius: 22px; overflow: hidden; flex: 1 1 auto; min-height: 230px; max-height: 470px; }
 .sk-scene svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .sk-banner { position: absolute; left: 10px; top: 10px; background: rgba(11, 29, 46, .78); color: #fff; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
 .sk-banner.down { background: rgba(245, 196, 81, .9); color: #3d2a00; }
@@ -2383,7 +2383,7 @@ html[data-theme="dark"] .sty-live-prono { color: var(--text); border-top-color: 
 html[data-theme="dark"] .sk-how b span { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .sk-heart i { animation: none; } }
 /* Boucle du jour v4 : jauge d'effort à un bouton + sprint */
-.sk-gauge { position: absolute; left: 50%; bottom: 190px; width: min(64%, 240px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
+.sk-gauge { position: absolute; left: 50%; bottom: max(52%, 196px); width: min(64%, 240px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
 .sk-gtrack { position: relative; width: 100%; height: 16px; border-radius: 9px; background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 2px rgba(11, 29, 46, .55), 0 4px 14px rgba(11, 29, 46, .25); overflow: visible; }
 .sk-gtrack .zone { position: absolute; top: 2px; bottom: 2px; background: rgba(15, 148, 112, .22); }
 .sk-gtrack .fill { position: absolute; left: 2px; top: 3px; bottom: 3px; border-radius: 6px; background: linear-gradient(90deg, #b9d6ec, #5f9bcb); max-width: calc(100% - 4px); }
