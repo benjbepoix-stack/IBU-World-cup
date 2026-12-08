@@ -34,17 +34,22 @@ const SNOWS = [
 
 // Un skieur : état + une fonction pas() + une fonction avance(dt)
 export function makeSkier(snow) {
-  const s = { pos: 0, v: 0, hr: 125, last: 0, side: null, red: false, tuck: false, interval: 0, t: 0, splits: { montee: 0, plat: 0, descente: 0 }, faux: 0 };
+  const s = { pos: 0, v: 0, hr: 125, combo: 0, bestCombo: 0, perfect: 0, steps: 0, last: 0, side: null, red: false, tuck: false, interval: 0, t: 0, splits: { montee: 0, plat: 0, descente: 0 }, faux: 0 };
   s.step = (side, now) => {
     const sec = section(s.pos);
-    if (side === s.side) { s.v *= .92; s.faux++; return 'faux'; }                 // deux fois le même pied : faux pas
+    if (side === s.side) { s.v *= .92; s.faux++; s.combo = 0; return { rate: 'faux' }; }   // deux fois le même pied : faux pas
     const dt = s.last ? now - s.last : IDEAL[sec];
     s.last = now; s.lastT = s.t; s.side = side; s.interval = dt;
     const ideal = IDEAL[sec];
     const q = Math.max(dt > ideal ? .6 : .35, Math.exp(-(((dt - ideal) / (ideal * .6)) ** 2)));   // trop lent : moins de poussées ; trop vite : poussées courtes
-    s.v += PUSH[sec] * q * (s.red ? .6 : 1);
+    // Série de bons pas : chaque pas propre ajoute 1 % de poussée (jusqu'à +12 %)
+    s.combo = q > .8 && !s.red ? s.combo + 1 : 0;
+    s.bestCombo = Math.max(s.bestCombo, s.combo); s.steps++;
+    if (q > .93) s.perfect++;
+    s.v += PUSH[sec] * q * (s.red ? .6 : 1) * (1 + Math.min(.12, s.combo * .01));
     s.hr = Math.min(200, s.hr + 1.6 * Math.min(6, (ideal / Math.max(.08, dt)) ** 3));
-    return q > .8 ? 'bon' : 'moyen';
+    const rate = q > .93 ? 'parfait' : q > .8 ? 'bon' : dt < ideal ? 'vite' : 'lent';
+    return { rate, q };
   };
   s.advance = dt => {
     const sec = section(s.pos);
@@ -140,9 +145,12 @@ function sceneSvg() {
       <line x1="-420" y1="10" x2="420" y2="10" stroke="#c8d8e6" stroke-width="2"/>
       <line x1="-420" y1="22" x2="420" y2="22" stroke="#c8d8e6" stroke-width="1.5" stroke-dasharray="14 10"/>
       <g id="sk-flags">${flags}</g>
+      <g id="sk-arch"><path d="M-46 0 V-92 Q0 -112 46 -92 V0" fill="none" stroke="#0b1d2e" stroke-width="6"/><rect x="-44" y="-104" width="88" height="20" rx="4" fill="#d7263d"/><text x="0" y="-89.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter, sans-serif" letter-spacing="1.5">ARRIVÉE</text>
+        <g fill="#0b1d2e">${[...Array(6)].map((_, i) => `<rect x="${-44 + i * 16}" y="-6" width="8" height="8"/><rect x="${-36 + i * 16}" y="2" width="8" height="8"/>`).join('')}</g></g>
       <g id="sk-ghost"></g><g id="sk-me"></g>
     </g>
     <g id="sk-lines" opacity="0">${lines}</g>
+    <g id="sk-flakes" fill="#fff">${[...Array(28)].map(() => `<circle r="${(1 + Math.random() * 1.8).toFixed(1)}" opacity="${(.5 + Math.random() * .5).toFixed(2)}"/>`).join('')}</g>
   </svg>`;
 }
 
@@ -175,7 +183,8 @@ function raceHtml(snow, target) {
     <div class="sk-hud"><div><small>Chrono</small><span class="t" id="sk-t">0'00"0</span></div>
       <div class="sk-gap"><small>Fantôme · à battre ${fmt(target)}</small><span class="g" id="sk-gap">±0,0 s</span></div></div>
     <div class="sk-scene">${sceneSvg()}<span class="sk-banner" id="sk-banner"></span><span class="sk-speed" id="sk-kmh">0 km/h</span>
-      <div class="sk-count" id="sk-count">3</div></div>
+      <div class="sk-count" id="sk-count">3</div><div class="sk-pops" id="sk-pops"></div>
+      <span class="sk-combo" id="sk-combo" hidden></span><div class="sk-inter" id="sk-inter" hidden></div></div>
     <div class="sk-track"><div class="row between"><span id="sk-dist">0 m</span><span>❄ ${esc(snow.label)}</span><span>${LEN} m</span></div>${svg}</div>
     <div class="sk-gauges">
       <div class="sk-gauge"><small>Rythme</small><b id="sk-cad">—</b><div class="sk-bar"><span class="zone" style="left:37%;width:28%"></span><span class="needle" id="sk-needle" style="left:0%"></span></div></div>
@@ -201,6 +210,7 @@ function endHtml(me, ghost, target) {
     <div class="sk-win ${win ? '' : 'miss'}">${win ? '✓ Sous le temps à battre' : `✗ ${fmtGap(me.t - target)} sur le temps à battre`}</div>
     <p class="muted small keep" style="margin-top:10px">${gap <= 0 ? `Tu bats le fantôme de <b class="pos">${fmtGap(gap).slice(1)}</b>.` : `Le fantôme finit <b class="neg">${fmtGap(gap).slice(1)}</b> devant toi.`}
       ${newBest && best ? ' Nouveau meilleur temps sur cet appareil.' : ''}${me.faux ? ` ${me.faux} faux pas.` : ''}</p>
+    <div class="sk-stats"><span><b>${me.steps ? Math.round(me.perfect / me.steps * 100) : 0} %</b>pas parfaits</span><span><b>×${me.bestCombo}</b>meilleure série</span><span><b>${Math.round(me.maxKmh || 0)}</b>km/h max</span></div>
     <p class="muted small keep">Démo : en vrai, passer sous le temps à battre rapporterait des points.</p>
   </div>
   <div class="sk-splits">${['montee', 'plat', 'descente'].map(split).join('')}</div>
@@ -222,7 +232,15 @@ function runRace(modal, onEnd) {
   const prof = profileSvg(357, 50, true);
   const pads = [...box.querySelectorAll('.sk-pad')];
   const trees = [...box.querySelectorAll('.sk-tree')], flags = [...box.querySelectorAll('.sk-flag')];
-  let raf = 0, over = false, started = false, t0 = 0, last = 0, k = 0, kTarget = 0, gi = 0, flash = '', flashT = 0;
+  let raf = 0, over = false, started = false, t0 = 0, last = 0, k = 0, kTarget = 0, gi = 0, flash = '', flashT = 0, prevSec = 'plat', interT = 0;
+  const flakes = [...box.querySelectorAll('#sk-flakes circle')].map(c => ({ c, x: Math.random() * SW, y: Math.random() * SH, v: 18 + Math.random() * 30 }));
+  const pops = $('sk-pops');
+  const RATES = { parfait: 'Parfait !', bon: 'Bien', vite: 'Trop vite', lent: 'Trop lent', faux: 'Faux pas' };
+  const pop = (rate, side) => {
+    const el = document.createElement('span');
+    el.className = `sk-pop ${rate} ${side === 'G' ? 'l' : 'r'}`; el.textContent = RATES[rate];
+    pops.replaceChildren(el); setTimeout(() => el.remove(), 650);   // une seule note à la fois, au-dessus du skieur
+  };
 
   const press = side => {
     held[side] = true;
@@ -230,8 +248,9 @@ function runRace(modal, onEnd) {
     me.tuck = held.G && held.D;
     if (me.tuck) return;
     const r = me.step(side, performance.now() / 1000);
+    pop(r.rate, side);
     kTarget = side === 'G' ? 1 : -1;
-    if (r === 'faux') { flash = 'Faux pas : alterne gauche et droite !'; flashT = 1.2; haptic('error'); } else haptic();
+    if (r.rate === 'faux') { flash = 'Faux pas : alterne gauche et droite !'; flashT = 1.2; haptic('error'); } else haptic();
   };
   const release = side => { held[side] = false; me.tuck = held.G && held.D; };
   pads.forEach(p => {
@@ -271,6 +290,13 @@ function runRace(modal, onEnd) {
     let gt = ghost.track.findIndex(p => p >= me.pos); if (gt < 0) gt = ghost.track.length;
     const gap = me.t - gt / 60, g = $('sk-gap');
     g.textContent = started ? fmtGap(gap) : '±0,0 s'; g.className = 'g ' + (!started ? '' : gap > 0 ? 'bad' : 'good');
+    const ax = (LEN - me.pos) * 12;
+    $('sk-arch').setAttribute('transform', `translate(${ax.toFixed(1)} 0)`); $('sk-arch').style.display = ax < 260 ? '' : 'none';
+    const fall = me.v * (tuck ? 9 : 4);
+    flakes.forEach(f => { f.y += f.v / 60; f.x -= fall / 60 + .2; if (f.y > SH) f.y = -4; if (f.x < -4) f.x = SW + 4; f.c.setAttribute('cx', f.x.toFixed(1)); f.c.setAttribute('cy', f.y.toFixed(1)); });
+    const cb = $('sk-combo');
+    cb.hidden = me.combo < 5; if (me.combo >= 5) { cb.textContent = `Série ×${me.combo} · +${Math.min(12, me.combo)} %`; cb.classList.toggle('max', me.combo >= 12); }
+    box.querySelector('.ski').classList.toggle('in-red', me.red);
     const b = $('sk-banner');
     b.className = 'sk-banner' + (sec === 'descente' ? (tuck ? ' down on' : ' down') : '');
     b.textContent = sec === 'montee' ? '⛰ Montée · pas courts et rapides' : sec === 'descente' ? (tuck ? '⚡ Recherche de vitesse' : '⚡ Descente · deux pouces !') : '→ Plat · grands pas réguliers';
@@ -298,6 +324,17 @@ function runRace(modal, onEnd) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (started && !over) {
       me.advance(dt); gi = Math.round(me.t * 60); flashT -= dt;
+      me.maxKmh = Math.max(me.maxKmh || 0, me.v * 3.6);
+      const sec = section(me.pos);
+      if (sec !== prevSec) {
+        let gt = ghost.track.findIndex(p => p >= me.pos); if (gt < 0) gt = ghost.track.length;
+        const d = me.t - gt / 60, el = $('sk-inter');
+        el.innerHTML = `<small>Intermédiaire · ${Math.round(me.pos)} m</small><b class="${d > 0 ? 'bad' : 'good'}">${fmtGap(d)}</b>`;
+        el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); interT = 1.8;
+        haptic(d > 0 ? 'light' : 'success');
+        prevSec = sec;
+      }
+      if (interT > 0 && (interT -= dt) <= 0) $('sk-inter').hidden = true;
       if (me.pos >= LEN) {
         over = true; draw();
         haptic(me.t <= target ? 'success' : 'error');
