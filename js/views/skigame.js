@@ -3,7 +3,7 @@
 // Un seul bouton fait monter une jauge d'effort : il faut la garder entre deux barres rouges qui se resserrent
 // en montée et s'écartent en descente. Un bouton Sprint donne deux accélérations par boucle.
 import { esc } from '../core/utils.js';
-import { celebrate, haptic } from '../core/fx.js';
+import { haptic } from '../core/fx.js';
 
 /* ------------------------------------------------------------ Parcours */
 // Boucle de 400 m : plat, montée, plat, descente, plat (distance m, altitude m)
@@ -24,9 +24,10 @@ const SECTIONS = { montee: 'Montée', plat: 'Plat', descente: 'Descente' };
 /* ------------------------------------------------------------ Réglages du jeu */
 // Un seul bouton : chaque appui fait monter la jauge d'effort, qui redescend toute seule.
 // Il faut la garder entre deux barres rouges ; selon le profil, la zone se resserre (montée) ou s'élargit (descente).
-export const ZONES = { plat: [.45, .70], montee: [.56, .70], descente: [.25, .82] };
-const TAP = .18;                                            // un appui fait monter la jauge de 18 %
-const DECAY = { plat: .45, montee: .6, descente: .2 };     // la jauge redescend (par seconde)
+// Zone : centre et largeur. Étroite en montée, un peu plus large en descente ; le centre bouge sans cesse.
+export const ZONES = { plat: [.56, .17], montee: [.64, .14], descente: [.50, .26] };
+const TAP = .15;                                            // un appui fait monter la jauge de 15 %
+const DECAY = { plat: .42, montee: .5, descente: .3 };     // la jauge redescend (par seconde), plus ou moins vite selon le terrain
 const PUSH = { plat: 2.2, montee: 1.8, descente: 1.0 };    // poussée à effort idéal (m/s²)
 const DRAG = { plat: .24, montee: .24, descente: .12 };     // freinage proportionnel à la vitesse (glisse meilleure en descente)
 const HR_REST = 105, HR_RED = 185, HR_OK = 172;              // cœur : repos, zone rouge, sortie du rouge
@@ -38,21 +39,24 @@ const SNOWS = [
 ];
 // Zone vue un peu en avance (8 m) et qui glisse en douceur d'un profil à l'autre
 const zoneAt = d => ZONES[section(d + 8)];
+// Le centre de la zone ondule (relances, bosses) et la jauge retombe plus ou moins vite : il faut s'adapter en permanence
+const drift = t => .055 * Math.sin(t * 1.15) + .03 * Math.sin(t * 2.9 + 1);
+const wobble = t => 1 + .35 * Math.sin(t * 1.9) + .2 * Math.sin(t * 4.3 + 2);
 
 // Un skieur : état + appui() + sprint() + avance(dt)
 export function makeSkier(snow) {
-  const s = { pos: 0, v: 0, g: .3, hr: 110, lo: ZONES.plat[0], hi: ZONES.plat[1], red: false, t: 0,
+  const s = { pos: 0, v: 0, g: .3, hr: 110, lo: ZONES.plat[0] - ZONES.plat[1] / 2, hi: ZONES.plat[0] + ZONES.plat[1] / 2, red: false, t: 0,
     sprints: SPRINTS, sprintT: 0, zoneT: 0, outT: 0, bestZone: 0, inTime: 0, taps: 0, maxKmh: 0,
     splits: { montee: 0, plat: 0, descente: 0 } };
   s.tap = () => { s.g = Math.min(1.05, s.g + TAP); s.taps++; };
   s.sprint = () => { if (s.sprints > 0 && s.sprintT <= 0 && !s.red) { s.sprints--; s.sprintT = SPRINT_S; return true; } return false; };
   s.state = () => s.g < s.lo ? 'low' : s.g > s.hi ? 'high' : 'ok';
   s.advance = dt => {
-    const sec = section(s.pos), [zlo, zhi] = zoneAt(s.pos);
-    s.lo += (zlo - s.lo) * Math.min(1, dt * 3); s.hi += (zhi - s.hi) * Math.min(1, dt * 3);
-    s.g = Math.max(0, s.g - DECAY[sec] * dt);
+    const sec = section(s.pos), [zc, zw] = zoneAt(s.pos), c = zc + drift(s.t);
+    s.lo += (c - zw / 2 - s.lo) * Math.min(1, dt * 3); s.hi += (c + zw / 2 - s.hi) * Math.min(1, dt * 3);
+    s.g = Math.max(0, s.g - DECAY[sec] * wobble(s.t) * dt);
     const st = s.state();
-    const q = st === 'ok' ? 1 : st === "low" ? Math.max(.25, 1 - (s.lo - s.g) / .3) : Math.max(.6, 1 - (s.g - s.hi) / .4);
+    const q = st === 'ok' ? 1 : st === 'low' ? Math.max(.4, 1 - (s.lo - s.g) / .25) : Math.max(.5, 1 - (s.g - s.hi) / .25);
     // Rythme parfait : chaque seconde dans la zone ajoute 1 % de poussée (jusqu'à +10 %)
     if (st === 'ok') { s.zoneT += dt; s.outT = 0; s.inTime += dt; } else if ((s.outT += dt) > .3) s.zoneT = 0;
     s.bestZone = Math.max(s.bestZone, s.zoneT);
@@ -74,12 +78,12 @@ export function makeSkier(snow) {
 }
 
 // Fantôme de démo : un bon skieur régulier qui garde la jauge au milieu de la zone et sprinte deux fois.
-export function ghostRun(snow, aim = .3, react = .12) {
+export function ghostRun(snow, aim = .15, react = .1) {
   const g = makeSkier(snow), dt = 1 / 60, track = [];
   let next = 0;
   while (g.pos < LEN && g.t < 240) {
     const c = g.lo + (g.hi - g.lo) * aim;
-    if (g.t >= next && g.g < c - .04) { g.tap(); next = g.t + react; }
+    if (g.t >= next && g.g < c) { g.tap(); next = g.t + react; }
     if ((g.pos > 176 && g.sprints === 2) || (g.pos > 352 && g.sprints === 1)) g.sprint();
     g.advance(dt);
     track.push(g.pos);
@@ -104,40 +108,74 @@ function profileSvg(w, h, dark) {
   return { svg: `<svg class="sk-prof" viewBox="0 0 ${w} ${h}" aria-hidden="true">${fill}${segs}${dots}</svg>`, px, py };
 }
 
-// Skieur de profil : skis le long de la pente, corps à l'aplomb penché vers l'avant.
-// k (−1…1) = jambe d'appui ; tuck = position de recherche de vitesse.
+// Skieur de profil, dessiné en volumes : skis le long de la pente, corps penché vers l'avant.
+// k (−1…1) = jambe d'appui ; tuck = position de recherche de vitesse ; ghost = fantôme translucide.
+const P = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
 function skierSvg(k, tuck, ghost, ang) {
-  const col = ghost ? 'rgba(255,255,255,.6)' : '#0b1d2e', suit = ghost ? 'rgba(255,255,255,.38)' : '#d7263d', bib = ghost ? 'rgba(255,255,255,.5)' : '#f5c451', rifle = ghost ? col : '#2b3440';
-  const B = (tuck ? ang * .5 : ang + 10).toFixed(1);
-  if (tuck) return `<line x1="-34" y1="0" x2="34" y2="0" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/>
-    <g transform="rotate(${B})">
-    <rect x="-14" y="-30" width="4" height="26" rx="1.5" fill="${rifle}" transform="rotate(-70 -12 -17)"/>
-    <path d="M-6 0 L-2 -16 L6 -6 L10 0" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M-2 -16 Q12 -26 22 -22" fill="none" stroke="${suit}" stroke-width="11" stroke-linecap="round"/>
-    <rect x="2" y="-27" width="10" height="9" rx="2" fill="${bib}" transform="rotate(14 7 -22)"/>
-    <circle cx="27" cy="-25" r="6" fill="${col}"/>
-    <path d="M18 -21 L26 -12" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
-    <line x1="22" y1="-12" x2="-22" y2="-18" stroke="${col}" stroke-width="2"/></g>`;
-  const back = (k * 12).toFixed(1), kb = (-k * 12).toFixed(1);
-  return `<line x1="${-30 + k * 12}" y1="${(2 + Math.abs(k) * 2).toFixed(1)}" x2="${28 + k * 12}" y2="-1" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/>
-    <line x1="${-26 - k * 12}" y1="2" x2="${32 - k * 12}" y2="2" stroke="${col}" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>
-    <g transform="rotate(${B})">
-    <rect x="-3" y="-70" width="4" height="30" rx="1.5" fill="${rifle}" transform="rotate(-28 -1 -55)"/>
-    <path d="M${back} 0 L4 -20 L0 -34" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M${kb} 2 L8 -18 L0 -34" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
-    <path d="M0 -34 Q8 -50 16 -58" fill="none" stroke="${suit}" stroke-width="11" stroke-linecap="round"/>
-    <rect x="3" y="-54" width="10" height="11" rx="2" fill="${bib}" transform="rotate(28 8 -48)"/>
-    <circle cx="21" cy="-64" r="6.5" fill="${col}"/>
-    <path d="M14 -54 L${(26 + k * 6).toFixed(1)} -40" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
-    <line x1="${(26 + k * 6).toFixed(1)}" y1="-42" x2="${(2 + k * 14).toFixed(1)}" y2="2" stroke="${col}" stroke-width="2"/>
-    <path d="M12 -55 L${(-2 - k * 6).toFixed(1)} -42" stroke="${col}" stroke-width="4" stroke-linecap="round" opacity=".6"/>
-    <line x1="${(-2 - k * 6).toFixed(1)}" y1="-44" x2="${(-26 - k * 8).toFixed(1)}" y2="2" stroke="${col}" stroke-width="2" opacity=".6"/></g>`;
+  const C = ghost
+    ? { suit: 'rgba(255,255,255,.55)', suit2: 'rgba(255,255,255,.4)', top: 'rgba(255,255,255,.6)', stripe: 'rgba(255,255,255,.3)', bib: 'rgba(255,255,255,.5)', skin: 'rgba(255,255,255,.7)', hat: 'rgba(255,255,255,.6)', ski: 'rgba(255,255,255,.6)', pole: 'rgba(255,255,255,.55)', rifle: 'rgba(255,255,255,.45)', boot: 'rgba(255,255,255,.6)', glass: 'rgba(255,255,255,.4)', num: 'transparent' }
+    : { suit: '#123a55', suit2: '#0d2c42', top: '#d7263d', stripe: '#ffffff', bib: '#f5c451', skin: '#e9c3a0', hat: '#d7263d', ski: '#0b1d2e', pole: '#56697a', rifle: '#2b2f36', boot: '#0b1d2e', glass: '#0b1d2e', num: '#3d2a00' };
+  const B = (tuck ? ang * .5 : ang + 8).toFixed(1);
+  // Pose : hanche, épaule, tête, pieds, genoux, mains
+  const pose = tuck
+    ? { hip: [-6, -25], sh: [22, -33], head: [34, -36], feet: [[-2, 0], [6, 0]], knees: [[12, -13], [16, -12]], hands: [[30, -20], [28, -22]], lift: [0, 0] }
+    : (() => {
+      const hip = [0, -38], sh = [15, -65], head = [22, -77];
+      const fa = [14 * k, 0], fb = [-14 * k, 0];
+      const knee = f => [(hip[0] + f[0]) / 2 + (f[0] > 0 ? 9 : 4), (hip[1] + f[1]) / 2 + 1];
+      const arm = s => [sh[0] + 16 + 10 * s, sh[1] + 16 - 4 * Math.abs(s)];
+      return { hip, sh, head, feet: [fa, fb], knees: [knee(fa), knee(fb)], hands: [arm(k), arm(-k)], lift: [k < 0 ? -k * 4 : 0, k > 0 ? k * 4 : 0] };
+    })();
+  const { hip, sh, head, feet, knees, hands, lift } = pose;
+  const ski = (f, l, far) => `<g opacity="${far ? .7 : 1}"><path d="M${P(f[0] - 30, -l)} L${P(f[0] + 30, -l)} Q${P(f[0] + 38, -l)} ${P(f[0] + 39, -l - 5)}" fill="none" stroke="${C.ski}" stroke-width="3.6" stroke-linecap="round"/>${ghost ? '' : `<path d="M${P(f[0] + 28, -l)} L${P(f[0] + 34, -l)}" stroke="#d7263d" stroke-width="3.6" stroke-linecap="round"/>`}</g>`;
+  const leg = (i, far) => `<path d="M${P(hip[0], hip[1])} L${P(knees[i][0], knees[i][1])} L${P(feet[i][0], feet[i][1] - 3 - lift[i])}" fill="none" stroke="${far ? C.suit2 : C.suit}" stroke-width="${far ? 8 : 9}" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="${(feet[i][0] - 5).toFixed(1)}" y="${(feet[i][1] - 7 - lift[i]).toFixed(1)}" width="12" height="6" rx="2.5" fill="${C.boot}"/>`;
+  const arm = (i, far) => {
+    const h = hands[i], tip = tuck ? [h[0] - 52, h[1] + 4] : [h[0] - 26 - 10 * (i ? -k : k), 0];
+    return `<line x1="${h[0].toFixed(1)}" y1="${h[1].toFixed(1)}" x2="${tip[0].toFixed(1)}" y2="${tip[1].toFixed(1)}" stroke="${C.pole}" stroke-width="2" opacity="${far ? .7 : 1}"/>
+    <path d="M${P(sh[0] - 2, sh[1] + 3)} L${P((sh[0] + h[0]) / 2 + 2, (sh[1] + h[1]) / 2 + 4)} L${P(h[0], h[1])}" fill="none" stroke="${far ? C.suit2 : C.top}" stroke-width="${far ? 5.5 : 6.5}" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${h[0].toFixed(1)}" cy="${h[1].toFixed(1)}" r="3.2" fill="${C.boot}"/>`;
+  };
+  // Torse : forme pleine de la hanche à l'épaule, bande blanche et dossard
+  const dx = sh[0] - hip[0], dy = sh[1] - hip[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
+  const tw = 7.5;
+  const torso = `<path d="M${P(hip[0] + nx * tw, hip[1] + ny * tw)} L${P(sh[0] + nx * (tw + 1), sh[1] + ny * (tw + 1))} Q${P(sh[0] + dx / len * 6, sh[1] + dy / len * 6)} ${P(sh[0] - nx * (tw + 1), sh[1] - ny * (tw + 1))} L${P(hip[0] - nx * tw, hip[1] - ny * tw)} Z" fill="${C.top}"/>
+    <path d="M${P(hip[0] + nx * 2, hip[1] + ny * 2)} L${P(sh[0] + nx * 2, sh[1] + ny * 2)}" stroke="${C.stripe}" stroke-width="2" opacity=".9"/>`;
+  const ang2 = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+  const mid = [(hip[0] + sh[0]) / 2, (hip[1] + sh[1]) / 2];
+  const bib = `<g transform="translate(${P(mid[0] - nx * 1, mid[1] - ny * 1)}) rotate(${ang2.toFixed(1)})"><rect x="-6" y="-7" width="12" height="13" rx="2" fill="${C.bib}"/><text x="0" y="3.5" text-anchor="middle" font-size="8" font-weight="800" fill="${C.num}" font-family="Inter, sans-serif">7</text></g>`;
+  // Carabine sur le dos (le long du torse, côté dos)
+  const r0 = [hip[0] - nx * 9, hip[1] - ny * 9], r1 = [sh[0] - nx * 9 + dx / len * 8, sh[1] - ny * 9 + dy / len * 8];
+  const rifle = `<path d="M${P(r0[0], r0[1])} L${P(r1[0], r1[1])}" stroke="${C.rifle}" stroke-width="4" stroke-linecap="round"/><path d="M${P(r0[0], r0[1])} l${P(-nx * 5, -ny * 5)}" stroke="${C.rifle}" stroke-width="6" stroke-linecap="round"/>`;
+  const headSvg = `<circle cx="${head[0]}" cy="${head[1]}" r="7.5" fill="${C.skin}"/>
+    <path d="M${P(head[0] - 7.8, head[1] - 1)} Q${P(head[0] - 7, head[1] - 10)} ${P(head[0] + 1, head[1] - 9.5)} Q${P(head[0] + 7.5, head[1] - 8)} ${P(head[0] + 7.6, head[1] - 2)} Z" fill="${C.hat}"/>
+    <path d="M${P(head[0] - 7.8, head[1] - 2.2)} L${P(head[0] + 7.6, head[1] - 2.2)}" stroke="${ghost ? C.stripe : '#fff'}" stroke-width="1.8"/>
+    <path d="M${P(head[0] + 1.5, head[1] + .5)} L${P(head[0] + 8, head[1] + .2)}" stroke="${C.glass}" stroke-width="3" stroke-linecap="round"/>`;
+  return `${ski(feet[1], lift[1], true)}${ski(feet[0], lift[0], false)}
+    <g transform="rotate(${B})">${arm(1, true)}${leg(1, true)}${rifle}${leg(0, false)}${torso}${bib}${headSvg}${arm(0, false)}</g>`;
 }
 
 const SW = 361, SH = 380, GY = 304;   // GY : hauteur de la piste sous le skieur
+const WORLD = 20;                       // pixels par mètre au niveau de la piste (vitesse ressentie)
+
+// Petit générateur pseudo-aléatoire stable : le décor est le même à chaque essai
+function rng(seed) { let x = seed; return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; }; }
+
+// Rangée de sapins avec neige sur les branches, dessinée deux fois pour boucler sans couture
+function forestRow(seed, n, w, y, size, col, shade, snow) {
+  const r = rng(seed); let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = i * w / n + r() * (w / n) * .6, s = size * (.75 + r() * .5), h = s * 2.4;
+    const tree = `<g transform="translate(${x.toFixed(1)} ${y + r() * 6})"><path d="M0 ${-h} L${s} ${-h * .3} L${s * .45} ${-h * .3} L${s * 1.2} 0 L${-s * 1.2} 0 L${-s * .45} ${-h * .3} L${-s} ${-h * .3}Z" fill="${col}"/>
+      <path d="M0 ${-h} L${s} ${-h * .3} L${s * .45} ${-h * .3} L${s * 1.2} 0 L0 0Z" fill="${shade}"/>
+      ${snow ? `<path d="M0 ${-h} L${s * .45} ${-h * .66} L${s * .1} ${-h * .62} L${-s * .2} ${-h * .68} L${-s * .45} ${-h * .66}Z M${-s * .95} ${-h * .3} L${-s * .3} ${-h * .36} L${s * .2} ${-h * .3}Z" fill="${snow}"/>` : ''}</g>`;
+    out += tree;
+  }
+  return `<g>${out}</g><g transform="translate(${w} 0)">${out}</g>`;
+}
 
 // Panneaux et public du stade, au départ et à l'arrivée de la boucle (positions en mètres)
-const BOARD_M = [-45, -35, -25, -15, 355, 365, 375, 385, 395, 405];
+const BOARD_M = [-28, -22, -16, -10, -4, 370, 376, 382, 388, 394, 400, 406];
 const BOARD_W = 120;
 function boardsSvg() {
   const palette = ['#d7263d', '#f5c451', '#2289d1', '#0f9470', '#ffffff', '#0b1d2e'];
@@ -154,37 +192,49 @@ function boardsSvg() {
   }).join('');
 }
 
+const FW = 480;   // largeur d'un motif de décor qui boucle
 function sceneSvg() {
-  const trees = [30, 95, 150, 230, 290, 340, 395].map((x, i) => `<g class="sk-tree" data-x="${x}" data-s="${(.7 + (i % 3) * .18).toFixed(2)}" data-y="${122 - (i % 2) * 6}"><path d="M0 -46 L14 -18 L8 -18 L18 0 L-18 0 L-8 -18 L-14 -18Z" fill="#1d4a5f"/><path d="M0 -46 L14 -18 L8 -18 L18 0 L0 0Z" fill="#163d50"/><rect x="-2" y="0" width="4" height="7" fill="#123345"/></g>`).join('');
-  const far = [10, 70, 120, 180, 240, 300, 350, 410].map((x, i) => `<g class="sk-far" data-x="${x}"><path d="M0 -24 L8 -8 L4 -8 L10 0 L-10 0 L-4 -8 L-8 -8Z" fill="#6f93ad" transform="scale(${(.7 + (i % 2) * .25).toFixed(2)})"/></g>`).join('');
-  const lines = [...Array(9)].map((_, i) => `<line x1="${20 + i * 37 % 320}" y1="${180 + i * 19 % 120}" x2="${70 + i * 37 % 320}" y2="${180 + i * 19 % 120}" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round"/>`).join('');
+  // Piquets de balisage, reliés par une corde, tous les 5 m : ils défilent à la vitesse de la piste
+  const posts = [...Array(8)].map((_, i) => `<g class="sk-post" data-i="${i}"><path d="M0 -26 Q${WORLD * 2.5} -20 ${WORLD * 5} -26" fill="none" stroke="#d7263d" stroke-width="1.6"/><rect x="-2" y="-30" width="4" height="30" rx="1" fill="#0b1d2e"/><rect x="-2" y="-30" width="4" height="7" fill="#f5c451"/></g>`).join('');
+  // Rainures et marques dans la neige (défilent à la vitesse de la piste)
+  const marks = [...Array(14)].map((_, i) => `<rect class="sk-mark" data-i="${i}" y="${12 + (i % 3) * 9}" width="${14 + (i % 4) * 7}" height="2" rx="1" fill="#c3d5e4"/>`).join('');
+  // Premier plan : bosses de neige floues qui passent très vite devant
+  const front = [...Array(5)].map((_, i) => `<ellipse class="sk-front" data-i="${i}" cy="${SH - 6}" rx="${60 + (i % 3) * 22}" ry="${18 + (i % 2) * 8}" fill="#f4f8fb"/>`).join('');
+  const lines = [...Array(12)].map((_, i) => `<line x1="${(i * 53) % SW}" y1="${150 + (i * 37) % 200}" x2="${(i * 53) % SW + 40 + (i % 3) * 20}" y2="${150 + (i * 37) % 200}" stroke="rgba(255,255,255,.75)" stroke-width="${1.5 + (i % 2)}" stroke-linecap="round"/>`).join('');
   return `<svg viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><linearGradient id="sk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f9bcb"/><stop offset=".6" stop-color="#b9d6ec"/><stop offset="1" stop-color="#eef5fb"/></linearGradient>
-    <radialGradient id="sk-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff8e0"/><stop offset=".25" stop-color="#fff1c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff1c2" stop-opacity="0"/></radialGradient>
-    <linearGradient id="sk-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4e3ef"/></linearGradient>
-    <linearGradient id="sk-mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dbea"/><stop offset="1" stop-color="#a9c3d8"/></linearGradient></defs>
+    <defs><linearGradient id="sk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f80b8"/><stop offset=".55" stop-color="#9cc6e6"/><stop offset="1" stop-color="#e9f3fa"/></linearGradient>
+    <radialGradient id="sk-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe9"/><stop offset=".2" stop-color="#fff3c9" stop-opacity=".95"/><stop offset="1" stop-color="#fff3c9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sk-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#eaf2f8"/><stop offset="1" stop-color="#cfdeea"/></linearGradient>
+    <linearGradient id="sk-m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8cfe2"/><stop offset="1" stop-color="#9db9d0"/></linearGradient>
+    <linearGradient id="sk-m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0c9"/><stop offset="1" stop-color="#7697b2"/></linearGradient>
+    <linearGradient id="sk-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f3fa" stop-opacity="0"/><stop offset="1" stop-color="#e9f3fa" stop-opacity=".85"/></linearGradient></defs>
     <rect width="${SW}" height="${SH}" fill="url(#sk-sky)"/>
-    <circle cx="292" cy="96" r="70" fill="url(#sk-sun)"/>
-    <g fill="#fff" opacity=".8"><ellipse cx="70" cy="120" rx="34" ry="10"/><ellipse cx="92" cy="112" rx="22" ry="11"/><ellipse cx="240" cy="70" rx="40" ry="11"/><ellipse cx="264" cy="62" rx="22" ry="11"/><ellipse cx="190" cy="160" rx="26" ry="7"/></g>
-    <g transform="translate(0 134)">
-      <path d="M0 104 L50 64 L90 86 L150 34 L210 82 L260 52 L320 90 L361 66 L361 140 L0 140Z" fill="url(#sk-mtn)"/>
-      <path d="M150 34 L136 46 L146 44 L152 50 L160 43 L168 48Z M260 52 L251 60 L258 59 L263 63 L268 58Z M50 64 L42 71 L49 70 L54 74Z" fill="#fff"/>
-      <g id="sk-fars" transform="translate(0 116)">${far}</g>
-      <path d="M0 124 L60 98 L120 116 L190 90 L250 114 L310 94 L361 110 L361 150 L0 150Z" fill="#8fb1cb"/>
-      <g id="sk-trees">${trees}</g></g>
+    <circle cx="300" cy="92" r="80" fill="url(#sk-sun)"/>
+    <g fill="#fff" opacity=".85"><path d="M30 126 q14 -16 34 -8 q10 -14 30 -4 q20 -2 22 12 z"/><path d="M200 74 q12 -14 30 -7 q12 -12 28 -2 q18 0 18 11 z" opacity=".8"/></g>
+    <g id="sk-mtn1" data-k=".4">${[0, FW].map(o => `<g transform="translate(${o} 0)">
+      <path d="M0 250 L40 205 L70 222 L130 158 L176 210 L220 178 L262 214 L320 170 L380 220 L430 186 L480 250Z" fill="url(#sk-m1)"/>
+      <path d="M130 158 L176 210 L150 214 L140 190Z M320 170 L380 220 L350 222 L336 196Z M220 178 L262 214 L240 214Z" fill="#8eaac2" opacity=".6"/>
+      <path d="M130 158 L116 173 L126 171 L132 178 L140 169 L147 175Z M320 170 L308 183 L318 181 L324 187 L331 179 L337 183Z M430 186 L420 196 L428 195 L433 200 L440 193Z M40 205 L33 213 L40 212 L45 216Z" fill="#fff"/></g>`).join('')}</g>
+    <g id="sk-mtn2" data-k="1">${[0, FW].map(o => `<g transform="translate(${o} 0)"><path d="M0 262 L60 232 L120 250 L190 222 L250 246 L310 226 L380 252 L430 236 L480 262 L480 280 L0 280Z" fill="url(#sk-m2)"/></g>`).join('')}</g>
+    <rect y="200" width="${SW}" height="80" fill="url(#sk-haze)"/>
+    <g id="sk-f1" data-k="2.5">${forestRow(3, 22, FW, 268, 6, '#6e90aa', '#5f8199', '#e6eef5')}</g>
+    <g id="sk-f2" data-k="5">${forestRow(7, 14, FW, 282, 10, '#2f5c78', '#264e68', '#f2f7fb')}</g>
+    <g id="sk-f3" data-k="9">${forestRow(11, 9, FW, 296, 15, '#1b4560', '#153a52', '#ffffff')}</g>
     <g id="sk-ground">
-      <rect x="-420" y="0" width="840" height="220" fill="url(#sk-snow)"/>
+      <rect x="-420" y="-2" width="840" height="230" fill="url(#sk-snow)"/>
       <g id="sk-boards">${boardsSvg()}</g>
-      <rect x="-420" y="-6" width="840" height="7" fill="#e7eff6"/>
-      <line x1="-420" y1="8" x2="420" y2="8" stroke="#c8d8e6" stroke-width="2"/>
-      <line x1="-420" y1="20" x2="420" y2="20" stroke="#c8d8e6" stroke-width="1.5" stroke-dasharray="14 10"/>
+      <g id="sk-posts">${posts}</g>
+      <rect x="-420" y="-3" width="840" height="5" fill="#ffffff"/>
+      <line x1="-420" y1="6" x2="420" y2="6" stroke="#b9cde0" stroke-width="2"/>
+      <line x1="-420" y1="9.5" x2="420" y2="9.5" stroke="#dbe7f1" stroke-width="1.5"/>
+      <g id="sk-marks">${marks}</g>
       <g id="sk-arch"><path d="M-46 0 V-92 Q0 -112 46 -92 V0" fill="none" stroke="#0b1d2e" stroke-width="6"/><rect x="-44" y="-104" width="88" height="20" rx="4" fill="#d7263d"/><text x="0" y="-89.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter, sans-serif" letter-spacing="1.5">ARRIVÉE</text>
         <g fill="#0b1d2e">${[...Array(6)].map((_, i) => `<rect x="${-44 + i * 16}" y="-6" width="8" height="8"/><rect x="${-36 + i * 16}" y="2" width="8" height="8"/>`).join('')}</g></g>
-      <ellipse id="sk-shadow" cx="4" cy="4" rx="34" ry="4" fill="rgba(11,29,46,.16)"/>
+      <ellipse id="sk-shadow" cx="4" cy="3" rx="38" ry="4.5" fill="rgba(11,29,46,.18)"/>
       <g id="sk-ghost"></g><g id="sk-me"></g>
     </g>
+    <g id="sk-front">${front}</g>
     <g id="sk-lines" opacity="0">${lines}</g>
-    <g id="sk-flakes" fill="#fff">${[...Array(28)].map(() => `<circle r="${(1 + Math.random() * 1.8).toFixed(1)}" opacity="${(.5 + Math.random() * .5).toFixed(2)}"/>`).join('')}</g>
   </svg>`;
 }
 
@@ -194,7 +244,7 @@ function gaugeHtml() {
 }
 
 /* ------------------------------------------------------------ Comment jouer */
-const HOWTO_KEY = 'lpg-ski-howto-2';
+const HOWTO_KEY = 'lpg-ski-howto-3';
 const howtoSeen = () => { try { return localStorage.getItem(HOWTO_KEY) === '1'; } catch { return true; } };
 const markHowto = () => { try { localStorage.setItem(HOWTO_KEY, '1'); } catch { /* stockage plein */ } };
 // Petites vignettes : jauge, barres rouges, boutons
@@ -208,7 +258,7 @@ const miniBtn = (x, y, w, label, gold) => `<g transform="translate(${x} ${y})"><
 const HOWTO = [
   ['Un seul bouton, une jauge', 'Chaque appui sur <b>Pousser</b> fait monter la jauge, qui redescend toute seule. Appuie régulièrement pour la garder <b>entre les deux barres rouges</b>.',
     mini(`${miniGauge(22, .45, .7, .58)}${miniBtn(34, 50, 82, 'Pousser', true)}<path d="M75 44 v-6" stroke="#0f9470" stroke-width="2"/>`)],
-  ['Les barres suivent la piste', 'En <b>montée</b>, les barres se resserrent : il faut plus d\'appuis et plus de précision. En <b>descente</b>, elles s\'écartent : tu souffles.',
+  ['Les barres suivent la piste', 'En <b>montée</b>, les barres se resserrent et la jauge retombe plus vite. En <b>descente</b>, elles s\'écartent. Et elles <b>bougent sans arrêt</b> : suis-les !',
     mini(`${miniGauge(20, .56, .7, null, 'Montée')}${miniGauge(48, .45, .7, null, 'Plat')}${miniGauge(76, .25, .82, null, 'Descente')}`, 96)],
   ['Pas trop fort !', 'Au-dessus de la barre de droite, tu forces : tu avances moins bien et ton <b>cœur</b> s\'emballe. Dans le rouge, tu ralentis.',
     mini(`${miniGauge(30, .45, .7, .9, '', '#d7263d')}<path d="M75 82 C52 68 56 50 66 50 C71 50 75 55 75 55 C75 55 79 50 84 50 C94 50 98 68 75 82Z" fill="#d7263d"/><text x="75" y="68" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter, sans-serif">190</text>`)],
@@ -239,7 +289,7 @@ export function skiIntroHtml() {
     <div class="sk-legend"><span><i style="background:#d7563d"></i> Montée</span><span><i style="background:#8696a5"></i> Plat</span><span><i style="background:#2289d1"></i> Descente</span></div>
     <ul class="sk-rules">
       <li><span class="sk-ic">▮</span><span><b>Garde la jauge entre les barres rouges.</b><br>Chaque appui la fait monter, elle redescend seule.</span></li>
-      <li><span class="sk-ic">⛰</span><span><b>Les barres suivent la piste.</b><br>Serrées en montée, larges en descente.</span></li>
+      <li><span class="sk-ic">⛰</span><span><b>Les barres bougent.</b><br>Serrées en montée, plus larges en descente, jamais au même endroit.</span></li>
       <li><span class="sk-ic">⚡</span><span><b>Deux sprints par boucle.</b><br>4 secondes plus vite, mais le cœur monte.</span></li>
     </ul>
     <button class="btn primary block mt" data-action="ski-go" style="min-height:54px;font-size:16px">Prendre le départ</button>
@@ -296,8 +346,9 @@ function runRace(modal, onEnd) {
   const me = makeSkier(snow);
   const prof = profileSvg(357, 50, true);
   const pushBtn = $('sk-push'), sprintBtn = $('sk-sprint');
-  const trees = [...box.querySelectorAll('.sk-tree')], fars = [...box.querySelectorAll('.sk-far')], boards = [...box.querySelectorAll('.sk-board')];
-  const flakes = [...box.querySelectorAll('#sk-flakes circle')].map(c => ({ c, x: Math.random() * SW, y: Math.random() * SH, v: 18 + Math.random() * 30 }));
+  const boards = [...box.querySelectorAll('.sk-board')], posts = [...box.querySelectorAll('.sk-post')], marks = [...box.querySelectorAll('.sk-mark')], fronts = [...box.querySelectorAll('.sk-front')];
+  const layers = ['sk-mtn1', 'sk-mtn2', 'sk-f1', 'sk-f2', 'sk-f3'].map(id => ({ el: $(id), k: +$(id).dataset.k }));
+  const wrap = (x, period, off) => ((x % period) + period) % period - off;
   let raf = 0, over = false, started = false, last = 0, phase = 0, prevSec = 'plat', interT = 0, prevState = 'low';
 
   const push = () => {
@@ -325,22 +376,27 @@ function runRace(modal, onEnd) {
   function draw(dt) {
     const sec = section(me.pos), s = slope(me.pos), ang = Math.atan(s * 2.6) * 180 / Math.PI;
     const tuck = sec === 'descente' && me.state() !== 'high';
-    $('sk-ground').setAttribute('transform', `translate(${SW / 2} ${GY}) rotate(${(-ang).toFixed(2)})`);
-    const scroll = (els, speed, period, off) => els.forEach(t => { const x = ((+t.dataset.x - me.pos * speed) % period + period) % period - off; t.setAttribute('transform', `translate(${x.toFixed(1)} ${t.dataset.y || 0})${t.dataset.s ? ` scale(${t.dataset.s})` : ''}`); });
-    scroll(fars, 1.5, 420, 30); scroll(trees, 4, 420, 30);
-    boards.forEach(t => { const x = (+t.dataset.m - me.pos) * 12; t.style.display = Math.abs(x) < 320 ? '' : 'none'; t.setAttribute('transform', `translate(${(x - BOARD_W / 2).toFixed(1)} 0)`); });
+    // Vitesse ressentie : chaque plan défile à sa vitesse (montagnes lentes, piquets et premier plan très rapides)
+    const kmh = me.v * 3.6, shake = kmh > 30 ? (Math.random() - .5) * Math.min(1.6, (kmh - 30) / 12) : 0;
+    $('sk-ground').setAttribute('transform', `translate(${SW / 2} ${(GY + shake).toFixed(1)}) rotate(${(-ang).toFixed(2)})`);
+    layers.forEach(l => l.el.setAttribute('transform', `translate(${(-((me.pos * l.k) % FW)).toFixed(1)} 0)`));
+    posts.forEach(t => t.setAttribute('transform', `translate(${wrap(+t.dataset.i * 5 * WORLD - me.pos * WORLD, 8 * 5 * WORLD, 4 * 5 * WORLD).toFixed(1)} 0)`));
+    marks.forEach(t => t.setAttribute('x', wrap(+t.dataset.i * 45 - me.pos * WORLD, 14 * 45, 7 * 45).toFixed(1)));
+    fronts.forEach(t => t.setAttribute('cx', wrap(+t.dataset.i * 130 - me.pos * WORLD * 1.7, 650, 120).toFixed(1)));
+    boards.forEach(t => { const x = (+t.dataset.m - me.pos) * WORLD; t.style.display = Math.abs(x) < 320 ? '' : 'none'; t.setAttribute('transform', `translate(${(x - BOARD_W / 2).toFixed(1)} 0)`); });
     // Foulée : le rythme des jambes suit la vitesse
     phase += dt * (1.2 + me.v * .55) * (me.sprintT > 0 ? 1.3 : 1);
     const k = tuck ? 0 : Math.sin(phase);
     $('sk-me').innerHTML = skierSvg(k, tuck, false, ang);
     const gi = Math.min(Math.round(me.t * 60), ghost.track.length - 1);
-    const gpos = ghost.track[Math.max(0, gi)] ?? LEN, gdx = (gpos - me.pos) * 12, gsec = section(gpos);
+    const gpos = ghost.track[Math.max(0, gi)] ?? LEN, gdx = (gpos - me.pos) * WORLD, gsec = section(gpos);
     $('sk-ghost').innerHTML = Math.abs(gdx) < 230 ? `<g transform="translate(${gdx.toFixed(1)} 0)">${skierSvg(gsec === 'descente' ? 0 : Math.sin(phase + 1.3), gsec === 'descente', true, ang)}</g>` : '';
-    const ax = (LEN - me.pos) * 12;
-    $('sk-arch').setAttribute('transform', `translate(${ax.toFixed(1)} 0)`); $('sk-arch').style.display = ax < 260 ? '' : 'none';
-    $('sk-lines').setAttribute('opacity', (me.sprintT > 0 || (tuck && me.v > 9)) ? '1' : '0');
-    const fall = me.v * 5;
-    flakes.forEach(f => { f.y += f.v * dt; f.x -= fall * dt + .2; if (f.y > SH) f.y = -4; if (f.x < -4) f.x = SW + 4; f.c.setAttribute('cx', f.x.toFixed(1)); f.c.setAttribute('cy', f.y.toFixed(1)); });
+    const ax = (LEN - me.pos) * WORLD;
+    $('sk-arch').setAttribute('transform', `translate(${ax.toFixed(1)} 0)`); $('sk-arch').style.display = ax < 300 ? '' : 'none';
+    // Traits de vitesse : apparaissent dès 25 km/h, plus marqués en sprint
+    const lines = $('sk-lines');
+    lines.setAttribute('opacity', Math.max(me.sprintT > 0 ? .9 : 0, Math.min(1, (kmh - 25) / 20)).toFixed(2));
+    lines.setAttribute('transform', `translate(${(-((me.t * 900) % 60)).toFixed(1)} 0)`);
     // Jauge
     const pct = v => `${(Math.min(1, v) * 100).toFixed(1)}%`, st = me.state();
     $('sk-glo').style.left = pct(me.lo); $('sk-ghi').style.left = pct(me.hi);
@@ -391,7 +447,6 @@ function runRace(modal, onEnd) {
       if (me.pos >= LEN) {
         over = true; draw(dt);
         haptic(me.t <= target ? 'success' : 'error');
-        if (me.t <= target) celebrate('snow', { duration: 3000 });
         setTimeout(() => onEnd(me, ghost, target), 700);
         return;
       }
