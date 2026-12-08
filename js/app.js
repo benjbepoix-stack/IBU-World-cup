@@ -12,7 +12,7 @@ import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import { openNotifications, openPushPrompt, notifStatusText } from './views/notifications.js';
 import { refreshPush, pushAsked } from './core/push.js';
-import { haptic, countUp, pullToRefresh, celebrate } from './core/fx.js';
+import { haptic, countUp, pullToRefresh } from './core/fx.js';
 import { BADGES } from './core/league-extras.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -232,7 +232,7 @@ function checkNewBadges() {
   const fresh = got.filter(id => !seen.includes(id));
   if (!fresh.length) return;
   const b = BADGES.find(x => x.id === fresh[0]);
-  setTimeout(() => { celebrate('confetti'); haptic('success'); toast(fresh.length > 1 ? `${fresh.length} nouveaux badges gagnés !` : `Nouveau badge : ${b?.label || fresh[0]} !`); }, 600);
+  setTimeout(() => { haptic('success'); toast(fresh.length > 1 ? `${fresh.length} nouveaux badges gagnés !` : `Nouveau badge : ${b?.label || fresh[0]} !`); }, 600);
 }
 
 // Story de lancement : seulement au lancement de l'app (pas à chaque actualisation de la page),
