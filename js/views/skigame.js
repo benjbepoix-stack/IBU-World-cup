@@ -6,9 +6,9 @@ import { esc } from '../core/utils.js';
 import { haptic } from '../core/fx.js';
 
 /* ------------------------------------------------------------ Parcours */
-// Boucle de 400 m : plat, montée, plat, descente, plat (distance m, altitude m)
-const PROFILE = [[0, 0], [40, 1], [72, 4], [144, 11], [176, 12], [232, 12.4], [256, 10.8], [320, 2], [352, .8], [400, 0]];
-export const LEN = 400;
+// Boucle de 300 m : plat, montée, plat, descente, plat (distance m, altitude m)
+const PROFILE = [[0, 0], [30, .75], [54, 3], [108, 8.25], [132, 9], [174, 9.3], [192, 8.1], [240, 1.5], [264, .6], [300, 0]];
+export const LEN = 300;
 export function alt(d) {
   d = Math.max(0, Math.min(LEN, d));
   for (let i = 1; i < PROFILE.length; i++) {
@@ -26,9 +26,9 @@ const SECTIONS = { montee: 'Montée', plat: 'Plat', descente: 'Descente' };
 // Il faut la garder entre deux barres rouges ; selon le profil, la zone se resserre (montée) ou s'élargit (descente).
 // Zone : centre et largeur. Étroite en montée, un peu plus large en descente ; le centre bouge sans cesse.
 export const ZONES = { plat: [.56, .17], montee: [.64, .14], descente: [.50, .26] };
-const TAP = .15;                                            // un appui fait monter la jauge de 15 %
-const DECAY = { plat: .42, montee: .5, descente: .3 };     // la jauge redescend (par seconde), plus ou moins vite selon le terrain
-const PUSH = { plat: 2.2, montee: 1.8, descente: 1.0 };    // poussée à effort idéal (m/s²)
+const TAP = .14;                                            // un appui fait monter la jauge de 14 %
+const DECAY = { plat: .21, montee: .25, descente: .15 };     // la jauge redescend (par seconde), plus ou moins vite selon le terrain
+const PUSH = { plat: 3.0, montee: 2.6, descente: 1.4 };    // poussée à effort idéal (m/s²)
 const DRAG = { plat: .24, montee: .24, descente: .12 };     // freinage proportionnel à la vitesse (glisse meilleure en descente)
 const HR_REST = 105, HR_RED = 185, HR_OK = 172;              // cœur : repos, zone rouge, sortie du rouge
 export const SPRINTS = 2, SPRINT_S = 4, SPRINT_K = 1.4;     // 2 sprints de 4 s, poussée ×1,4
@@ -56,7 +56,7 @@ export function makeSkier(snow) {
     s.lo += (c - zw / 2 - s.lo) * Math.min(1, dt * 3); s.hi += (c + zw / 2 - s.hi) * Math.min(1, dt * 3);
     s.g = Math.max(0, s.g - DECAY[sec] * wobble(s.t) * dt);
     const st = s.state();
-    const q = st === 'ok' ? 1 : st === 'low' ? Math.max(.4, 1 - (s.lo - s.g) / .25) : Math.max(.5, 1 - (s.g - s.hi) / .25);
+    const q = st === 'ok' ? 1 : st === 'low' ? Math.max(.4, 1 - (s.lo - s.g) / .18) : Math.max(.5, 1 - (s.g - s.hi) / .25);
     // Rythme parfait : chaque seconde dans la zone ajoute 1 % de poussée (jusqu'à +10 %)
     if (st === 'ok') { s.zoneT += dt; s.outT = 0; s.inTime += dt; } else if ((s.outT += dt) > .3) s.zoneT = 0;
     s.bestZone = Math.max(s.bestZone, s.zoneT);
@@ -84,7 +84,7 @@ export function ghostRun(snow, aim = .15, react = .1) {
   while (g.pos < LEN && g.t < 240) {
     const c = g.lo + (g.hi - g.lo) * aim;
     if (g.t >= next && g.g < c) { g.tap(); next = g.t + react; }
-    if ((g.pos > 176 && g.sprints === 2) || (g.pos > 352 && g.sprints === 1)) g.sprint();
+    if ((g.pos > 132 && g.sprints === 2) || (g.pos > 264 && g.sprints === 1)) g.sprint();
     g.advance(dt);
     track.push(g.pos);
   }
@@ -96,14 +96,14 @@ const fmt = s => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}'${
 const fmtGap = s => `${s > 0 ? '+' : '−'}${Math.abs(s).toFixed(1).replace('.', ',')} s`;
 
 function profileSvg(w, h, dark) {
-  const px = d => 6 + d / LEN * (w - 12), py = a => h - 8 - a / 13 * (h - 22);
+  const px = d => 6 + d / LEN * (w - 12), py = a => h - 8 - a / 10 * (h - 22);
   let segs = '';
   for (let d = 0; d < LEN; d += 4) {
     const s = section(d + 2);
     const c = s === 'montee' ? (dark ? '#ff9a7a' : '#d7563d') : s === 'descente' ? (dark ? '#7cc4ff' : '#2289d1') : (dark ? 'rgba(255,255,255,.55)' : '#8696a5');
     segs += `<line x1="${px(d).toFixed(1)}" y1="${py(alt(d)).toFixed(1)}" x2="${px(d + 4).toFixed(1)}" y2="${py(alt(d + 4)).toFixed(1)}" stroke="${c}" stroke-width="${dark ? 3 : 4}" stroke-linecap="round"/>`;
   }
-  const fill = `<path d="M${px(0)} ${h} ${Array.from({ length: 101 }, (_, i) => `L${px(i * 4).toFixed(1)} ${py(alt(i * 4)).toFixed(1)}`).join(' ')} L${px(LEN)} ${h}Z" fill="${dark ? 'rgba(255,255,255,.06)' : 'rgba(34,137,209,.07)'}"/>`;
+  const fill = `<path d="M${px(0)} ${h} ${Array.from({ length: 101 }, (_, i) => `L${px(i * LEN / 100).toFixed(1)} ${py(alt(i * LEN / 100)).toFixed(1)}`).join(' ')} L${px(LEN)} ${h}Z" fill="${dark ? 'rgba(255,255,255,.06)' : 'rgba(34,137,209,.07)'}"/>`;
   const dots = dark ? `<circle id="sk-gdot" r="5.5" fill="rgba(255,255,255,.3)" stroke="#fff" stroke-dasharray="2 2"/><circle id="sk-dot" r="6.5" fill="#f5c451" stroke="#0b1d2e" stroke-width="2"/>` : '';
   return { svg: `<svg class="sk-prof" viewBox="0 0 ${w} ${h}" aria-hidden="true">${fill}${segs}${dots}</svg>`, px, py };
 }
@@ -175,7 +175,7 @@ function forestRow(seed, n, w, y, size, col, shade, snow) {
 }
 
 // Panneaux et public du stade, au départ et à l'arrivée de la boucle (positions en mètres)
-const BOARD_M = [-28, -22, -16, -10, -4, 370, 376, 382, 388, 394, 400, 406];
+const BOARD_M = [-28, -22, -16, -10, -4, LEN - 30, LEN - 24, LEN - 18, LEN - 12, LEN - 6, LEN, LEN + 6];
 const BOARD_W = 120;
 function boardsSvg() {
   const palette = ['#d7263d', '#f5c451', '#2289d1', '#0f9470', '#ffffff', '#0b1d2e'];
@@ -284,7 +284,7 @@ export function skiIntroHtml() {
   <div class="card ski-card">
     <div class="row between"><b>🧪 Démo admin</b><span class="badge">0 pt</span></div>
     <p class="muted small keep" style="margin-top:6px">Version d'essai réservée à l'administrateur : rien n'est enregistré et aucun point n'est gagné.</p>
-    <div class="row between" style="margin-top:12px"><b>Boucle de 400 m</b>${best ? `<span class="badge">Ton meilleur : ${fmt(best)}</span>` : ''}</div>
+    <div class="row between" style="margin-top:12px"><b>Boucle de ${LEN} m</b>${best ? `<span class="badge">Ton meilleur : ${fmt(best)}</span>` : ''}</div>
     <div style="margin-top:8px">${svg}</div>
     <div class="sk-legend"><span><i style="background:#d7563d"></i> Montée</span><span><i style="background:#8696a5"></i> Plat</span><span><i style="background:#2289d1"></i> Descente</span></div>
     <ul class="sk-rules">
