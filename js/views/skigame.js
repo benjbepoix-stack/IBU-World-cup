@@ -1,7 +1,7 @@
-// Boucle du jour : mini-jeu de ski de fond (pas de patineur). DÉMO réservée à l'administrateur :
+// Boucle du jour : mini-jeu de ski de fond. DÉMO réservée à l'administrateur :
 // rien n'est enregistré en ligne et aucun point n'est gagné pour l'instant.
-// Gauche / droite en alternance et en rythme pour avancer ; trop vite, le cœur passe dans le rouge ;
-// en descente, les deux pouces appuyés = position de recherche de vitesse (et récupération).
+// Un seul bouton fait monter une jauge d'effort : il faut la garder entre deux barres rouges qui se resserrent
+// en montée et s'écartent en descente. Un bouton Sprint donne deux accélérations par boucle.
 import { esc } from '../core/utils.js';
 import { celebrate, haptic } from '../core/fx.js';
 
@@ -22,58 +22,65 @@ export const section = d => slope(d) > .045 ? 'montee' : slope(d) < -.045 ? 'des
 const SECTIONS = { montee: 'Montée', plat: 'Plat', descente: 'Descente' };
 
 /* ------------------------------------------------------------ Réglages du jeu */
-const IDEAL = { montee: .36, plat: .5, descente: .5 };      // intervalle idéal entre deux pas (s)
-const PUSH = { montee: .8, plat: 1.2, descente: .3 };      // gain de vitesse d'un pas parfait (m/s)
-const DRAG = .24, DRAG_TUCK = .07;                          // freinage (par seconde, proportionnel à la vitesse)
-const HR_REST = 115, HR_RED = 185, HR_OK = 172;              // cœur : repos, zone rouge, sortie du rouge
+// Un seul bouton : chaque appui fait monter la jauge d'effort, qui redescend toute seule.
+// Il faut la garder entre deux barres rouges ; selon le profil, la zone se resserre (montée) ou s'élargit (descente).
+export const ZONES = { plat: [.45, .70], montee: [.56, .70], descente: [.25, .82] };
+const TAP = .18;                                            // un appui fait monter la jauge de 18 %
+const DECAY = { plat: .45, montee: .6, descente: .2 };     // la jauge redescend (par seconde)
+const PUSH = { plat: 2.2, montee: 1.8, descente: 1.0 };    // poussée à effort idéal (m/s²)
+const DRAG = { plat: .24, montee: .24, descente: .12 };     // freinage proportionnel à la vitesse (glisse meilleure en descente)
+const HR_REST = 105, HR_RED = 185, HR_OK = 172;              // cœur : repos, zone rouge, sortie du rouge
+export const SPRINTS = 2, SPRINT_S = 4, SPRINT_K = 1.4;     // 2 sprints de 4 s, poussée ×1,4
 const SNOWS = [
   { id: 'dure', label: 'Dure et rapide', k: .92 },
   { id: 'normale', label: 'Bien damée', k: 1 },
   { id: 'fraiche', label: 'Fraîche et lente', k: 1.1 },
 ];
+// Zone vue un peu en avance (8 m) et qui glisse en douceur d'un profil à l'autre
+const zoneAt = d => ZONES[section(d + 8)];
 
-// Un skieur : état + une fonction pas() + une fonction avance(dt)
+// Un skieur : état + appui() + sprint() + avance(dt)
 export function makeSkier(snow) {
-  const s = { pos: 0, v: 0, hr: 125, combo: 0, bestCombo: 0, perfect: 0, steps: 0, last: 0, side: null, red: false, tuck: false, interval: 0, t: 0, splits: { montee: 0, plat: 0, descente: 0 }, faux: 0 };
-  s.step = (side, now) => {
-    const sec = section(s.pos);
-    if (side === s.side) { s.v *= .92; s.faux++; s.combo = 0; return { rate: 'faux' }; }   // deux fois le même pied : faux pas
-    const dt = s.last ? now - s.last : IDEAL[sec];
-    s.last = now; s.lastT = s.t; s.side = side; s.interval = dt;
-    const ideal = IDEAL[sec];
-    const q = Math.max(dt > ideal ? .6 : .35, Math.exp(-(((dt - ideal) / (ideal * .6)) ** 2)));   // trop lent : moins de poussées ; trop vite : poussées courtes
-    // Série de bons pas : chaque pas propre ajoute 1 % de poussée (jusqu'à +12 %)
-    s.combo = q > .8 && !s.red ? s.combo + 1 : 0;
-    s.bestCombo = Math.max(s.bestCombo, s.combo); s.steps++;
-    if (q > .93) s.perfect++;
-    s.v += PUSH[sec] * q * (s.red ? .6 : 1) * (1 + Math.min(.12, s.combo * .01));
-    s.hr = Math.min(200, s.hr + 1.6 * Math.min(6, (ideal / Math.max(.08, dt)) ** 3));
-    const rate = q > .93 ? 'parfait' : q > .8 ? 'bon' : dt < ideal ? 'vite' : 'lent';
-    return { rate, q };
-  };
+  const s = { pos: 0, v: 0, g: .3, hr: 110, lo: ZONES.plat[0], hi: ZONES.plat[1], red: false, t: 0,
+    sprints: SPRINTS, sprintT: 0, zoneT: 0, outT: 0, bestZone: 0, inTime: 0, taps: 0, maxKmh: 0,
+    splits: { montee: 0, plat: 0, descente: 0 } };
+  s.tap = () => { s.g = Math.min(1.05, s.g + TAP); s.taps++; };
+  s.sprint = () => { if (s.sprints > 0 && s.sprintT <= 0 && !s.red) { s.sprints--; s.sprintT = SPRINT_S; return true; } return false; };
+  s.state = () => s.g < s.lo ? 'low' : s.g > s.hi ? 'high' : 'ok';
   s.advance = dt => {
-    const sec = section(s.pos);
-    const tuck = s.tuck && sec === 'descente';
-    const drag = (tuck ? DRAG_TUCK : s.tuck ? DRAG * 1.6 : DRAG) * snow.k;     // pouces appuyés sur le plat : on freine
-    s.v += (-9.81 * slope(s.pos) * .6 - drag * s.v - .12 * snow.k) * dt;
-    if (s.v < 0) s.v = sec === 'montee' ? Math.max(s.v, -.4) : 0;
-    s.pos = Math.max(0, s.pos + s.v * dt);
-    if (sec === 'montee' && s.last && s.t - s.lastT < .8) s.v = Math.max(s.v, 1.2);   // qui pousse en montée avance toujours un peu
-    s.hr = Math.min(200, s.hr - (s.hr - HR_REST) * (tuck ? .35 : .1) * dt);
+    const sec = section(s.pos), [zlo, zhi] = zoneAt(s.pos);
+    s.lo += (zlo - s.lo) * Math.min(1, dt * 3); s.hi += (zhi - s.hi) * Math.min(1, dt * 3);
+    s.g = Math.max(0, s.g - DECAY[sec] * dt);
+    const st = s.state();
+    const q = st === 'ok' ? 1 : st === "low" ? Math.max(.25, 1 - (s.lo - s.g) / .3) : Math.max(.6, 1 - (s.g - s.hi) / .4);
+    // Rythme parfait : chaque seconde dans la zone ajoute 1 % de poussée (jusqu'à +10 %)
+    if (st === 'ok') { s.zoneT += dt; s.outT = 0; s.inTime += dt; } else if ((s.outT += dt) > .3) s.zoneT = 0;
+    s.bestZone = Math.max(s.bestZone, s.zoneT);
+    const sprint = s.sprintT > 0 ? SPRINT_K : 1;
+    if (s.sprintT > 0) s.sprintT -= dt;
+    const push = PUSH[sec] * q * (s.red ? .75 : 1) * sprint * (1 + Math.min(.1, s.zoneT * .01));
+    s.v += (push - 9.81 * slope(s.pos) * .6 - DRAG[sec] * snow.k * s.v - .12 * snow.k) * dt;
+    if (s.v < 0) s.v = 0;
+    if (sec === 'montee' && s.g > .1) s.v = Math.max(s.v, 1);   // qui pousse en montée avance toujours un peu
+    s.pos = Math.min(LEN, s.pos + s.v * dt);
+    // Cœur : suit l'effort ; au-dessus des barres ou en sprint il monte plus vite
+    const target = HR_REST + 95 * s.g + (st === 'high' ? 25 : 0) + (s.sprintT > 0 ? 35 : 0) - (sec === 'descente' ? 20 : 0);
+    s.hr = Math.min(200, s.hr + (target - s.hr) * .25 * dt);
     if (s.hr > HR_RED) s.red = true; else if (s.hr < HR_OK) s.red = false;
+    s.maxKmh = Math.max(s.maxKmh, s.v * 3.6);
     s.splits[sec] += dt; s.t += dt;
   };
   return s;
 }
 
-// Fantôme de démo : un bon skieur régulier, qui garde le cœur hors du rouge. Sa course sert de référence.
-export function ghostRun(snow) {
+// Fantôme de démo : un bon skieur régulier qui garde la jauge au milieu de la zone et sprinte deux fois.
+export function ghostRun(snow, aim = .3, react = .12) {
   const g = makeSkier(snow), dt = 1 / 60, track = [];
-  let next = 0, side = 'G';
+  let next = 0;
   while (g.pos < LEN && g.t < 240) {
-    const sec = section(g.pos);
-    g.tuck = sec === 'descente';
-    if (!g.tuck && g.t >= next) { g.step(side, g.t); side = side === 'G' ? 'D' : 'G'; next = g.t + IDEAL[sec] * (g.hr > 176 ? 1.2 : .98); }
+    const c = g.lo + (g.hi - g.lo) * aim;
+    if (g.t >= next && g.g < c - .04) { g.tap(); next = g.t + react; }
+    if ((g.pos > 176 && g.sprints === 2) || (g.pos > 352 && g.sprints === 1)) g.sprint();
     g.advance(dt);
     track.push(g.pos);
   }
@@ -128,61 +135,87 @@ function skierSvg(k, tuck, ghost, ang) {
 }
 
 const SW = 361, SH = 380, GY = 304;   // GY : hauteur de la piste sous le skieur
+
+// Panneaux et public du stade, au départ et à l'arrivée de la boucle (positions en mètres)
+const BOARD_M = [-45, -35, -25, -15, 355, 365, 375, 385, 395, 405];
+const BOARD_W = 120;
+function boardsSvg() {
+  const palette = ['#d7263d', '#f5c451', '#2289d1', '#0f9470', '#ffffff', '#0b1d2e'];
+  return BOARD_M.map((m, i) => {
+    const heads = [...Array(9)].map((_, j) => {
+      const x = 6 + j * 12.5 + (j % 2) * 2, y = -40 - (j % 3) * 3, c = palette[(i * 3 + j * 5) % palette.length];
+      return `<rect x="${x - 4}" y="${y + 4}" width="8" height="10" rx="3" fill="${c}"/><circle cx="${x}" cy="${y}" r="3.6" fill="#e8c4a0"/>`;
+    }).join('');
+    const label = i % 2 ? 'LE PETIT GLOBE' : 'BOUCLE DU JOUR';
+    return `<g class="sk-board" data-m="${m}">${heads}
+      <rect x="0" y="-26" width="${BOARD_W - 4}" height="20" rx="2" fill="${i % 2 ? '#0b1d2e' : '#163d57'}"/>
+      <rect x="0" y="-26" width="${BOARD_W - 4}" height="3" fill="#f5c451"/>
+      <text x="${(BOARD_W - 4) / 2}" y="-11.5" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="1.2" fill="#fff" font-family="Inter, sans-serif">${label}</text></g>`;
+  }).join('');
+}
+
 function sceneSvg() {
-  const trees = [30, 95, 150, 230, 290, 340, 395].map((x, i) => `<g class="sk-tree" data-x="${x}" data-s="${(.7 + (i % 3) * .18).toFixed(2)}" data-y="${122 - (i % 2) * 6}"><path d="M0 -46 L14 -18 L8 -18 L18 0 L-18 0 L-8 -18 L-14 -18Z" fill="#1d4a5f"/><rect x="-2" y="0" width="4" height="7" fill="#123345"/></g>`).join('');
-  const flags = [...Array(8)].map((_, i) => `<g class="sk-flag" data-x="${i * 90}"><line x1="0" y1="0" x2="0" y2="-16" stroke="#e05a47" stroke-width="2"/><rect x="0" y="-16" width="9" height="6" fill="#e05a47"/></g>`).join('');
-  const lines = [...Array(9)].map((_, i) => `<line x1="${20 + i * 37 % 320}" y1="${40 + i * 19 % 120}" x2="${70 + i * 37 % 320}" y2="${40 + i * 19 % 120}" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/>`).join('');
+  const trees = [30, 95, 150, 230, 290, 340, 395].map((x, i) => `<g class="sk-tree" data-x="${x}" data-s="${(.7 + (i % 3) * .18).toFixed(2)}" data-y="${122 - (i % 2) * 6}"><path d="M0 -46 L14 -18 L8 -18 L18 0 L-18 0 L-8 -18 L-14 -18Z" fill="#1d4a5f"/><path d="M0 -46 L14 -18 L8 -18 L18 0 L0 0Z" fill="#163d50"/><rect x="-2" y="0" width="4" height="7" fill="#123345"/></g>`).join('');
+  const far = [10, 70, 120, 180, 240, 300, 350, 410].map((x, i) => `<g class="sk-far" data-x="${x}"><path d="M0 -24 L8 -8 L4 -8 L10 0 L-10 0 L-4 -8 L-8 -8Z" fill="#6f93ad" transform="scale(${(.7 + (i % 2) * .25).toFixed(2)})"/></g>`).join('');
+  const lines = [...Array(9)].map((_, i) => `<line x1="${20 + i * 37 % 320}" y1="${180 + i * 19 % 120}" x2="${70 + i * 37 % 320}" y2="${180 + i * 19 % 120}" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linecap="round"/>`).join('');
   return `<svg viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><linearGradient id="sk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3e2"/><stop offset="1" stop-color="#e8f1f8"/></linearGradient>
-    <linearGradient id="sk-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe7f1"/></linearGradient></defs>
+    <defs><linearGradient id="sk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f9bcb"/><stop offset=".6" stop-color="#b9d6ec"/><stop offset="1" stop-color="#eef5fb"/></linearGradient>
+    <radialGradient id="sk-sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff8e0"/><stop offset=".25" stop-color="#fff1c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff1c2" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sk-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4e3ef"/></linearGradient>
+    <linearGradient id="sk-mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dbea"/><stop offset="1" stop-color="#a9c3d8"/></linearGradient></defs>
     <rect width="${SW}" height="${SH}" fill="url(#sk-sky)"/>
-    <g fill="#fff" opacity=".75"><ellipse cx="70" cy="120" rx="34" ry="10"/><ellipse cx="92" cy="112" rx="22" ry="11"/><ellipse cx="270" cy="80" rx="40" ry="11"/><ellipse cx="294" cy="72" rx="22" ry="11"/><ellipse cx="200" cy="160" rx="26" ry="7"/></g>
+    <circle cx="292" cy="96" r="70" fill="url(#sk-sun)"/>
+    <g fill="#fff" opacity=".8"><ellipse cx="70" cy="120" rx="34" ry="10"/><ellipse cx="92" cy="112" rx="22" ry="11"/><ellipse cx="240" cy="70" rx="40" ry="11"/><ellipse cx="264" cy="62" rx="22" ry="11"/><ellipse cx="190" cy="160" rx="26" ry="7"/></g>
     <g transform="translate(0 134)">
-    <path d="M0 104 L50 64 L90 86 L150 34 L210 82 L260 52 L320 90 L361 66 L361 134 L0 134Z" fill="#b9d0e3"/>
-    <path d="M150 34 L136 46 L146 44 L152 50 L160 43 L168 48Z" fill="#fff"/>
-    <path d="M0 124 L60 98 L120 116 L190 90 L250 114 L310 94 L361 110 L361 144 L0 144Z" fill="#8fb1cb"/>
-    <g id="sk-trees">${trees}</g></g>
+      <path d="M0 104 L50 64 L90 86 L150 34 L210 82 L260 52 L320 90 L361 66 L361 140 L0 140Z" fill="url(#sk-mtn)"/>
+      <path d="M150 34 L136 46 L146 44 L152 50 L160 43 L168 48Z M260 52 L251 60 L258 59 L263 63 L268 58Z M50 64 L42 71 L49 70 L54 74Z" fill="#fff"/>
+      <g id="sk-fars" transform="translate(0 116)">${far}</g>
+      <path d="M0 124 L60 98 L120 116 L190 90 L250 114 L310 94 L361 110 L361 150 L0 150Z" fill="#8fb1cb"/>
+      <g id="sk-trees">${trees}</g></g>
     <g id="sk-ground">
       <rect x="-420" y="0" width="840" height="220" fill="url(#sk-snow)"/>
-      <line x1="-420" y1="10" x2="420" y2="10" stroke="#c8d8e6" stroke-width="2"/>
-      <line x1="-420" y1="22" x2="420" y2="22" stroke="#c8d8e6" stroke-width="1.5" stroke-dasharray="14 10"/>
-      <g id="sk-flags">${flags}</g>
+      <g id="sk-boards">${boardsSvg()}</g>
+      <rect x="-420" y="-6" width="840" height="7" fill="#e7eff6"/>
+      <line x1="-420" y1="8" x2="420" y2="8" stroke="#c8d8e6" stroke-width="2"/>
+      <line x1="-420" y1="20" x2="420" y2="20" stroke="#c8d8e6" stroke-width="1.5" stroke-dasharray="14 10"/>
       <g id="sk-arch"><path d="M-46 0 V-92 Q0 -112 46 -92 V0" fill="none" stroke="#0b1d2e" stroke-width="6"/><rect x="-44" y="-104" width="88" height="20" rx="4" fill="#d7263d"/><text x="0" y="-89.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" font-family="Inter, sans-serif" letter-spacing="1.5">ARRIVÉE</text>
         <g fill="#0b1d2e">${[...Array(6)].map((_, i) => `<rect x="${-44 + i * 16}" y="-6" width="8" height="8"/><rect x="${-36 + i * 16}" y="2" width="8" height="8"/>`).join('')}</g></g>
+      <ellipse id="sk-shadow" cx="4" cy="4" rx="34" ry="4" fill="rgba(11,29,46,.16)"/>
       <g id="sk-ghost"></g><g id="sk-me"></g>
     </g>
     <g id="sk-lines" opacity="0">${lines}</g>
-    <g id="sk-beat" transform="translate(${SW / 2 + 6} ${GY - 36})" opacity="0">
-      <circle id="sk-beat-target" r="36" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/>
-      <circle id="sk-beat-ring" r="36" fill="none" stroke="#f5c451" stroke-width="4"/>
-    </g>
     <g id="sk-flakes" fill="#fff">${[...Array(28)].map(() => `<circle r="${(1 + Math.random() * 1.8).toFixed(1)}" opacity="${(.5 + Math.random() * .5).toFixed(2)}"/>`).join('')}</g>
   </svg>`;
 }
 
+// Jauge d'effort : barre, deux traits rouges (zone idéale) et curseur
+function gaugeHtml() {
+  return `<div class="sk-gauge" id="sk-gauge"><div class="sk-gtrack"><span class="zone" id="sk-gzone"></span><span class="bar" id="sk-glo"></span><span class="bar" id="sk-ghi"></span><span class="fill" id="sk-gfill"></span><span class="cur" id="sk-gcur"></span></div><span class="sk-glabel" id="sk-glabel">Appuie pour partir</span></div>`;
+}
 
 /* ------------------------------------------------------------ Comment jouer */
-const HOWTO_KEY = 'lpg-ski-howto';
+const HOWTO_KEY = 'lpg-ski-howto-2';
 const howtoSeen = () => { try { return localStorage.getItem(HOWTO_KEY) === '1'; } catch { return true; } };
 const markHowto = () => { try { localStorage.setItem(HOWTO_KEY, '1'); } catch { /* stockage plein */ } };
-// Petites vignettes : même décor que la course, en miniature
+// Petites vignettes : jauge, barres rouges, boutons
 const mini = (inner, h = 92) => `<svg class="sk-how-ill" viewBox="0 0 150 ${h}" aria-hidden="true"><rect width="150" height="${h}" rx="14" fill="#dbe9f4"/>${inner}</svg>`;
-const snowLine = (y = 74, ang = 0) => `<g transform="translate(75 ${y}) rotate(${ang})"><rect x="-90" y="0" width="180" height="40" fill="#fff"/><line x1="-90" y1="6" x2="90" y2="6" stroke="#c8d8e6" stroke-width="1.5"/></g>`;
-const miniSkier = (k, tuck, ang = 0, x = 75, y = 74, sc = .62) => `<g transform="translate(${x} ${y}) rotate(${-ang}) scale(${sc})">${skierSvg(k, tuck, false, ang)}</g>`;
-const miniPad = (x, label, state) => `<g transform="translate(${x} 18)"><rect width="56" height="56" rx="14" fill="${state === 'held' ? '#f5c451' : state === 'next' ? 'rgba(245,196,81,.18)' : '#1d3346'}" stroke="${state ? '#f5c451' : 'rgba(255,255,255,.2)'}" stroke-width="2"/><text x="28" y="37" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="24" fill="${state === 'held' ? '#3d2a00' : state === 'next' ? '#f5c451' : '#fff'}">${label}</text></g>`;
+const miniGauge = (y, lo, hi, cur, label, col = '#0b1d2e') => `<g transform="translate(12 ${y})"><rect width="126" height="12" rx="6" fill="#fff" stroke="#9fb3c4"/>
+  <rect x="${126 * lo}" y="1" width="${126 * (hi - lo)}" height="10" fill="rgba(15,148,112,.22)"/>
+  <rect x="${126 * lo - 1.5}" y="-3" width="3" height="18" rx="1" fill="#d7263d"/><rect x="${126 * hi - 1.5}" y="-3" width="3" height="18" rx="1" fill="#d7263d"/>
+  ${cur != null ? `<rect x="${126 * cur - 3}" y="-4" width="6" height="20" rx="3" fill="${col}" stroke="#fff" stroke-width="1.5"/>` : ''}
+  ${label ? `<text x="0" y="-6" font-size="9.5" font-weight="800" fill="#56697a" font-family="Inter, sans-serif">${label}</text>` : ''}</g>`;
+const miniBtn = (x, y, w, label, gold) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="30" rx="10" fill="${gold ? '#f5c451' : '#0b1d2e'}"/><text x="${w / 2}" y="19.5" text-anchor="middle" font-size="11" font-weight="800" fill="${gold ? '#3d2a00' : '#fff'}" font-family="Inter, sans-serif">${label}</text></g>`;
 const HOWTO = [
-  ['Suis le cercle', 'Un cercle se resserre autour du skieur. Tape au moment où il touche le cercle pointillé : <b>Parfait !</b>',
-    mini(`${snowLine()}${miniSkier(.4, false)}<circle cx="78" cy="52" r="24" fill="none" stroke="#0b1d2e" stroke-width="1.6" stroke-dasharray="4 4"/><circle cx="78" cy="52" r="34" fill="none" stroke="#f5c451" stroke-width="3"/><path d="M118 30 l-8 6 M118 30 l-2 9" stroke="#b77500" stroke-width="2" stroke-linecap="round"/><text x="75" y="14" text-anchor="middle" font-size="10" font-weight="800" fill="#b77500" font-family="Inter, sans-serif">PARFAIT !</text>`)],
-  ['Gauche, droite, gauche…', 'Alterne les deux boutons, le bouton à toucher brille. Deux fois le même côté, c\'est un <b>faux pas</b>.',
-    `<svg class="sk-how-ill" viewBox="0 0 150 92" aria-hidden="true"><rect width="150" height="92" rx="14" fill="#0f2233"/>${miniPad(12, 'G', '')}${miniPad(82, 'D', 'next')}<text x="75" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="rgba(255,255,255,.7)" font-family="Inter, sans-serif">ensuite : gauche</text></svg>`],
-  ['Montée et plat', 'En montée, le cercle va plus vite : <b>pas courts</b>. Sur le plat, il ralentit : <b>grands pas</b>.',
-    mini(`<path d="M10 76 L40 74 L95 40 L140 38 L140 92 L10 92Z" fill="#fff"/><path d="M10 76 L40 74" stroke="#8696a5" stroke-width="3"/><path d="M40 74 L95 40" stroke="#d7563d" stroke-width="3"/><path d="M95 40 L140 38" stroke="#8696a5" stroke-width="3"/><text x="58" y="44" font-size="10" font-weight="800" fill="#d7563d" font-family="Inter, sans-serif">vite</text><text x="104" y="28" font-size="10" font-weight="800" fill="#56697a" font-family="Inter, sans-serif">calme</text>`)],
-  ['Écoute ton cœur', 'Taper plus vite que le cercle fait monter le cœur. <b>Dans le rouge</b>, tu avances moins : ralentis pour récupérer.',
-    mini(`<path d="M75 70 C40 48 46 22 62 22 C70 22 75 30 75 30 C75 30 80 22 88 22 C104 22 110 48 75 70Z" fill="#d7263d"/><text x="75" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Inter, sans-serif">186</text><rect x="20" y="78" width="110" height="6" rx="3" fill="#c8d6e2"/><rect x="20" y="78" width="96" height="6" rx="3" fill="#ff8a8a"/><rect x="104" y="78" width="26" height="6" rx="3" fill="#d7263d" opacity=".55"/>`)],
-  ['En descente, les deux pouces', 'Garde <b>les deux boutons appuyés</b> : position de recherche de vitesse, tu vas plus vite et ton cœur récupère.',
-    mini(`${snowLine(62, -20)}${miniSkier(0, true, 20, 75, 62, .8)}<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"><line x1="14" y1="20" x2="40" y2="20"/><line x1="22" y1="32" x2="44" y2="32"/><line x1="104" y1="18" x2="132" y2="18"/></g>`)],
-  ['Séries, fantôme et chrono', 'Chaque bon pas d\'affilée ajoute 1 % de poussée, jusqu\'à <b>+12 %</b>. Bats le fantôme et passe sous le <b>temps à battre</b>.',
-    mini(`${snowLine()}<g opacity=".55">${miniSkier(-.4, false, 0, 104, 74, .55).replace(/#0b1d2e|#d7263d|#f5c451|#2b3440/g, '#ffffff')}</g>${miniSkier(.5, false, 0, 62, 74, .6)}<rect x="8" y="8" width="66" height="18" rx="9" fill="#f5c451"/><text x="41" y="21" text-anchor="middle" font-size="10" font-weight="800" fill="#3d2a00" font-family="Inter, sans-serif">Série ×12</text>`)],
+  ['Un seul bouton, une jauge', 'Chaque appui sur <b>Pousser</b> fait monter la jauge, qui redescend toute seule. Appuie régulièrement pour la garder <b>entre les deux barres rouges</b>.',
+    mini(`${miniGauge(22, .45, .7, .58)}${miniBtn(34, 50, 82, 'Pousser', true)}<path d="M75 44 v-6" stroke="#0f9470" stroke-width="2"/>`)],
+  ['Les barres suivent la piste', 'En <b>montée</b>, les barres se resserrent : il faut plus d\'appuis et plus de précision. En <b>descente</b>, elles s\'écartent : tu souffles.',
+    mini(`${miniGauge(20, .56, .7, null, 'Montée')}${miniGauge(48, .45, .7, null, 'Plat')}${miniGauge(76, .25, .82, null, 'Descente')}`, 96)],
+  ['Pas trop fort !', 'Au-dessus de la barre de droite, tu forces : tu avances moins bien et ton <b>cœur</b> s\'emballe. Dans le rouge, tu ralentis.',
+    mini(`${miniGauge(30, .45, .7, .9, '', '#d7263d')}<path d="M75 82 C52 68 56 50 66 50 C71 50 75 55 75 55 C75 55 79 50 84 50 C94 50 98 68 75 82Z" fill="#d7263d"/><text x="75" y="68" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Inter, sans-serif">190</text>`)],
+  ['Le sprint', 'Le bouton <b>Sprint</b> donne 4 secondes d\'accélération, <b>2 fois par boucle</b>. Il fait monter le cœur : garde-le pour la fin !',
+    mini(`${miniBtn(14, 30, 54, '⚡ ×2')}${miniBtn(76, 30, 60, 'Pousser', true)}<g stroke="#2289d1" stroke-width="2" stroke-linecap="round"><line x1="20" y1="18" x2="44" y2="18"/><line x1="30" y1="76" x2="58" y2="76"/></g>`)],
+  ['Rythme parfait et fantôme', 'Chaque seconde dans la zone ajoute <b>1 % de poussée</b>, jusqu\'à +10 %. Bats le fantôme et passe sous le <b>temps à battre</b>.',
+    mini(`<rect x="14" y="16" width="122" height="22" rx="11" fill="#f5c451"/><text x="75" y="31" text-anchor="middle" font-size="10.5" font-weight="800" fill="#3d2a00" font-family="Inter, sans-serif">Rythme parfait · +10 %</text><text x="75" y="70" text-anchor="middle" font-size="20" font-weight="800" fill="#0f9470" font-family="Inter, sans-serif">−1,4 s</text>`)],
 ];
 export function skiHowtoHtml() {
   return `<h2>Comment jouer</h2>
@@ -191,7 +224,7 @@ export function skiHowtoHtml() {
 }
 
 /* ------------------------------------------------------------ Écrans */
-const bestKey = 'lpg-ski-best';
+const bestKey = 'lpg-ski-best-2';
 const myBest = () => { try { return Number(localStorage.getItem(bestKey)) || 0; } catch { return 0; } };
 
 export function skiIntroHtml() {
@@ -205,9 +238,9 @@ export function skiIntroHtml() {
     <div style="margin-top:8px">${svg}</div>
     <div class="sk-legend"><span><i style="background:#d7563d"></i> Montée</span><span><i style="background:#8696a5"></i> Plat</span><span><i style="background:#2289d1"></i> Descente</span></div>
     <ul class="sk-rules">
-      <li><span class="sk-ic">◎</span><span><b>Suis le cercle.</b><br>Tape gauche, droite… quand le cercle touche le skieur.</span></li>
-      <li><span class="sk-ic">♥</span><span><b>Reste hors du rouge.</b><br>Trop vite, le cœur s'emballe et tu avances moins.</span></li>
-      <li><span class="sk-ic">⚡</span><span><b>En descente, garde les deux pouces.</b><br>Position de recherche de vitesse, et tu récupères.</span></li>
+      <li><span class="sk-ic">▮</span><span><b>Garde la jauge entre les barres rouges.</b><br>Chaque appui la fait monter, elle redescend seule.</span></li>
+      <li><span class="sk-ic">⛰</span><span><b>Les barres suivent la piste.</b><br>Serrées en montée, larges en descente.</span></li>
+      <li><span class="sk-ic">⚡</span><span><b>Deux sprints par boucle.</b><br>4 secondes plus vite, mais le cœur monte.</span></li>
     </ul>
     <button class="btn primary block mt" data-action="ski-go" style="min-height:54px;font-size:16px">Prendre le départ</button>
     <button class="btn ghost block mt" data-action="ski-howto">Comment jouer ?</button>
@@ -220,13 +253,13 @@ function raceHtml(snow, target) {
     <div class="sk-hud"><div><small>Chrono</small><span class="t" id="sk-t">0'00"0</span></div>
       <div class="sk-gap"><small>Fantôme · à battre ${fmt(target)}</small><span class="g" id="sk-gap">±0,0 s</span></div></div>
     <div class="sk-scene">${sceneSvg()}<span class="sk-banner" id="sk-banner"></span><span class="sk-speed" id="sk-kmh">0 km/h</span>
-      <div class="sk-count" id="sk-count">3</div><div class="sk-pops" id="sk-pops"></div>
-      <span class="sk-combo" id="sk-combo" hidden></span><span class="sk-heart" id="sk-heart"><i>♥</i><b>125</b></span><div class="sk-inter" id="sk-inter" hidden></div></div>
+      ${gaugeHtml()}
+      <div class="sk-count" id="sk-count">3</div>
+      <span class="sk-combo" id="sk-combo" hidden></span><span class="sk-heart" id="sk-heart"><i>♥</i><b>110</b></span><div class="sk-inter" id="sk-inter" hidden></div></div>
     <div class="sk-track"><div class="row between"><span id="sk-dist">0 m</span><span>❄ ${esc(snow.label)}</span><span>${LEN} m</span></div>${svg}</div>
-    <p class="sk-hint" id="sk-hint">Attends le départ…</p>
-    <div class="sk-pads">
-      <button class="sk-pad" data-side="G" type="button"><span class="k">G</span><span class="l">Gauche</span></button>
-      <button class="sk-pad" data-side="D" type="button"><span class="k">D</span><span class="l">Droite</span></button>
+    <div class="sk-ctrl">
+      <button class="sk-sprint" id="sk-sprint" type="button"><span class="k">⚡</span><span class="l">Sprint</span><span class="n" id="sk-sprint-n">×${SPRINTS}</span></button>
+      <button class="sk-push" id="sk-push" type="button"><span class="k">Pousser</span><span class="l">appuie en rythme</span></button>
     </div>
   </div>`;
 }
@@ -242,8 +275,8 @@ function endHtml(me, ghost, target) {
     <div class="big">${fmt(me.t)}</div>
     <div class="sk-win ${win ? '' : 'miss'}">${win ? '✓ Sous le temps à battre' : `✗ ${fmtGap(me.t - target)} sur le temps à battre`}</div>
     <p class="muted small keep" style="margin-top:10px">${gap <= 0 ? `Tu bats le fantôme de <b class="pos">${fmtGap(gap).slice(1)}</b>.` : `Le fantôme finit <b class="neg">${fmtGap(gap).slice(1)}</b> devant toi.`}
-      ${newBest && best ? ' Nouveau meilleur temps sur cet appareil.' : ''}${me.faux ? ` ${me.faux} faux pas.` : ''}</p>
-    <div class="sk-stats"><span><b>${me.steps ? Math.round(me.perfect / me.steps * 100) : 0} %</b>pas parfaits</span><span><b>×${me.bestCombo}</b>meilleure série</span><span><b>${Math.round(me.maxKmh || 0)}</b>km/h max</span></div>
+      ${newBest && best ? ' Nouveau meilleur temps sur cet appareil.' : ''}</p>
+    <div class="sk-stats"><span><b>${Math.round(me.inTime / Math.max(1, me.t) * 100)} %</b>du temps dans la zone</span><span><b>${me.bestZone.toFixed(0)} s</b>plus long rythme parfait</span><span><b>${Math.round(me.maxKmh)}</b>km/h max</span></div>
     <p class="muted small keep">Démo : en vrai, passer sous le temps à battre rapporterait des points.</p>
   </div>
   <div class="sk-splits">${['montee', 'plat', 'descente'].map(split).join('')}</div>
@@ -255,119 +288,96 @@ function endHtml(me, ghost, target) {
 function runRace(modal, onEnd) {
   const snow = SNOWS[Math.floor(Math.random() * SNOWS.length)];   // démo : neige au hasard à chaque essai
   const ghost = ghostRun(snow);
-  const target = Math.ceil((ghost.time + 1) * 10) / 10;
+  const target = Math.ceil((ghost.time + 2) * 10) / 10;
   modal.classList.add('ski-modal');
   const box = modal.querySelector('.ski-host');
   box.innerHTML = raceHtml(snow, target);
   const $ = id => box.querySelector('#' + id);
   const me = makeSkier(snow);
-  const held = { G: false, D: false };
   const prof = profileSvg(357, 50, true);
-  const pads = [...box.querySelectorAll('.sk-pad')];
-  const trees = [...box.querySelectorAll('.sk-tree')], flags = [...box.querySelectorAll('.sk-flag')];
-  let startS = 0;
-  let raf = 0, over = false, started = false, t0 = 0, last = 0, k = 0, kTarget = 0, gi = 0, flash = '', flashT = 0, prevSec = 'plat', interT = 0;
+  const pushBtn = $('sk-push'), sprintBtn = $('sk-sprint');
+  const trees = [...box.querySelectorAll('.sk-tree')], fars = [...box.querySelectorAll('.sk-far')], boards = [...box.querySelectorAll('.sk-board')];
   const flakes = [...box.querySelectorAll('#sk-flakes circle')].map(c => ({ c, x: Math.random() * SW, y: Math.random() * SH, v: 18 + Math.random() * 30 }));
-  const pops = $('sk-pops');
-  const RATES = { parfait: 'Parfait !', bon: 'Bien', vite: 'Trop vite', lent: 'Trop lent', faux: 'Faux pas' };
-  const pop = (rate, side) => {
-    const el = document.createElement('span');
-    el.className = `sk-pop ${rate} ${side === 'G' ? 'l' : 'r'}`; el.textContent = RATES[rate];
-    pops.replaceChildren(el); setTimeout(() => el.remove(), 650);   // une seule note à la fois, au-dessus du skieur
-  };
+  let raf = 0, over = false, started = false, last = 0, phase = 0, prevSec = 'plat', interT = 0, prevState = 'low';
 
-  const press = side => {
-    held[side] = true;
+  const push = () => {
     if (!started || over) return;
-    me.tuck = held.G && held.D;
-    if (me.tuck) return;
-    const r = me.step(side, performance.now() / 1000);
-    pop(r.rate, side);
-    kTarget = side === 'G' ? 1 : -1;
-    if (r.rate === 'faux') { flash = 'Faux pas : alterne gauche et droite !'; flashT = 1.2; haptic('error'); } else haptic();
+    me.tap(); haptic();
+    pushBtn.classList.remove('hit'); void pushBtn.offsetWidth; pushBtn.classList.add('hit');
   };
-  const release = side => { held[side] = false; me.tuck = held.G && held.D; };
-  pads.forEach(p => {
-    const side = p.dataset.side;
-    p.addEventListener('pointerdown', e => { e.preventDefault(); p.setPointerCapture?.(e.pointerId); press(side); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => p.addEventListener(ev, () => release(side)));
-    p.addEventListener('contextmenu', e => e.preventDefault());
-  });
+  const sprint = () => {
+    if (!started || over) return;
+    if (me.sprint()) { haptic('success'); } else haptic('error');
+  };
+  const bind = (btn, fn) => {
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  bind(pushBtn, push); bind(sprintBtn, sprint);
   const keys = e => {
-    const side = e.key === 'ArrowLeft' ? 'G' : e.key === 'ArrowRight' ? 'D' : null;
-    if (!side) return;
-    e.preventDefault();
-    if (e.type === 'keydown' && !e.repeat) press(side);
-    if (e.type === 'keyup') release(side);
+    if (e.repeat) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); push(); }
+    else if (e.key === 'ArrowUp' || e.key === 's' || e.key === 'S') { e.preventDefault(); sprint(); }
   };
-  addEventListener('keydown', keys); addEventListener('keyup', keys);
+  addEventListener('keydown', keys);
 
-  function draw() {
+  const LABELS = { low: 'Plus vite !', ok: 'Rythme parfait', high: 'Trop fort !' };
+  function draw(dt) {
     const sec = section(me.pos), s = slope(me.pos), ang = Math.atan(s * 2.6) * 180 / Math.PI;
-    const tuck = me.tuck && sec === 'descente';
+    const tuck = sec === 'descente' && me.state() !== 'high';
     $('sk-ground').setAttribute('transform', `translate(${SW / 2} ${GY}) rotate(${(-ang).toFixed(2)})`);
-    trees.forEach(t => { const x = ((+t.dataset.x - me.pos * 4) % 420 + 420) % 420 - 30; t.setAttribute('transform', `translate(${x.toFixed(1)} ${t.dataset.y}) scale(${t.dataset.s})`); });
-    flags.forEach(f => { const x = ((+f.dataset.x - me.pos * 12) % 720 + 720) % 720 - 360; f.setAttribute('transform', `translate(${x.toFixed(1)} 0)`); });
-    k += (kTarget - k) * .25; kTarget *= .92;
+    const scroll = (els, speed, period, off) => els.forEach(t => { const x = ((+t.dataset.x - me.pos * speed) % period + period) % period - off; t.setAttribute('transform', `translate(${x.toFixed(1)} ${t.dataset.y || 0})${t.dataset.s ? ` scale(${t.dataset.s})` : ''}`); });
+    scroll(fars, 1.5, 420, 30); scroll(trees, 4, 420, 30);
+    boards.forEach(t => { const x = (+t.dataset.m - me.pos) * 12; t.style.display = Math.abs(x) < 320 ? '' : 'none'; t.setAttribute('transform', `translate(${(x - BOARD_W / 2).toFixed(1)} 0)`); });
+    // Foulée : le rythme des jambes suit la vitesse
+    phase += dt * (1.2 + me.v * .55) * (me.sprintT > 0 ? 1.3 : 1);
+    const k = tuck ? 0 : Math.sin(phase);
     $('sk-me').innerHTML = skierSvg(k, tuck, false, ang);
-    const gpos = ghost.track[Math.min(gi, ghost.track.length - 1)] ?? LEN;
-    const gdx = (gpos - me.pos) * 12;
-    const gsec = section(gpos);
-    $('sk-ghost').innerHTML = Math.abs(gdx) < 230 ? `<g transform="translate(${gdx.toFixed(1)} 0)">${skierSvg(gsec === 'descente' ? 0 : Math.sin(gi / 9), gsec === 'descente', true, ang)}</g>` : '';
-    $('sk-lines').setAttribute('opacity', tuck && me.v > 9 ? '1' : '0');
+    const gi = Math.min(Math.round(me.t * 60), ghost.track.length - 1);
+    const gpos = ghost.track[Math.max(0, gi)] ?? LEN, gdx = (gpos - me.pos) * 12, gsec = section(gpos);
+    $('sk-ghost').innerHTML = Math.abs(gdx) < 230 ? `<g transform="translate(${gdx.toFixed(1)} 0)">${skierSvg(gsec === 'descente' ? 0 : Math.sin(phase + 1.3), gsec === 'descente', true, ang)}</g>` : '';
+    const ax = (LEN - me.pos) * 12;
+    $('sk-arch').setAttribute('transform', `translate(${ax.toFixed(1)} 0)`); $('sk-arch').style.display = ax < 260 ? '' : 'none';
+    $('sk-lines').setAttribute('opacity', (me.sprintT > 0 || (tuck && me.v > 9)) ? '1' : '0');
+    const fall = me.v * 5;
+    flakes.forEach(f => { f.y += f.v * dt; f.x -= fall * dt + .2; if (f.y > SH) f.y = -4; if (f.x < -4) f.x = SW + 4; f.c.setAttribute('cx', f.x.toFixed(1)); f.c.setAttribute('cy', f.y.toFixed(1)); });
+    // Jauge
+    const pct = v => `${(Math.min(1, v) * 100).toFixed(1)}%`, st = me.state();
+    $('sk-glo').style.left = pct(me.lo); $('sk-ghi').style.left = pct(me.hi);
+    $('sk-gzone').style.left = pct(me.lo); $('sk-gzone').style.width = pct(me.hi - me.lo);
+    $('sk-gfill').style.width = pct(me.g); $('sk-gcur').style.left = pct(me.g);
+    const gauge = $('sk-gauge');
+    gauge.className = `sk-gauge ${started ? st : ''}${me.red ? ' red' : ''}`;
+    $('sk-glabel').textContent = !started ? 'Prêt ?' : me.red ? 'Dans le rouge : relâche !' : LABELS[st];
+    if (started && st !== prevState) { if (st === 'ok') haptic(); prevState = st; }
+    // Profil, chrono, écart
     $('sk-dot').setAttribute('cx', prof.px(me.pos).toFixed(1)); $('sk-dot').setAttribute('cy', prof.py(alt(me.pos)).toFixed(1));
     $('sk-gdot').setAttribute('cx', prof.px(gpos).toFixed(1)); $('sk-gdot').setAttribute('cy', prof.py(alt(gpos)).toFixed(1));
     $('sk-dist').textContent = `${Math.round(me.pos)} m`;
     $('sk-kmh').textContent = `${Math.round(me.v * 3.6)} km/h`;
     $('sk-t').textContent = fmt(me.t);
-    // Écart avec le fantôme : temps que le fantôme a mis pour atteindre ma position
     let gt = ghost.track.findIndex(p => p >= me.pos); if (gt < 0) gt = ghost.track.length;
     const gap = me.t - gt / 60, g = $('sk-gap');
     g.textContent = started ? fmtGap(gap) : '±0,0 s'; g.className = 'g ' + (!started ? '' : gap > 0 ? 'bad' : 'good');
-    const ax = (LEN - me.pos) * 12;
-    $('sk-arch').setAttribute('transform', `translate(${ax.toFixed(1)} 0)`); $('sk-arch').style.display = ax < 260 ? '' : 'none';
-    const fall = me.v * (tuck ? 9 : 4);
-    flakes.forEach(f => { f.y += f.v / 60; f.x -= fall / 60 + .2; if (f.y > SH) f.y = -4; if (f.x < -4) f.x = SW + 4; f.c.setAttribute('cx', f.x.toFixed(1)); f.c.setAttribute('cy', f.y.toFixed(1)); });
-    const cb = $('sk-combo');
-    cb.hidden = me.combo < 5; if (me.combo >= 5) { cb.textContent = `Série ×${me.combo} · +${Math.min(12, me.combo)} %`; cb.classList.toggle('max', me.combo >= 12); }
-    box.querySelector('.ski').classList.toggle('in-red', me.red);
     const b = $('sk-banner');
-    b.className = 'sk-banner' + (sec === 'descente' ? (tuck ? ' down on' : ' down') : '');
-    b.textContent = sec === 'montee' ? '⛰ Montée · pas courts et rapides' : sec === 'descente' ? (tuck ? '⚡ Recherche de vitesse' : '⚡ Descente · deux pouces !') : '→ Plat · grands pas réguliers';
-    // Cercle de rythme : il se resserre autour du skieur et touche le cercle pointillé au moment idéal du pas suivant
-    const ideal = IDEAL[sec], nowS = performance.now() / 1000;
-    const phase = (nowS - (me.last || startS)) / ideal;
-    const showBeat = started && !over && sec !== 'descente' && !me.tuck;
-    const beat = $('sk-beat'), ring = $('sk-beat-ring'), inWin = Math.abs(phase - 1) < .16;
-    beat.setAttribute('opacity', showBeat ? (phase > 1.5 ? Math.max(.25, 1 - (phase - 1.5)) : 1).toFixed(2) : '0');
-    ring.setAttribute('r', (36 + Math.max(0, 1 - phase) * 74).toFixed(1));
-    ring.setAttribute('stroke', me.red ? '#ff8a8a' : inWin ? '#6fe3b9' : '#f5c451');
-    ring.setAttribute('stroke-width', inWin ? '6' : '4');
-    $('sk-beat-target').setAttribute('stroke', inWin ? '#6fe3b9' : '#fff');
-    // Cœur : bat à sa vraie fréquence, rouge dans la zone rouge
+    b.className = 'sk-banner' + (sec === 'descente' ? ' down' : '');
+    b.textContent = sec === 'montee' ? '⛰ Montée · zone serrée' : sec === 'descente' ? '⚡ Descente · souffle' : '→ Plat';
+    const cb = $('sk-combo'), bonus = Math.min(10, Math.floor(me.zoneT));
+    cb.hidden = me.zoneT < 3; if (!cb.hidden) { cb.textContent = `Rythme parfait · +${bonus} %`; cb.classList.toggle('max', bonus >= 10); }
+    box.querySelector('.ski').classList.toggle('in-red', me.red);
     const hr = Math.round(me.hr), heart = $('sk-heart');
     heart.querySelector('b').textContent = hr; heart.classList.toggle('red', me.red); heart.classList.toggle('high', me.hr > HR_RED - 12);
     heart.querySelector('i').style.animationDuration = `${(60 / hr).toFixed(2)}s`;
-    const hint = $('sk-hint');
-    if (flashT > 0) hint.innerHTML = esc(flash);
-    else if (!started) hint.textContent = 'Attends le départ…';
-    else if (me.red) hint.innerHTML = '<b class="neg">Dans le rouge</b> : ralentis le rythme pour récupérer';
-    else if (sec === 'descente') hint.textContent = tuck ? 'Garde les deux pouces jusqu\'en bas' : 'Appuie sur les deux en même temps';
-    else if (me.steps < 6) hint.innerHTML = 'Tape quand le cercle <b>touche le skieur</b>';
-    else hint.innerHTML = `Prochain pas : <b>${me.side === 'G' ? 'droite' : 'gauche'}</b>`;
-    pads.forEach(p => {
-      const side = p.dataset.side;
-      p.classList.toggle('held', tuck || (sec === 'descente' && held[side]));
-      const isNext = started && !tuck && sec !== 'descente' && side !== me.side;
-      p.classList.toggle('next', isNext); p.classList.toggle('beat', isNext && inWin);
-      p.querySelector('.l').textContent = tuck ? 'maintenu' : side === 'G' ? 'Gauche' : 'Droite';
-    });
+    // Sprint : compte à rebours sur le bouton
+    sprintBtn.classList.toggle('on', me.sprintT > 0);
+    sprintBtn.disabled = !started || (me.sprints === 0 && me.sprintT <= 0);
+    $('sk-sprint-n').textContent = me.sprintT > 0 ? `${Math.ceil(me.sprintT)} s` : `×${me.sprints}`;
+    sprintBtn.style.setProperty('--left', me.sprintT > 0 ? (me.sprintT / SPRINT_S).toFixed(3) : 0);
   }
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (started && !over) {
-      me.advance(dt); gi = Math.round(me.t * 60); flashT -= dt;
-      me.maxKmh = Math.max(me.maxKmh || 0, me.v * 3.6);
+      me.advance(dt);
       const sec = section(me.pos);
       if (sec !== prevSec) {
         let gt = ghost.track.findIndex(p => p >= me.pos); if (gt < 0) gt = ghost.track.length;
@@ -379,22 +389,22 @@ function runRace(modal, onEnd) {
       }
       if (interT > 0 && (interT -= dt) <= 0) $('sk-inter').hidden = true;
       if (me.pos >= LEN) {
-        over = true; draw();
+        over = true; draw(dt);
         haptic(me.t <= target ? 'success' : 'error');
         if (me.t <= target) celebrate('snow', { duration: 3000 });
         setTimeout(() => onEnd(me, ghost, target), 700);
         return;
       }
     }
-    draw();
+    draw(dt);
     if (!over) raf = requestAnimationFrame(frame);
   }
   // Compte à rebours 3, 2, 1, partez
   const count = $('sk-count');
   [3, 2, 1].forEach((n, i) => setTimeout(() => { if (!over) { count.textContent = n; haptic(); } }, i * 700));
-  setTimeout(() => { if (over) return; count.textContent = 'Partez !'; started = true; t0 = performance.now(); startS = t0 / 1000; haptic('success'); setTimeout(() => count.remove(), 600); }, 2100);
+  setTimeout(() => { if (over) return; count.textContent = 'Partez !'; started = true; haptic('success'); setTimeout(() => count.remove(), 600); }, 2100);
   last = performance.now(); raf = requestAnimationFrame(frame);
-  return () => { over = true; cancelAnimationFrame(raf); removeEventListener('keydown', keys); removeEventListener('keyup', keys); };
+  return () => { over = true; cancelAnimationFrame(raf); removeEventListener('keydown', keys); };
 }
 
 export function skiHandlers(c) {
