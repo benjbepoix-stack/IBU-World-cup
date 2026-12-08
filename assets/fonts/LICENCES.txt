@@ -1,0 +1,2 @@
+Newsreader (Production Type) et Inter (Rasmus Andersson) : SIL Open Font License 1.1, https://openfontlicense.org
+Sous-ensembles latins servis par Google Fonts.
