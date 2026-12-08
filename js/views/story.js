@@ -261,9 +261,9 @@ function pageRecap(L, { force = false } = {}) {
   return { key: 'bilan', label: showRecap ? `${picto('trophy', { size: 18 })} Étape précédente` : `${picto('star', { size: 18 })} La semaine`, html: `<div class="sty-center top">${body}</div>`,
     onShow: () => {
       if (showWeekly) markSeen(L, 'semaine', weeklyId(L));
-      // Le joueur sur le podium de l'étape : confettis quand sa marche apparaît
+      // Le joueur sur le podium de l'étape : neige qui tombe quand sa marche apparaît
       const mine = showRecap ? ls.ranking.slice(0, 3).findIndex(x => x.uid === L.me?.uid) : -1;
-      if (mine >= 0 && ls.ranking[0]?.pts > 0) { const m = Math.max(0, ls.ranking.length - 3), gap = Math.min(140, 900 / Math.max(1, m)); setTimeout(() => { if (document.querySelector('.sty-bilan.on')) celebrate('confetti'); }, [m * gap + 900, m * gap + 450, m * gap][mine] + 500); }
+      if (mine >= 0 && ls.ranking[0]?.pts > 0) { const m = Math.max(0, ls.ranking.length - 3), gap = Math.min(140, 900 / Math.max(1, m)); setTimeout(() => { if (document.querySelector('.sty-bilan.on')) celebrate('snow', { duration: 4200 }); }, [m * gap + 900, m * gap + 450, m * gap][mine] + 500); }
     } };
 }
 

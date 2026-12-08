@@ -80,9 +80,9 @@ export function celebrate(kind = 'confetti', { duration = 2600 } = {}) {
   const g = c.getContext('2d');
   const snow = kind === 'snow';
   const colors = ['#2289d1', '#f2b705', '#ffffff', '#d7263d', '#0f9470', '#8fd3ff'];
-  const n = snow ? 90 : 140;
+  const n = snow ? 130 : 140;
   const parts = Array.from({ length: n }, () => snow
-    ? { x: Math.random() * W, y: -Math.random() * H * 0.6, r: (1.5 + Math.random() * 3.5) * dpr, vy: (0.8 + Math.random() * 1.6) * dpr, vx: 0, ph: Math.random() * 6.28 }
+    ? { x: Math.random() * W, y: -Math.random() * H * 0.7 + H * 0.15 * Math.random(), r: (1.5 + Math.random() * 3.5) * dpr, vy: (1.4 + Math.random() * 2) * dpr, vx: 0, ph: Math.random() * 6.28 }
     : { x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 14 * dpr, vy: (-6 - Math.random() * 10) * dpr, w: (5 + Math.random() * 6) * dpr, h: (3 + Math.random() * 4) * dpr, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.3, col: colors[Math.floor(Math.random() * colors.length)] });
   const t0 = performance.now();
   const frame = t => {
