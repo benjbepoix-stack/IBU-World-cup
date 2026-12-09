@@ -217,6 +217,7 @@ export function render() {
   maybePushPrompt(r);
   if (!pushRefreshed) { pushRefreshed = true; refreshPush(); }
   if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
+  document.getElementById('topbar')?.classList.toggle('scrolled', window.scrollY > 24); // tout de suite, pas une image plus tard
   showRefreshHint(false);
 }
 
@@ -670,23 +671,9 @@ setInterval(checkUpdate, 5 * 60e3);
 checkUpdate(); // dès le lancement, avant la fenêtre « Aujourd'hui »
 setTimeout(() => { if (!updateChecked) { updateChecked = true; scheduleRender(); } }, 4000); // réseau lent : on n'attend pas plus
 
-// Passage d'une page à l'autre en glissé (comme les apps iPhone) : vers la gauche quand on avance dans la barre d'onglets,
-// vers la droite quand on recule ou qu'on revient en arrière. La barre d'onglets et l'en-tête restent en place.
-const TAB_ORDER = ['accueil', 'equipe', 'mercato', 'pronostics', 'resultats', 'classement', 'calendrier', 'discussion', 'trophees', 'admin'];
-let lastRouteId = route().r.id, lastDepth = 0;
-function slideRender() {
-  const { r, params } = route();
-  const depth = params.length;
-  const a = TAB_ORDER.indexOf(lastRouteId), b = TAB_ORDER.indexOf(r.id);
-  const dir = r.id === lastRouteId ? (depth >= lastDepth ? 'fwd' : 'back') : (b >= a ? 'fwd' : 'back');
-  lastRouteId = r.id; lastDepth = depth;
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!document.startViewTransition || reduced || !document.getElementById('main') || document.getElementById('tuto-layer')) { render(); return; }
-  document.documentElement.dataset.slide = dir;
-  const vt = document.startViewTransition(() => render());
-  vt.finished.finally(() => { delete document.documentElement.dataset.slide; });
-}
-window.addEventListener('hashchange', () => { while (modalStack.length) closeModal(); slideRender(); });
+// Changement de page : affichage direct, sans glissé ni fondu (déc. 2026, demande de Benjamin)
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // le navigateur ne rejoue pas d'ancien défilement avant notre rendu
+window.addEventListener('hashchange', () => { while (modalStack.length) closeModal(); render(); });
 
 // Tirer vers le bas en haut de la page : recharge l'application (dernière version et données fraîches)
 pullToRefresh({
