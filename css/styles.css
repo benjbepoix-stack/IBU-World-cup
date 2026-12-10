@@ -1336,6 +1336,32 @@ html { background: #f3f8fb; }
 .sty-rules b { font: 700 17px/1.2 var(--display); color: #0c2033; }
 .sty-rules small { font-size: 13.5px; color: #5a6c7d; }
 .sty-event .btn { max-width: 360px; margin-top: 6px; }
+/* « Sortez les calculettes » : photo d'Anne-Sophie + subtilités du barème */
+.calc-hero { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1 / .7; max-height: 34vh; border-radius: 24px; overflow: hidden; color: #fff; box-shadow: 0 0 0 1px rgba(12, 32, 51, .06), 0 16px 36px rgba(12, 32, 51, .18); }
+.calc-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 22%; }
+.calc-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(8, 20, 32, .78)); }
+.calc-hero-t { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.sty-center .calc-hero h1 { color: #fff; font-size: 30px; }
+.calc-rules { list-style: none; margin: 2px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.calc-rules li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(12, 32, 51, .07), 0 6px 18px rgba(12, 32, 51, .05); }
+.calc-rules .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.calc-rules b { font: 700 16.5px/1.2 var(--display); color: #0c2033; }
+.calc-rules small { font-size: 13.5px; line-height: 1.4; color: #5a6c7d; }
+.calc-v { flex: none; width: 64px; padding: 6px 4px; border-radius: 10px; background: var(--navy); color: #fff; font: 700 15px/1 var(--display); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.calc-week { width: 100%; display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 18px; text-align: left; background: var(--gold-soft); box-shadow: 0 0 0 1.5px rgba(184, 137, 43, .55), 0 8px 22px rgba(184, 137, 43, .16); }
+.calc-week .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.calc-week b { font: 700 18px/1.2 var(--display); color: #0c2033; }
+.calc-week small { font-size: 13.5px; line-height: 1.4; color: #5b4a22; }
+.calc-week .calc-week-k { font: 600 11.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: #8a6418; margin-bottom: 3px; }
+.calc-week .calc-v { background: #b8892b; color: #fff; }
+html[data-theme="dark"] .calc-week { background: rgba(242, 199, 106, .12); }
+html[data-theme="dark"] .calc-week b { color: var(--text); }
+html[data-theme="dark"] .calc-week small { color: var(--text-2); }
+html[data-theme="dark"] .calc-week .calc-week-k { color: #f2c76a; }
+html[data-theme="dark"] .calc-rules li { background: var(--surface); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+html[data-theme="dark"] .calc-rules b { color: var(--text); }
+html[data-theme="dark"] .calc-rules small { color: var(--text-2); }
+html[data-theme="dark"] .calc-v { background: #f2c76a; color: #1b1405; }
 .modal.full .sty .globes-live .card-head h2 { color: var(--text); font-size: 19px; text-transform: none; padding-right: 0; margin: 0; display: flex; align-items: center; gap: 8px; }
 .sty .globes-live { padding: 16px; }
 .sty .globes-live .gl-list li { font-size: 14.5px; }

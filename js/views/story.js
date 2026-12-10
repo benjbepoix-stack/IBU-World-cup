@@ -1,11 +1,11 @@
 // Fenêtre de lancement en mode « story » : une information par page, barres de progression en haut,
-// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · 2 tir du jour · 3 à faire · (globes pendant la finale) · 4 étape précédente.
+// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · 2 tir du jour · 3 à faire · (sortez les calculettes, vue une fois) · (globes pendant la finale) · 4 étape précédente.
 // - Tir du jour : page absente une fois le tir du jour fait.
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart } from '../core/utils.js';
-import { FORMATS, NATIONS, IBU_POINTS } from '../core/defaults.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart, photoStage } from '../core/utils.js';
+import { FORMATS, NATIONS, IBU_POINTS, HOST_NATION_FROM, HOME_NATION } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
@@ -310,6 +310,59 @@ export function pageGlobes(L, { force = false } = {}) {
     onShow: () => { if (G.phase === 'final') markSeen(L, 'globes', 'final'); } };
 }
 
+// « Sortez les calculettes » : les subtilités du barème, présentées par Anne-Sophie.
+// Vue une fois par version du texte (CALC_VERSION, à changer si le barème évolue), toujours visible quand la pop-up est ouverte depuis l'accueil.
+// Les valeurs viennent des barèmes en vigueur (administration), pas de chiffres écrits en dur.
+const CALC_VERSION = '1';
+const fr = v => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+const sgn = v => (Number(v) < 0 ? '−' : '+') + fr(Math.abs(Number(v)));
+// Règle de la semaine : mise en avant en tête de la rubrique pendant la semaine où elle s'applique
+// (même calendrier que les annonces d'événements : à partir du lundi de la semaine de l'étape).
+const aLieu = l => /^Le /.test(l) ? 'au ' + l.slice(3) : /^Les /.test(l) ? 'aux ' + l.slice(4) : 'à ' + l;
+function weekRule(L) {
+  const S = L.scoring || {}, T = L.settings || {};
+  const kSW = Number(S.stageWinnerCoef) || 1, kHome = Number(T.homeStageCoef) || 1;
+  const e = upcomingEvent(L);
+  if (e?.cls === 'home') return { id: e.id, v: `×${fr(kHome)}`, title: `Français ×${fr(kHome)} ${esc(aLieu(e.stage.location || 'Le Grand-Bornand'))}`,
+    text: `Sur toute l'étape, chaque biathlète français rapporte ${fr(kHome)} fois ses points Fantasy. En stage winner, un Français vaut même ×${fr(kHome * kSW)}.` };
+  if (e?.cls === 'worlds') return { id: e.id, v: `×${fr(T.championshipCoef)}`, title: `Mondiaux : points ×${fr(T.championshipCoef)}`,
+    text: `Tous les points Fantasy sont multipliés par ${fr(T.championshipCoef)} et les gains de pronostics par ${fr(T.championshipPredCoef)}. Un prono à 1 M en vaut ${fr(T.championshipPredCoef)}, soit ${fr(T.championshipPredCoef * (Number(T.generalPredictionWeight) || 0))} points au général.` };
+  if (e?.cls === 'finale') return { id: e.id, v: `×${fr(T.finalePredCoef)}`, title: `Finale : pronostics ×${fr(T.finalePredCoef)}`,
+    text: `Sur la dernière étape, chaque gain de pronostic compte double. C'est le moment de rattraper ton retard au général.` };
+  // Sinon : nation hôte de l'étape de la semaine (règle en vigueur depuis le 8 décembre)
+  const st = photoStage(L.stageList || [], L.now), k = Number(T.hostNationCoef) || 1;
+  if (st?.country && k !== 1 && st.last > L.now && st.first >= HOST_NATION_FROM && st.country !== HOME_NATION)
+    return { id: 'hote-' + st.id, v: `×${fr(k)}`, title: `${esc(NATIONS[st.country] || st.country)} ×${fr(k)} ${esc(aLieu(st.location || stageTitle(st)))}`,
+      text: `Pays hôte de l'étape : ses biathlètes rapportent ${fr(k)} fois leurs points Fantasy cette semaine.` };
+  return null;
+}
+export function pageCalc(L, { force = false } = {}) {
+  const wk = weekRule(L);
+  const seenId = CALC_VERSION + (wk ? '-' + wk.id : '');   // la règle de la semaine fait réapparaître la rubrique une fois
+  if (!force && seen(L, 'calculettes', seenId)) return null;
+  const S = L.scoring || {}, T = L.settings || {}, C = S.coef || {};
+  const kSW = Number(S.stageWinnerCoef) || 1, kHome = Number(T.homeStageCoef) || 1, W = Number(T.generalPredictionWeight) || 0;
+  const rules = [
+    [sgn(S.bonusWin), 'Les paliers ne s\'additionnent pas', `Victoire ${sgn(S.bonusWin)}, podium ${sgn(S.bonusPodium)}, top 10 ${sgn(S.bonusTop10)}, top 20 ${sgn(S.bonusTop20)} : seul le plus haut compte, en plus des points de la place.`],
+    [`${sgn(S.bonusClean)} / ${sgn(S.penaltyMiss)}`, 'Le tir pèse lourd', `Un sans-faute rapporte ${sgn(S.bonusClean)}, chaque balle manquée coûte ${fr(Math.abs(S.penaltyMiss))}, un abandon ${fr(Math.abs(S.penaltyDNF))}.`],
+    [sgn(S.bonusWinClean), 'Les exploits', `Victoire sans faute, meilleur skieur et meilleur tireur à la fois, remontée d'au moins ${fr(S.pursuitGainThreshold)} places en poursuite : ${sgn(S.bonusWinClean)} chacun.`],
+    [`×${fr(C.individual)}`, 'Tous les formats ne se valent pas', `Individuel et mass-start ×${fr(C.individual)}, relais ×${fr(C.relay)}, relais mixte simple ×${fr(C.singleMixed)}. Sprint et poursuite ×1.`],
+    ['½ + ½', 'Relais : moitié-moitié', 'La moitié des points vient du classement de l\'équipe, l\'autre moitié du relais de ton biathlète (son temps et son tir).'],
+    [`×${fr(kSW * kHome)}`, 'Les multiplicateurs se cumulent', `Stage winner ×${fr(kSW)}, nation hôte ×${fr(T.hostNationCoef)}, Français ×${fr(kHome)} au Grand-Bornand, Mondiaux ×${fr(T.championshipCoef)}. Un Français stage winner au Grand-Bornand vaut ×${fr(kSW * kHome)}.`],
+    ['0', 'Équipe incomplète, zéro point', `Sans tes ${T.maxMen} hommes et ${T.maxWomen} femmes au départ, aucun point Fantasy sur la course. Les gains de pronos restent acquis.`],
+    [`×${fr(W)}`, `1 M de prono = ${fr(W)} points`, `Les gains de pronostics remplissent ton budget et comptent ×${fr(W)} au général. Ils sont doublés aux Mondiaux (×${fr(T.championshipPredCoef)}) et à la finale (×${fr(T.finalePredCoef)}).`],
+  ];
+  return { key: 'calc', label: `${icon('target', 18)} Sortez les calculettes`, html: `
+    <div class="sty-center top">
+      <div class="calc-hero"><img src="assets/photos/anne-sophie.webp" alt="Anne-Sophie" loading="lazy" decoding="async">
+        <div class="calc-hero-t"><p class="sty-eyebrow">La rubrique d'Anne-Sophie</p><h1>Sortez les calculettes</h1></div></div>
+      <p class="sty-lead">Les petites règles qui font les grosses différences au classement.</p>
+      ${wk ? `<div class="calc-week"><span class="calc-v">${wk.v}</span><span class="grow"><small class="calc-week-k">Cette semaine</small><b>${wk.title}</b><small>${esc(wk.text)}</small></span></div>` : ''}
+      <ul class="calc-rules">${rules.map(([v, b, s]) => `<li><span class="calc-v">${v}</span><span class="grow"><b>${esc(b)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>
+    </div>`,
+    onShow: () => markSeen(L, 'calculettes', seenId) };
+}
+
 // manual = ouverte depuis l'accueil : le bilan reste visible même déjà vu
 function pages(L, isAdmin, manual = false) {
   return [
@@ -317,6 +370,7 @@ function pages(L, isAdmin, manual = false) {
     pageEvent(L, { force: manual }),
     L.me && !L.minigame.mine ? pageTir(L) : null,
     pageAlerts(L),
+    pageCalc(L, { force: manual }),
     pageGlobes(L, { force: manual }),
     pageRecap(L, { force: manual }),
   ].filter(Boolean);
