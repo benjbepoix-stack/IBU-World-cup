@@ -78,7 +78,7 @@ function progressChart(L, top) {
     let cum = 0;
     return { name: p.name, color: SERIES_COLORS[i % SERIES_COLORS.length], points: [{ x: 0, y: 0 }, ...order.map((k, j) => ({ x: j + 1, y: Math.round((cum += per.get(k) || 0) * 10) / 10 }))] };
   });
-  return lineChart(series, { xTicks, dots: true, width: 360, height: 200, yFormat: v => fmtPts(Math.round(v)) });
+  return lineChart(series, { xTicks, dots: true, ...(window.matchMedia?.('(min-width: 960px)').matches ? { width: 720, height: 220 } : { width: 360, height: 200 }), yFormat: v => fmtPts(Math.round(v)) });
 }
 
 export default {
