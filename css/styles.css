@@ -2410,3 +2410,41 @@ html[data-theme="dark"] .sk-how b span { background: var(--accent); }
 .btn.is-done::after { content: ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; border: 0; border-radius: 0; animation: none;
   background: center / 20px 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 @media (prefers-reduced-motion: reduce) { .mo-wait { opacity: 1; transform: none; } }
+
+/* ==========================================================================
+   Vue ordinateur (écrans larges) — le rendu mobile n'est pas concerné
+   ========================================================================== */
+/* Fond uni jusqu'en bas de l'écran même quand la page est courte (plus de bande plus claire, ni blanche en mode sombre) */
+body { min-height: 100vh; min-height: 100dvh; }
+html[data-theme="dark"] { background: var(--bg); }
+
+/* Classement : initiales des avatars à leur taille normale (elles héritaient du gros chiffre des scores) */
+.leader li .avatar b { font: inherit; color: inherit; }
+
+/* Mercato : recherche sur toute la largeur comme sur téléphone (elle était rétrécie et centrée dès 760 px) */
+@media (min-width: 760px) { .m-filters { align-items: stretch; } }
+
+@media (min-width: 960px) {
+  /* Une colonne de lecture centrée, au lieu de lignes étirées sur 1100 px */
+  :root { --desk-w: 920px; }
+  .main { max-width: var(--desk-w); }
+  body[data-route="accueil"] .sheet { max-width: var(--desk-w); }
+  /* Rail des courses de l'accueil : aligné sur la colonne, barre de défilement visible à la souris */
+  .race-rail { padding: 0 max(16px, calc((100vw - var(--desk-w)) / 2)) 10px; scroll-padding: 0 max(16px, calc((100vw - var(--desk-w)) / 2)); }
+  /* Stage winners : deux listes côte à côte, sans troisième colonne vide */
+  .sw-card .form-grid { grid-template-columns: 1fr 1fr; }
+  /* Trophées : grille régulière (4 par ligne) */
+  .trophy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .race-rail { scrollbar-width: thin; scrollbar-color: rgba(127, 140, 153, .45) transparent; }
+  .race-rail::-webkit-scrollbar { display: block; height: 8px; }
+  .race-rail::-webkit-scrollbar-thumb { background: rgba(127, 140, 153, .45); border-radius: 4px; }
+  .race-rail::-webkit-scrollbar-track { background: transparent; }
+}
+/* Story d'ouverture et résumé de saison : format téléphone centré au lieu d'occuper tout l'écran */
+@media (min-width: 960px) and (min-height: 640px) {
+  .modal-wrap.full:has(> .modal.story), .modal-wrap.full:has(> .modal > .wr) { align-items: center; padding: 24px; background: rgba(6, 14, 22, .72); }
+  .modal.full.story, .modal.full:has(> .wr) { width: 440px; max-width: 440px; height: min(900px, calc(100dvh - 48px)); border-radius: 28px; box-shadow: 0 24px 80px rgba(0, 0, 0, .45); }
+  .modal.full:has(> .wr) .wr { min-height: 100%; }
+}
