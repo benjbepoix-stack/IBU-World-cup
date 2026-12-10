@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-10T14:30:30.829Z"
+  "generatedAt": "2026-12-10T14:40:49.726Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -2007,7 +2007,7 @@
    "nation": "NOR",
    "gender": "F",
    "active": true,
-   "price": 22,
+   "price": 22.1,
    "basePrice": 19.6,
    "formBonus": 0.1,
    "history": {
@@ -2016,7 +2016,7 @@
     "1795976100000": 19.6,
     "1796390700000": 21,
     "1796480100000": 21.3,
-    "1796919300000": 22
+    "1796919300000": 22.1
    }
   },
   "bl-marlene-fichtner": {
@@ -2333,7 +2333,7 @@
    "nation": "SUI",
    "gender": "F",
    "active": true,
-   "price": 13.1,
+   "price": 13.2,
    "basePrice": 13,
    "formBonus": 0,
    "history": {
@@ -2342,7 +2342,7 @@
     "1795976100000": 12.9,
     "1796390700000": 12.8,
     "1796480100000": 12.9,
-    "1796919300000": 13.1
+    "1796919300000": 13.2
    }
   },
   "bl-anna-gandler": {
@@ -3225,7 +3225,7 @@
    "nation": "KAZ",
    "gender": "F",
    "active": true,
-   "price": 3.9,
+   "price": 3.8,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
@@ -3233,7 +3233,7 @@
     "1795803300000": 4,
     "1795976100000": 3.9,
     "1796390700000": 3.9,
-    "1796919300000": 3.9
+    "1796919300000": 3.8
    }
   },
   "bl-chloe-dupont": {
@@ -4180,12 +4180,12 @@
    "nation": "CAN",
    "gender": "F",
    "active": true,
-   "price": 4,
+   "price": 3.9,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
-    "1796919300000": 4
+    "1796919300000": 3.9
    }
   }
  },
@@ -15013,22 +15013,22 @@
      "status": "OK"
     },
     {
-     "rank": null,
+     "rank": 97,
      "athleteId": "bl-aisha-rakisheva",
      "nation": "KAZ",
      "time": "+4:48.6",
      "skiTime": "",
      "misses": 4,
-     "status": "DNS"
+     "status": "OK"
     },
     {
-     "rank": null,
+     "rank": 98,
      "athleteId": "bl-ema-chlepkova",
      "nation": "CAN",
      "time": "+5:02.4",
      "skiTime": "",
      "misses": 4,
-     "status": "DNS"
+     "status": "OK"
     },
     {
      "rank": 99,
