@@ -13,6 +13,7 @@ import { tutorialHtml, tutoGo } from './views/tutorial.js';
 import { openNotifications, openPushPrompt, notifStatusText } from './views/notifications.js';
 import { refreshPush, pushAsked } from './core/push.js';
 import { haptic, countUp, pullToRefresh } from './core/fx.js';
+import { snapshot as motionBefore, settle as motionAfter, confirmed as motionConfirmed, tabTap } from './core/motion.js';
 import { BADGES } from './core/league-extras.js';
 import home from './views/home.js';
 import team from './views/team.js';
@@ -110,12 +111,14 @@ export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
 }
 
 // Exécute une action asynchrone avec gestion d'erreur et retour visuel.
+let lastTabId = null;   // icône de la barre d'onglets : petit « clic » visuel au changement d'onglet
 export async function run(fn, okMsg, btn) {
   if (btn) { btn.disabled = true; btn.classList.add('loading'); }
   try {
     if (store.state.offlineAt) throw new Error('Hors connexion : ces données sont une copie. Réessaie quand le réseau revient.');
     const out = await fn();
     if (btn || okMsg) haptic('success');
+    motionConfirmed(btn);
     if (okMsg) toast(typeof okMsg === 'function' ? okMsg(out) : okMsg);
     return out;
   } catch (e) {
@@ -185,6 +188,7 @@ export function render() {
   const key = `shell:${s.isAdmin}:${s.ds}`;
   if (shellKey !== key) { app.innerHTML = shell(); shellKey = key; }
   updateShell(r);
+  tabTap(r.id, lastTabId); lastTabId = r.id;
   const main = $('#main');
   const scroll = window.scrollY;
   const sameRoute = main.dataset.route === location.hash;
@@ -202,10 +206,12 @@ export function render() {
     else if (needsTeam(L) && !r.admin && r.id !== 'mercato') { go('mercato'); return; }
     else {
       if (!sameRoute) r.view.enter?.(ctx(), params);   // arrivée sur la page (pas une simple mise à jour des données)
+      motionBefore(main);
       main.innerHTML = r.view.render(ctx(), params);
       r.view.mount?.(main, ctx(), params);
       foldHelp(main);
       countUp(main);
+      motionAfter(main, { arrived: !sameRoute });
     }
   } catch (e) {
     console.error(e);
