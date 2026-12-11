@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-11T13:19:15.491Z"
+  "generatedAt": "2026-12-11T13:30:01.828Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -12,15 +12,16 @@
    "nation": "USA",
    "gender": "M",
    "active": true,
-   "price": 25.3,
+   "price": 24.7,
    "basePrice": 18.4,
-   "formBonus": 2,
+   "formBonus": 1.5,
    "history": {
     "1793491200000": 18.4,
     "1795716900000": 22.2,
     "1795964400000": 23.4,
     "1796400900000": 24.3,
-    "1796488200000": 25.3
+    "1796488200000": 25.3,
+    "1797005700000": 24.7
    }
   },
   "bl-justus-strelow": {
@@ -28,15 +29,16 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 19.1,
+   "price": 18.8,
    "basePrice": 16,
-   "formBonus": 1,
+   "formBonus": 0.8,
    "history": {
     "1793491200000": 16,
     "1795716900000": 19,
     "1795964400000": 19.7,
     "1796400900000": 19.5,
-    "1796488200000": 19.1
+    "1796488200000": 19.1,
+    "1797005700000": 18.8
    }
   },
   "bl-vetle-sjaastad-christiansen": {
@@ -44,7 +46,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 21.7,
+   "price": 21.6,
    "basePrice": 20.2,
    "formBonus": 0,
    "history": {
@@ -52,7 +54,8 @@
     "1795716900000": 21.3,
     "1795964400000": 21.7,
     "1796400900000": 21.7,
-    "1796488200000": 21.7
+    "1796488200000": 21.7,
+    "1797005700000": 21.6
    }
   },
   "bl-sturla-holm-laegreid": {
@@ -60,7 +63,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 24.4,
+   "price": 24.3,
    "basePrice": 21.7,
    "formBonus": 0,
    "history": {
@@ -68,7 +71,8 @@
     "1795716900000": 22.7,
     "1795964400000": 22.6,
     "1796400900000": 23.1,
-    "1796488200000": 24.4
+    "1796488200000": 24.4,
+    "1797005700000": 24.3
    }
   },
   "bl-niklas-hartweg": {
@@ -92,7 +96,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 18.4,
+   "price": 18.3,
    "basePrice": 16.9,
    "formBonus": 0,
    "history": {
@@ -100,7 +104,8 @@
     "1795716900000": 17.5,
     "1795964400000": 17.8,
     "1796400900000": 18.1,
-    "1796488200000": 18.4
+    "1796488200000": 18.4,
+    "1797005700000": 18.3
    }
   },
   "bl-martin-uldal": {
@@ -108,7 +113,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 20.5,
+   "price": 20.4,
    "basePrice": 18.7,
    "formBonus": 0,
    "history": {
@@ -116,7 +121,8 @@
     "1795716900000": 19.3,
     "1795964400000": 19.8,
     "1796400900000": 20.5,
-    "1796488200000": 20.5
+    "1796488200000": 20.5,
+    "1797005700000": 20.4
    }
   },
   "bl-emilien-claude": {
@@ -132,7 +138,8 @@
     "1795716900000": 12.1,
     "1795964400000": 12.3,
     "1796400900000": 12.6,
-    "1796488200000": 13
+    "1796488200000": 13,
+    "1797005700000": 13
    }
   },
   "bl-lukas-hofer": {
@@ -155,7 +162,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 18.5,
+   "price": 18.4,
    "basePrice": 17.2,
    "formBonus": 0,
    "history": {
@@ -163,7 +170,8 @@
     "1795716900000": 17.6,
     "1795964400000": 17.9,
     "1796400900000": 18,
-    "1796488200000": 18.5
+    "1796488200000": 18.5,
+    "1797005700000": 18.4
    }
   },
   "bl-eric-perrot": {
@@ -171,7 +179,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 26,
+   "price": 25.9,
    "basePrice": 22,
    "formBonus": 0,
    "history": {
@@ -179,7 +187,8 @@
     "1795716900000": 22.5,
     "1795964400000": 24.8,
     "1796400900000": 26,
-    "1796488200000": 26
+    "1796488200000": 26,
+    "1797005700000": 25.9
    }
   },
   "bl-fabian-kaskel": {
@@ -211,7 +220,8 @@
     "1795716900000": 4.1,
     "1795964400000": 4.1,
     "1796400900000": 4.1,
-    "1796488200000": 4
+    "1796488200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-philipp-nawrath": {
@@ -219,7 +229,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 22.7,
+   "price": 22.6,
    "basePrice": 19.6,
    "formBonus": 0,
    "history": {
@@ -227,7 +237,8 @@
     "1795716900000": 20,
     "1795964400000": 20.9,
     "1796400900000": 22.4,
-    "1796488200000": 22.7
+    "1796488200000": 22.7,
+    "1797005700000": 22.6
    }
   },
   "bl-tuomas-harjula": {
@@ -243,7 +254,8 @@
     "1795716900000": 10.8,
     "1795964400000": 10.7,
     "1796400900000": 10.6,
-    "1796488200000": 10.5
+    "1796488200000": 10.5,
+    "1797005700000": 10.5
    }
   },
   "bl-johan-olav-smoerdal-botn": {
@@ -251,7 +263,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 23.3,
+   "price": 23.2,
    "basePrice": 21.4,
    "formBonus": 0,
    "history": {
@@ -259,7 +271,8 @@
     "1795716900000": 21.7,
     "1795964400000": 22.3,
     "1796400900000": 22.8,
-    "1796488200000": 23.3
+    "1796488200000": 23.3,
+    "1797005700000": 23.2
    }
   },
   "bl-joscha-burkhalter": {
@@ -267,7 +280,7 @@
    "nation": "SUI",
    "gender": "M",
    "active": true,
-   "price": 15,
+   "price": 14.9,
    "basePrice": 15.1,
    "formBonus": 0,
    "history": {
@@ -275,7 +288,8 @@
     "1795716900000": 15.4,
     "1795964400000": 15.3,
     "1796400900000": 15.2,
-    "1796488200000": 15
+    "1796488200000": 15,
+    "1797005700000": 14.9
    }
   },
   "bl-vitalii-mandzyn": {
@@ -283,7 +297,7 @@
    "nation": "UKR",
    "gender": "M",
    "active": true,
-   "price": 15.3,
+   "price": 15.2,
    "basePrice": 14.8,
    "formBonus": 0,
    "history": {
@@ -291,7 +305,8 @@
     "1795716900000": 15,
     "1795964400000": 15.4,
     "1796400900000": 15.4,
-    "1796488200000": 15.3
+    "1796488200000": 15.3,
+    "1797005700000": 15.2
    }
   },
   "bl-dominic-unterweger": {
@@ -307,7 +322,8 @@
     "1795716900000": 4.1,
     "1795964400000": 4.1,
     "1796400900000": 4.1,
-    "1796488200000": 4
+    "1796488200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-kristo-siimer": {
@@ -323,7 +339,8 @@
     "1795716900000": 8,
     "1795964400000": 7.9,
     "1796400900000": 7.8,
-    "1796488200000": 7.7
+    "1796488200000": 7.7,
+    "1797005700000": 7.7
    }
   },
   "bl-blagoy-todev": {
@@ -339,7 +356,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-tommaso-giacomel": {
@@ -347,7 +365,7 @@
    "nation": "ITA",
    "gender": "M",
    "active": true,
-   "price": 20.6,
+   "price": 20.5,
    "basePrice": 20.5,
    "formBonus": 0,
    "history": {
@@ -355,7 +373,8 @@
     "1795716900000": 20.7,
     "1795964400000": 21,
     "1796400900000": 21,
-    "1796488200000": 20.6
+    "1796488200000": 20.6,
+    "1797005700000": 20.5
    }
   },
   "bl-grzegorz-galica": {
@@ -371,7 +390,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-florent-claude": {
@@ -387,7 +407,8 @@
     "1795716900000": 5.6,
     "1795964400000": 5.6,
     "1796400900000": 5.6,
-    "1796488200000": 5.5
+    "1796488200000": 5.5,
+    "1797005700000": 5.5
    }
   },
   "bl-vincent-bonacci": {
@@ -402,7 +423,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-viktor-brandt": {
@@ -418,7 +440,8 @@
     "1795716900000": 13.7,
     "1795964400000": 13.5,
     "1796400900000": 13.8,
-    "1796488200000": 13.9
+    "1796488200000": 13.9,
+    "1797005700000": 13.9
    }
   },
   "bl-melker-nordgren": {
@@ -426,14 +449,15 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 4,
+   "price": 10.2,
    "basePrice": 4,
-   "formBonus": 0,
+   "formBonus": 6,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 10.2
    }
   },
   "bl-vytautas-strolia": {
@@ -449,7 +473,8 @@
     "1795716900000": 12.4,
     "1795964400000": 12.3,
     "1796400900000": 12.6,
-    "1796488200000": 12.7
+    "1796488200000": 12.7,
+    "1797005700000": 12.7
    }
   },
   "bl-jakov-fak": {
@@ -465,7 +490,8 @@
     "1795716900000": 4.3,
     "1795964400000": 4.4,
     "1796400900000": 4.4,
-    "1796488200000": 4.4
+    "1796488200000": 4.4,
+    "1797005700000": 4.4
    }
   },
   "bl-jan-gunka": {
@@ -481,7 +507,8 @@
     "1795716900000": 10,
     "1795964400000": 10,
     "1796400900000": 9.9,
-    "1796488200000": 9.8
+    "1796488200000": 9.8,
+    "1797005700000": 9.8
    }
   },
   "bl-jesper-nelin": {
@@ -489,7 +516,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 15.1,
+   "price": 15,
    "basePrice": 15.7,
    "formBonus": 0,
    "history": {
@@ -497,7 +524,8 @@
     "1795716900000": 15.7,
     "1795964400000": 15.6,
     "1796400900000": 15.4,
-    "1796488200000": 15.1
+    "1796488200000": 15.1,
+    "1797005700000": 15
    }
   },
   "bl-gaetan-paturel": {
@@ -513,7 +541,8 @@
     "1795716900000": 4,
     "1795964400000": 4.1,
     "1796400900000": 4.1,
-    "1796488200000": 4.1
+    "1796488200000": 4.1,
+    "1797005700000": 4.1
    }
   },
   "bl-jasper-fleming": {
@@ -528,7 +557,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-jeremy-finello": {
@@ -536,13 +566,14 @@
    "nation": "SUI",
    "gender": "M",
    "active": true,
-   "price": 4,
+   "price": 4.1,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
-    "1795964400000": 4
+    "1795964400000": 4,
+    "1797005700000": 4.1
    }
   },
   "bl-michal-krcmar": {
@@ -550,7 +581,7 @@
    "nation": "CZE",
    "gender": "M",
    "active": true,
-   "price": 16.2,
+   "price": 16.1,
    "basePrice": 16.3,
    "formBonus": 0,
    "history": {
@@ -558,7 +589,8 @@
     "1795716900000": 16.3,
     "1795964400000": 16.3,
     "1796400900000": 16.3,
-    "1796488200000": 16.2
+    "1796488200000": 16.2,
+    "1797005700000": 16.1
    }
   },
   "bl-sebastian-samuelsson": {
@@ -566,7 +598,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 22.2,
+   "price": 22.1,
    "basePrice": 21.1,
    "formBonus": 0,
    "history": {
@@ -574,7 +606,8 @@
     "1795716900000": 21,
     "1795964400000": 22.2,
     "1796400900000": 22.4,
-    "1796488200000": 22.2
+    "1796488200000": 22.2,
+    "1797005700000": 22.1
    }
   },
   "bl-timofei-lapshin": {
@@ -589,7 +622,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-lukas-haslinger": {
@@ -604,7 +638,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-elias-seidl": {
@@ -634,7 +669,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-jonas-marecek": {
@@ -666,7 +702,8 @@
     "1795716900000": 13.2,
     "1795964400000": 13.1,
     "1796400900000": 13.4,
-    "1796488200000": 13.7
+    "1796488200000": 13.7,
+    "1797005700000": 13.7
    }
   },
   "bl-mikulas-karlik": {
@@ -674,15 +711,16 @@
    "nation": "CZE",
    "gender": "M",
    "active": true,
-   "price": 10.8,
+   "price": 15.4,
    "basePrice": 11.2,
-   "formBonus": 0,
+   "formBonus": 3.9,
    "history": {
     "1793491200000": 11.2,
     "1795716900000": 11.1,
     "1795964400000": 11.1,
     "1796400900000": 11,
-    "1796488200000": 10.8
+    "1796488200000": 10.8,
+    "1797005700000": 15.4
    }
   },
   "bl-alfred-eriksson": {
@@ -719,7 +757,7 @@
    "nation": "ROU",
    "gender": "M",
    "active": true,
-   "price": 5.8,
+   "price": 6,
    "basePrice": 5.8,
    "formBonus": 0,
    "history": {
@@ -727,7 +765,8 @@
     "1795716900000": 5.8,
     "1795964400000": 5.8,
     "1796400900000": 5.8,
-    "1796488200000": 5.8
+    "1796488200000": 5.8,
+    "1797005700000": 6
    }
   },
   "bl-andrejs-rastorgujevs": {
@@ -743,7 +782,8 @@
     "1795716900000": 10.8,
     "1795964400000": 10.9,
     "1796400900000": 10.8,
-    "1796488200000": 10.7
+    "1796488200000": 10.7,
+    "1797005700000": 10.7
    }
   },
   "bl-didier-bionaz": {
@@ -759,7 +799,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-pavel-magazeev": {
@@ -774,7 +815,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-nikita-cigak": {
@@ -789,7 +831,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-vitezslav-hornig": {
@@ -797,7 +840,7 @@
    "nation": "CZE",
    "gender": "M",
    "active": true,
-   "price": 17,
+   "price": 16.9,
    "basePrice": 16.6,
    "formBonus": 0,
    "history": {
@@ -805,7 +848,8 @@
     "1795716900000": 16.4,
     "1795964400000": 16.9,
     "1796400900000": 17,
-    "1796488200000": 17
+    "1796488200000": 17,
+    "1797005700000": 16.9
    }
   },
   "bl-fabien-claude": {
@@ -813,7 +857,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 17.7,
+   "price": 17.6,
    "basePrice": 17.5,
    "formBonus": 0,
    "history": {
@@ -821,7 +865,8 @@
     "1795716900000": 17.3,
     "1795964400000": 17.4,
     "1796400900000": 17.6,
-    "1796488200000": 17.7
+    "1796488200000": 17.7,
+    "1797005700000": 17.6
    }
   },
   "bl-georgi-dzhorgov": {
@@ -851,7 +896,8 @@
     "1793491200000": 6.4,
     "1795716900000": 6.3,
     "1795964400000": 6.2,
-    "1796400900000": 6.1
+    "1796400900000": 6.1,
+    "1797005700000": 6.1
    }
   },
   "bl-thierry-langer": {
@@ -867,7 +913,8 @@
     "1795716900000": 6,
     "1795964400000": 6.2,
     "1796400900000": 6.3,
-    "1796488200000": 6.2
+    "1796488200000": 6.2,
+    "1797005700000": 6.2
    }
   },
   "bl-george-coltea": {
@@ -882,7 +929,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-otto-invenius": {
@@ -898,7 +946,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-nicola-romanin": {
@@ -914,7 +963,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4.1,
-    "1796488200000": 4.2
+    "1796488200000": 4.2,
+    "1797005700000": 4.2
    }
   },
   "bl-arttu-heikkinen": {
@@ -929,7 +979,8 @@
     "1793491200000": 7,
     "1795716900000": 7,
     "1795964400000": 7,
-    "1796400900000": 6.9
+    "1796400900000": 6.9,
+    "1797005700000": 6.9
    }
   },
   "bl-christoph-pircher": {
@@ -944,7 +995,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-martin-matko": {
@@ -960,7 +1012,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-philip-lindkvist-floetten": {
@@ -976,7 +1029,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-olli-hiidensalo": {
@@ -992,7 +1046,8 @@
     "1795716900000": 12.6,
     "1795964400000": 12.5,
     "1796400900000": 12.4,
-    "1796488200000": 12.4
+    "1796488200000": 12.4,
+    "1797005700000": 12.4
    }
   },
   "bl-thomas-marchl": {
@@ -1035,7 +1090,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-sondre-slettemark": {
@@ -1066,7 +1122,8 @@
     "1795716900000": 8.7,
     "1795964400000": 8.6,
     "1796400900000": 8.5,
-    "1796488200000": 8.4
+    "1796488200000": 8.4,
+    "1797005700000": 8.4
    }
   },
   "bl-johannes-dale-skjevdal": {
@@ -1096,7 +1153,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-jakub-borgula": {
@@ -1104,14 +1162,15 @@
    "nation": "SVK",
    "gender": "M",
    "active": true,
-   "price": 4,
+   "price": 4.1,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4.1
    }
   },
   "bl-elia-zeni": {
@@ -1127,7 +1186,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 4
+    "1796488200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-kirill-bauer": {
@@ -1170,7 +1230,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-miha-dovzan": {
@@ -1185,7 +1246,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-alexandr-mukhin": {
@@ -1200,7 +1262,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-maxime-germain": {
@@ -1216,7 +1279,8 @@
     "1795716900000": 9.6,
     "1795964400000": 9.5,
     "1796400900000": 9.5,
-    "1796488200000": 9.7
+    "1796488200000": 9.7,
+    "1797005700000": 9.7
    }
   },
   "bl-renars-birkentals": {
@@ -1231,7 +1295,8 @@
     "1793491200000": 9.4,
     "1795716900000": 9.3,
     "1795964400000": 9.4,
-    "1796400900000": 9.3
+    "1796400900000": 9.3,
+    "1797005700000": 9.3
    }
   },
   "bl-simon-adamov": {
@@ -1246,7 +1311,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.8,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.8
    }
   },
   "bl-dmytro-pidruchnyi": {
@@ -1262,7 +1328,8 @@
     "1795716900000": 11.3,
     "1795964400000": 11.5,
     "1796400900000": 11.8,
-    "1796488200000": 11.7
+    "1796488200000": 11.7,
+    "1797005700000": 11.7
    }
   },
   "bl-graham-benson": {
@@ -1277,7 +1344,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-quentin-fillon-maillet": {
@@ -1285,7 +1353,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 19.6,
+   "price": 19.5,
    "basePrice": 19,
    "formBonus": 0,
    "history": {
@@ -1293,7 +1361,8 @@
     "1795716900000": 18.7,
     "1795964400000": 18.9,
     "1796400900000": 19.2,
-    "1796488200000": 19.6
+    "1796488200000": 19.6,
+    "1797005700000": 19.5
    }
   },
   "bl-anton-dudchenko": {
@@ -1337,7 +1406,8 @@
     "1795716900000": 3.9,
     "1795964400000": 3.8,
     "1796400900000": 3.8,
-    "1796488200000": 3.7
+    "1796488200000": 3.7,
+    "1797005700000": 3.7
    }
   },
   "bl-james-pacal": {
@@ -1352,7 +1422,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-asset-dyussenov": {
@@ -1368,7 +1439,8 @@
     "1795716900000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-denys-nasyko": {
@@ -1398,7 +1470,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.9,
-    "1796400900000": 3.9
+    "1796400900000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-marcin-zawol": {
@@ -1413,7 +1486,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.9,
-    "1796400900000": 3.9
+    "1796400900000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-fredrik-muehlbacher": {
@@ -1443,7 +1517,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.8,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.8
    }
   },
   "bl-dujin-choi": {
@@ -1458,7 +1533,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-rasmus-schiellerup": {
@@ -1487,7 +1563,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.9,
-    "1796400900000": 3.9
+    "1796400900000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-aleksandrs-patrijuks": {
@@ -1502,7 +1579,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.9,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.8
    }
   },
   "bl-ruj-groselj-simic": {
@@ -1517,7 +1595,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.8,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.8
    }
   },
   "bl-masaharu-yamamoto": {
@@ -1532,7 +1611,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.8,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.8
    }
   },
   "bl-will-koch": {
@@ -1547,7 +1627,8 @@
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.9,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.8
    }
   },
   "bl-valentin-lejeune": {
@@ -1569,14 +1650,15 @@
    "nation": "USA",
    "gender": "M",
    "active": true,
-   "price": 3.8,
+   "price": 3.9,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
     "1795716900000": 3.9,
     "1795964400000": 3.8,
-    "1796400900000": 3.8
+    "1796400900000": 3.8,
+    "1797005700000": 3.9
    }
   },
   "bl-matthew-strum": {
@@ -1591,7 +1673,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-gavin-johnston": {
@@ -1606,7 +1689,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-isak-leknes-frey": {
@@ -1614,14 +1698,15 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 18.6,
+   "price": 18.5,
    "basePrice": 17.8,
    "formBonus": 0,
    "history": {
     "1793491200000": 17.8,
     "1795716900000": 17.8,
     "1796400900000": 18.3,
-    "1796488200000": 18.6
+    "1796488200000": 18.6,
+    "1797005700000": 18.5
    }
   },
   "bl-danilo-riethmueller": {
@@ -1651,7 +1736,8 @@
     "1795716900000": 5.2,
     "1795964400000": 5.2,
     "1796400900000": 5.3,
-    "1796488200000": 5.3
+    "1796488200000": 5.3,
+    "1797005700000": 5.3
    }
   },
   "bl-horia-urs": {
@@ -1666,7 +1752,8 @@
     "1793491200000": 4,
     "1795716900000": 4,
     "1795964400000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-aljaz-omejc": {
@@ -3403,7 +3490,8 @@
     "1793491200000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 4
+    "1796488200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-lara-wagner": {
@@ -3437,25 +3525,27 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 20.5,
+   "price": 20.4,
    "basePrice": 19.9,
    "formBonus": 0,
    "history": {
     "1793491200000": 19.9,
     "1796400900000": 19.9,
-    "1796488200000": 20.5
+    "1796488200000": 20.5,
+    "1797005700000": 20.4
    }
   },
   "bl-tero-seppala": {
    "name": "Tero SEPPALA",
    "nation": "FIN",
    "gender": "M",
-   "active": false,
-   "price": 15.4,
+   "active": true,
+   "price": 15.3,
    "basePrice": 15.4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 15.4
+    "1793491200000": 15.4,
+    "1797005700000": 15.3
    }
   },
   "bl-sivert-guttorm-bakken": {
@@ -3546,12 +3636,13 @@
    "name": "Leonhard PFUND",
    "nation": "GER",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 7.6,
    "basePrice": 7.6,
    "formBonus": 0,
    "history": {
-    "1793491200000": 7.6
+    "1793491200000": 7.6,
+    "1797005700000": 7.6
    }
   },
   "bl-lucas-fratzscher": {
@@ -3570,24 +3661,26 @@
    "name": "Roman REES",
    "nation": "GER",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 6.7,
    "basePrice": 6.7,
    "formBonus": 0,
    "history": {
-    "1793491200000": 6.7
+    "1793491200000": 6.7,
+    "1797005700000": 6.7
    }
   },
   "bl-patrick-braunhofer": {
    "name": "Patrick BRAUNHOFER",
    "nation": "ITA",
    "gender": "M",
-   "active": false,
-   "price": 4.9,
+   "active": true,
+   "price": 15.5,
    "basePrice": 4.9,
-   "formBonus": 0,
+   "formBonus": 10.2,
    "history": {
-    "1793491200000": 4.9
+    "1793491200000": 4.9,
+    "1797005700000": 15.5
    }
   },
   "bl-sean-doherty": {
@@ -3784,7 +3877,8 @@
     "1793491200000": 4,
     "1795964400000": 4,
     "1796400900000": 4,
-    "1796488200000": 3.9
+    "1796488200000": 3.9,
+    "1797005700000": 3.9
    }
   },
   "bl-anastasiya-kuzmina": {
@@ -3866,7 +3960,8 @@
    "history": {
     "1793491200000": 4,
     "1796400900000": 4,
-    "1796488200000": 4
+    "1796488200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-einar-hedegart": {
@@ -3874,13 +3969,14 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 15.1,
+   "price": 12.4,
    "basePrice": 4,
-   "formBonus": 10.7,
+   "formBonus": 8,
    "history": {
     "1793491200000": 4,
     "1796400900000": 15,
-    "1796488200000": 15.1
+    "1796488200000": 15.1,
+    "1797005700000": 12.4
    }
   },
   "bl-bohdan-borkovskyi": {
@@ -3893,7 +3989,8 @@
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-maksim-makarov": {
@@ -3906,7 +4003,8 @@
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-emil-frisk": {
@@ -3919,7 +4017,8 @@
    "formBonus": 0,
    "history": {
     "1793491200000": 4,
-    "1796400900000": 4
+    "1796400900000": 4,
+    "1797005700000": 4
    }
   },
   "bl-raya-adzhamova": {
@@ -3980,7 +4079,8 @@
    "basePrice": 4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 4
+    "1793491200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-magnus-oberhauser": {
@@ -4004,7 +4104,8 @@
    "basePrice": 4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 4
+    "1793491200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-markus-sklenarik": {
@@ -4192,48 +4293,52 @@
    "name": "Taras LESIUK",
    "nation": "UKR",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 4,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 4
+    "1793491200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-patrick-jakob": {
    "name": "Patrick JAKOB",
    "nation": "AUT",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 4,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 4
+    "1793491200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-jakob-kulbin": {
    "name": "Jakob KULBIN",
    "nation": "EST",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 4,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 4
+    "1793491200000": 4,
+    "1797005700000": 4
    }
   },
   "bl-petr-hak": {
    "name": "Petr HAK",
    "nation": "CZE",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 4,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
-    "1793491200000": 4
+    "1793491200000": 4,
+    "1797005700000": 4
    }
   }
  },
@@ -4509,7 +4614,7 @@
    "format": "sprint",
    "gender": "M",
    "start": 1796994900000,
-   "status": "scheduled",
+   "status": "finished",
    "label": "Men's 10 km Sprint",
    "slug": "mens-10km-sprint",
    "source": "ibu",
@@ -15119,6 +15224,959 @@
    "provider": "biathlon.live",
    "official": true,
    "ibuStatus": "Official results"
+  },
+  "2026-27-world-cup-le-grand-bornand-mens-10km-sprint": {
+   "rows": [
+    {
+     "rank": 1,
+     "athleteId": "bl-patrick-braunhofer",
+     "nation": "ITA",
+     "time": "0",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 2,
+     "athleteId": "bl-mikulas-karlik",
+     "nation": "CZE",
+     "time": "+10.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 3,
+     "athleteId": "bl-melker-nordgren",
+     "nation": "SWE",
+     "time": "+11.0",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 4,
+     "athleteId": "bl-dmitrii-shamaev",
+     "nation": "ROU",
+     "time": "+14.0",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 5,
+     "athleteId": "bl-jeremy-finello",
+     "nation": "SUI",
+     "time": "+30.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 6,
+     "athleteId": "bl-jakub-borgula",
+     "nation": "SVK",
+     "time": "+37.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 7,
+     "athleteId": "bl-vaclav-cervenka",
+     "nation": "USA",
+     "time": "+41.9",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-lovro-planko",
+     "nation": "SLO",
+     "time": "1",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-simon-kaiser",
+     "nation": "GER",
+     "time": "2",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-jacques-jefferies",
+     "nation": "GBR",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-bohdan-borkovskyi",
+     "nation": "UKR",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vladimir-iliev",
+     "nation": "BUL",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-tuomas-harjula",
+     "nation": "FIN",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-asset-dyussenov",
+     "nation": "KAZ",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-quentin-fillon-maillet",
+     "nation": "FRA",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-mark-markos-kehva",
+     "nation": "EST",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vitezslav-hornig",
+     "nation": "CZE",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-dominic-unterweger",
+     "nation": "AUT",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-fabien-claude",
+     "nation": "FRA",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-andrejs-rastorgujevs",
+     "nation": "LAT",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-sebastian-stalder",
+     "nation": "SUI",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-jan-gunka",
+     "nation": "POL",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-tommaso-giacomel",
+     "nation": "ITA",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-pavel-magazeev",
+     "nation": "MDA",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vitalii-mandzyn",
+     "nation": "UKR",
+     "time": "",
+     "skiTime": "",
+     "misses": 0,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-jakov-fak",
+     "nation": "SLO",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-thierry-langer",
+     "nation": "BEL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-kristo-siimer",
+     "nation": "EST",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vytautas-strolia",
+     "nation": "LTU",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-jesper-nelin",
+     "nation": "SWE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-michal-krcmar",
+     "nation": "CZE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-maxime-germain",
+     "nation": "USA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-nicola-romanin",
+     "nation": "ITA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-renars-birkentals",
+     "nation": "LAT",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-dmytro-pidruchnyi",
+     "nation": "UKR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-olli-hiidensalo",
+     "nation": "FIN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-viktor-brandt",
+     "nation": "SWE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-roman-rees",
+     "nation": "GER",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-sebastian-samuelsson",
+     "nation": "SWE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-martin-matko",
+     "nation": "SVK",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-philipp-nawrath",
+     "nation": "GER",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vladislav-kireyev",
+     "nation": "KAZ",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-campbell-wright",
+     "nation": "USA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-justus-strelow",
+     "nation": "GER",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-otto-invenius",
+     "nation": "FIN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-emilien-claude",
+     "nation": "FRA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-taras-lesiuk",
+     "nation": "UKR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-martin-ponsiluoma",
+     "nation": "SWE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-grzegorz-galica",
+     "nation": "POL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-isak-leknes-frey",
+     "nation": "NOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-florent-claude",
+     "nation": "BEL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-martin-uldal",
+     "nation": "NOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-patrick-jakob",
+     "nation": "AUT",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-gaetan-paturel",
+     "nation": "FRA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-konrad-badacz",
+     "nation": "POL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-sturla-holm-laegreid",
+     "nation": "NOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-elia-zeni",
+     "nation": "ITA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-philipp-horn",
+     "nation": "GER",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-tomas-mikyska",
+     "nation": "CZE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-einar-hedegart",
+     "nation": "NOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-christoph-pircher",
+     "nation": "ITA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vetle-sjaastad-christiansen",
+     "nation": "NOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-fabian-muellauer",
+     "nation": "AUT",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-eric-perrot",
+     "nation": "FRA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-joscha-burkhalter",
+     "nation": "SUI",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-johan-olav-smoerdal-botn",
+     "nation": "NOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-konstantin-vasilev",
+     "nation": "BUL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-oscar-lombardot",
+     "nation": "FRA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-george-coltea",
+     "nation": "ROU",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-tero-seppala",
+     "nation": "FIN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-jakob-kulbin",
+     "nation": "EST",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-arttu-heikkinen",
+     "nation": "FIN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-marcin-zawol",
+     "nation": "POL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-cornel-puchianu",
+     "nation": "ROU",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vincent-bonacci",
+     "nation": "USA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-petr-hak",
+     "nation": "CZE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-didier-bionaz",
+     "nation": "ITA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-aleksandrs-patrijuks",
+     "nation": "LAT",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-blagoy-todev",
+     "nation": "BUL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-leonhard-pfund",
+     "nation": "GER",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-miha-dovzan",
+     "nation": "SLO",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-simon-adamov",
+     "nation": "SVK",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-gavin-johnston",
+     "nation": "CAN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-ruj-groselj-simic",
+     "nation": "SLO",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-timofei-lapshin",
+     "nation": "KOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-kiyomasa-ojima",
+     "nation": "JPN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-masaharu-yamamoto",
+     "nation": "JPN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-nikita-cigak",
+     "nation": "LTU",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-jasper-fleming",
+     "nation": "CAN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-will-koch",
+     "nation": "USA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-maksim-fomin",
+     "nation": "LTU",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-marek-mackels",
+     "nation": "BEL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-alexandr-mukhin",
+     "nation": "KAZ",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-dujin-choi",
+     "nation": "KOR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-maksim-makarov",
+     "nation": "MDA",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-james-pacal",
+     "nation": "SUI",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-horia-urs",
+     "nation": "ROU",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-vasil-zashev",
+     "nation": "BUL",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-matthew-strum",
+     "nation": "CAN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-graham-benson",
+     "nation": "GBR",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-emil-frisk",
+     "nation": "DEN",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-kresimir-crnkovic",
+     "nation": "CRO",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-rene-zahkna",
+     "nation": "EST",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-lukas-haslinger",
+     "nation": "AUT",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    },
+    {
+     "rank": null,
+     "athleteId": "bl-philip-lindkvist-floetten",
+     "nation": "SWE",
+     "time": "",
+     "skiTime": "",
+     "misses": null,
+     "status": "DNS"
+    }
+   ],
+   "source": "ibu",
+   "provider": "biathlon.live",
+   "official": false,
+   "ibuStatus": "Live"
   }
  },
  "prevRanking": {
