@@ -23,7 +23,7 @@ export const state = {
   adminsLoaded: false, admins: {}, isAdmin: false,
   memberLoaded: false, member: null, memberError: null,
   config: {}, members: {}, ds: null, data: {}, predictions: {}, inviteCode: null,
-  dataLoaded: false, errors: [], ibu: null, ibuError: null,
+  dataLoaded: false, errors: [], ibu: null, ibuError: null, stagePhotosReady: false,
 };
 
 export let backend = null;
@@ -169,18 +169,23 @@ function subscribeDataset(ds) {
 // Non-admin : seules les photos (accueil, pop-up) du stade de la semaine et de la prochaine course sont lues (les autres restent sur le serveur).
 // Si les règles Firebase ne l'autorisent pas encore, l'accueil garde simplement sa photo habituelle.
 function syncStagePhotoSub(keys) {
-  if (!backend || state.isAdmin || !state.ds || !state.user) return;
+  if (!backend || state.isAdmin || !state.ds || !state.user) { state.stagePhotosReady = true; return; }   // administrateur : photos lues avec le reste
   const list = [...new Set(keys.filter(Boolean))];
   const id = 'stagePhoto:' + list.join('|');
   if (subs.has(id)) return;
   unsub(k => k.startsWith('stagePhoto:'));
-  if (!list.length) return;
+  if (!list.length) { state.stagePhotosReady = true; return; }
   const ds = state.ds, got = {};
-  const offs = list.flatMap(key => [key, key + '--popup']).map(k => backend.db.on(`datasets/${ds}/stagePhotos/${k}`, v => {
+  // Au lancement, l'écran de chargement attend ces photos (sinon l'accueil s'affiche d'abord avec la photo habituelle)
+  const all = list.flatMap(key => [key, key + '--popup']), waiting = new Set(all);
+  state.stagePhotosReady = false;
+  const arrived = k => { if (waiting.delete(k) && !waiting.size && state.ds === ds) { state.stagePhotosReady = true; emit(); } };
+  const offs = all.map(k => backend.db.on(`datasets/${ds}/stagePhotos/${k}`, v => {
     if (state.ds !== ds) return;
     if (v) got[k] = v; else delete got[k];
-    state.data = { ...state.data, stagePhotos: { ...got } }; emit();
-  }, () => {}));
+    state.data = { ...state.data, stagePhotos: { ...got } };
+    if (waiting.has(k)) arrived(k); else emit();
+  }, () => arrived(k)));
   subs.set(id, { off: () => offs.forEach(f => f()) });
 }
 
