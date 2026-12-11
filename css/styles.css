@@ -1049,6 +1049,14 @@ body.worlds .race-thumb .race-emblem, body.worlds .up-img .race-emblem, body.wor
 .center-screen { background: radial-gradient(120% 80% at 50% 0%, #ffffff 0%, #f3f8fb 55%, #e6eff5 100%); color: #0c1620; }
 .center-screen .muted { color: #4a6074; }
 .center-screen .logo-mark { background: #fff; border: 1px solid rgba(12, 22, 32, .08); color: #14304a; box-shadow: 0 6px 20px rgba(20, 48, 74, .12); }
+/* Chargement : 5 cibles noires qui se blanchissent tour à tour, comme un tir parfait, puis recommencent */
+.load-shots { display: flex; gap: 9px; padding: 9px 13px; border-radius: 999px; background: #fff; border: 1px solid rgba(12, 22, 32, .08); box-shadow: 0 6px 20px rgba(20, 48, 74, .1); }
+.load-shots i { width: 14px; height: 14px; border-radius: 50%; background: #14181d; box-shadow: inset 0 0 0 2px #14181d; animation: load-shot 2.4s cubic-bezier(.3, .7, .4, 1) infinite; }
+.load-shots i:nth-child(2) { animation-delay: .22s; } .load-shots i:nth-child(3) { animation-delay: .44s; }
+.load-shots i:nth-child(4) { animation-delay: .66s; } .load-shots i:nth-child(5) { animation-delay: .88s; }
+@keyframes load-shot { 0%, 8% { background: #14181d; transform: scale(1); } 14% { background: #fff; transform: scale(1.22); } 22%, 72% { background: #fff; transform: scale(1); } 84%, 100% { background: #14181d; transform: scale(1); } }
+html[data-theme="dark"] .load-shots { background: var(--surface-3); border-color: var(--line); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .load-shots i { animation-duration: 3.2s; animation-timing-function: steps(1, end); } }
 
 /* Fond blanc arctique uni sous les photos le temps qu'elles chargent (comme les écrans de chargement) */
 .page-band-img, .auth-photo .page-band-img { background-color: #eef4f8; }

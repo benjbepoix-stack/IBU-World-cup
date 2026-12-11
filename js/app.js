@@ -172,21 +172,21 @@ export function render() {
   pendingRender = false;
   const s = store.state;
   if (!s.user || !s.member) document.getElementById('tuto-layer')?.remove();
-  if (!s.booted) { app.innerHTML = splash('Chargement…'); shellKey = null; return; }
+  if (!s.booted) { showSplash('Chargement…'); shellKey = null; return; }
   if (s.bootError) { app.innerHTML = errorScreen(s.bootError); shellKey = null; return; }
-  if (!s.authReady) { app.innerHTML = splash('Connexion…'); shellKey = null; return; }
+  if (!s.authReady) { showSplash('Connexion…'); shellKey = null; return; }
   if (!s.user) { if (shellKey !== 'auth') { app.innerHTML = authScreen(); shellKey = 'auth'; } paintAuthPhoto(); return; }
-  if (!s.memberLoaded || !s.adminsLoaded) { app.innerHTML = splash('Chargement du profil…'); shellKey = null; return; }
+  if (!s.memberLoaded || !s.adminsLoaded) { showSplash('Chargement du profil…'); shellKey = null; return; }
   if (!s.member) {
     const k = 'pending:' + (s.memberError ? 'e' : '') + (s.isAdmin ? 'a' : '') + s.errors.length;
     if (shellKey !== k) { app.innerHTML = pendingScreen(); shellKey = k; }
     return;
   }
   if (s.member.disabled) { app.innerHTML = errorScreen('Votre accès à la ligue a été désactivé par un administrateur.', true); shellKey = null; return; }
-  if (!s.dataLoaded) { app.innerHTML = splash('Chargement des données de la ligue…'); shellKey = null; return; }
+  if (!s.dataLoaded) { showSplash('Chargement des données de la ligue…'); shellKey = null; return; }
   // Lancement : l'écran de chargement reste jusqu'à ce que tout soit prêt (version, pronostic des globes, photo de l'étape
   // téléchargée), puis l'accueil et la pop-up apparaissent d'un coup. Rien ne doit s'afficher avant.
-  if (launching && !launchReady()) { if (shellKey !== 'launch') { app.innerHTML = splash('Chargement des données de la ligue…'); shellKey = 'launch'; } return; }
+  if (launching && !launchReady()) { if (shellKey !== 'launch') { showSplash('Chargement des données de la ligue…'); shellKey = 'launch'; } return; }
 
   const { r, params } = route();
   if (r.admin && !s.isAdmin) { go('accueil'); return; }
@@ -353,8 +353,15 @@ function onboarding(L, s) {
   return globesOnboarding(L, s.user.uid);
 }
 
+// Écran de chargement : 5 cibles qui se blanchissent l'une après l'autre, en boucle (l'appli charge, ce n'est pas bloqué).
+// Même balisage que celui écrit dans index.html, pour que l'animation continue sans à-coup d'une étape à l'autre.
 function splash(text) {
-  return `<div class="center-screen"><div class="logo-mark">${icon('target', 34)}</div><p class="muted">${esc(text)}</p></div>`;
+  return `<div class="center-screen splash"><div class="logo-mark">${icon('target', 34)}</div><div class="load-shots" role="progressbar" aria-label="Chargement">${'<i></i>'.repeat(5)}</div><p class="muted" id="splash-text">${esc(text)}</p></div>`;
+}
+function showSplash(text) {
+  const t = document.getElementById('splash-text');
+  if (t && app.querySelector('.center-screen.splash')) { if (t.textContent !== text) t.textContent = text; return; }   // on ne relance pas l'animation
+  app.innerHTML = splash(text);
 }
 function errorScreen(text, withLogout) {
   return `<div class="center-screen"><div class="card narrow"><h2>Oups</h2><p>${esc(text)}</p><div class="row"><button class="btn" onclick="location.reload()">Réessayer</button>${withLogout ? '<button class="btn ghost" data-action="logout">Se déconnecter</button>' : ''}</div></div></div>`;
