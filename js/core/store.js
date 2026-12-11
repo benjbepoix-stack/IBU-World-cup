@@ -520,7 +520,9 @@ export function league() {
   // Pronostic des globes de cristal
   const gw = globesWindow(winterList);
   const standings = state.ds === 'official' ? state.ibu?.standings || null : d.standings || null;
-  const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, preds: state.predictions[GLOBES_ID] || {} } : null;
+  const globes = gw ? { id: GLOBES_ID, ...gw, open: t >= gw.opens && t < gw.lock, locked: t >= gw.lock, standings, preds: state.predictions[GLOBES_ID] || {},
+    // Pronostics des globes reçus du serveur (sinon le formulaire s'afficherait un instant au lancement, avant leur arrivée)
+    ready: state.isAdmin || !!state.offlineAt || GLOBES_ID in state.predictions } : null;
 
   const participants = [];
   entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', photo: m.photo || null, isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });

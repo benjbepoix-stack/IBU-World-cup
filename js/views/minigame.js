@@ -87,9 +87,16 @@ function runGame(root, onEnd, w) {
     if (!over) raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
-  const press = e => { e.preventDefault(); if (over || holding) return; holding = true; holdStart = performance.now(); btn.textContent = 'Relâchez pour tirer'; btn.classList.add('holding'); };
-  const release = e => {
-    e.preventDefault(); if (over || !holding) return;
+  const press = () => { if (over || holding) return; holding = true; holdStart = performance.now(); btn.textContent = 'Relâchez pour tirer'; btn.classList.add('holding'); };
+  // Geste interrompu par le système (appel, centre de notifications, geste iOS) : on annule la visée sans tirer
+  const abort = () => {
+    if (over || !holding) return;
+    holding = false; bar.style.transform = 'scaleX(0)'; bar.classList.remove('over'); btn.classList.remove('holding');
+    btn.textContent = 'Maintenir pour viser';
+  };
+  const release = () => {
+    if (over || !holding) return;
+    lastRelease = performance.now();
     holding = false; bar.style.transform = 'scaleX(0)'; bar.classList.remove('over'); btn.classList.remove('holding');
     const hit = Math.hypot(x - CX(shot), y - CY) <= HIT * (w.scale || 1);
     const tg = root.querySelector(`.tg[data-i="${shot}"]`);
@@ -105,18 +112,37 @@ function runGame(root, onEnd, w) {
     btn.textContent = 'Maintenir pour viser';
     help.textContent = `Cible ${shot + 1} sur 5.`;
   };
-  btn.addEventListener('pointerdown', press);
-  btn.addEventListener('pointerup', release);
+  let lastRelease = 0, touchId = null;
+  // Doigt (iPhone, Android) : évènements tactiles bloqués dès le contact. Sans ça, iOS prend l'appui long
+  // (1 à 2 s pour retenir son souffle) pour une loupe, une sélection ou un défilement, annule le geste
+  // et le tir partait tout seul ou le bouton restait bloqué.
+  btn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (touchId !== null) return;
+    touchId = e.changedTouches[0].identifier; press();
+  }, { passive: false });
+  const touchUp = cancel => e => {
+    if (touchId === null || ![...e.changedTouches].some(t => t.identifier === touchId)) return;
+    e.preventDefault(); touchId = null;
+    cancel ? abort() : release();
+  };
+  btn.addEventListener('touchend', touchUp(false), { passive: false });
+  btn.addEventListener('touchcancel', touchUp(true), { passive: false });
+  btn.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  // Souris ou stylet : évènements pointeur, capturés pour que le relâchement compte même hors du bouton
+  const mouse = e => e.pointerType !== 'touch';
+  btn.addEventListener('pointerdown', e => { if (!mouse(e)) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch {} press(); });
+  btn.addEventListener('pointerup', e => { if (mouse(e)) { e.preventDefault(); release(); } });
+  btn.addEventListener('pointercancel', e => { if (mouse(e)) abort(); });
+  // Appli mise en arrière-plan pendant la visée : pas de tir fantôme
+  const hidden = () => { if (document.hidden) { touchId = null; abort(); } };
+  document.addEventListener('visibilitychange', hidden);
   // iPhone : le « clic » qui suit le relâchement tombe là où est le doigt, après le changement de mise en page ;
-  // on l'ignore pour qu'il n'active pas un autre bouton (ex. « Réglage du tir ») passé sous le doigt.
-  let lastRelease = 0;
-  btn.addEventListener('pointerup', () => { lastRelease = performance.now(); });
+  // on l'ignore pour qu'il n'active pas un autre bouton passé sous le doigt.
   const swallow = e => { if (performance.now() - lastRelease < 600 && !btn.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } };
   document.addEventListener('click', swallow, true);
-  btn.addEventListener('pointercancel', release);
-  btn.addEventListener('pointerleave', e => { if (holding) release(e); });
   btn.addEventListener('contextmenu', e => e.preventDefault());
-  return () => { over = true; cancelAnimationFrame(raf); document.removeEventListener('click', swallow, true); };
+  return () => { over = true; cancelAnimationFrame(raf); document.removeEventListener('click', swallow, true); document.removeEventListener('visibilitychange', hidden); };
 }
 
 // Résumé du lundi : la semaine écoulée en quatre lignes
