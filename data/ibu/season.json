@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-11T14:52:26.256Z"
+  "generatedAt": "2026-12-11T15:02:43.939Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -16175,8 +16175,8 @@
    ],
    "source": "ibu",
    "provider": "biathlon.live",
-   "official": false,
-   "ibuStatus": "Provisional results"
+   "official": true,
+   "ibuStatus": "Official results"
   }
  },
  "prevRanking": {
@@ -17625,6 +17625,71 @@
     "bl-elza-bleidele"
    ],
    "at": 1797000729230
+  },
+  "2026-27-world-cup-le-grand-bornand-mens-12-5km-pursuit": {
+   "ids": [
+    "bl-sebastian-samuelsson",
+    "bl-campbell-wright",
+    "bl-martin-ponsiluoma",
+    "bl-johan-olav-smoerdal-botn",
+    "bl-sturla-holm-laegreid",
+    "bl-eric-perrot",
+    "bl-michal-krcmar",
+    "bl-viktor-brandt",
+    "bl-tommaso-giacomel",
+    "bl-philipp-nawrath",
+    "bl-jesper-nelin",
+    "bl-fabien-claude",
+    "bl-isak-leknes-frey",
+    "bl-martin-uldal",
+    "bl-justus-strelow",
+    "bl-oscar-lombardot",
+    "bl-renars-birkentals",
+    "bl-gaetan-paturel",
+    "bl-vitezslav-hornig",
+    "bl-emilien-claude",
+    "bl-sebastian-stalder",
+    "bl-olli-hiidensalo",
+    "bl-grzegorz-galica",
+    "bl-joscha-burkhalter",
+    "bl-vitalii-mandzyn",
+    "bl-vetle-sjaastad-christiansen",
+    "bl-philipp-horn",
+    "bl-roman-rees",
+    "bl-dmytro-pidruchnyi",
+    "bl-tero-seppala",
+    "bl-vladislav-kireyev",
+    "bl-andrejs-rastorgujevs",
+    "bl-mark-markos-kehva",
+    "bl-einar-hedegart",
+    "bl-mikulas-karlik",
+    "bl-jeremy-finello",
+    "bl-nicola-romanin",
+    "bl-jan-gunka",
+    "bl-petr-hak",
+    "bl-melker-nordgren",
+    "bl-otto-invenius",
+    "bl-bohdan-borkovskyi",
+    "bl-quentin-fillon-maillet",
+    "bl-blagoy-todev",
+    "bl-simon-kaiser",
+    "bl-vytautas-strolia",
+    "bl-dominic-unterweger",
+    "bl-dmitrii-shamaev",
+    "bl-tuomas-harjula",
+    "bl-tomas-mikyska",
+    "bl-arttu-heikkinen",
+    "bl-elia-zeni",
+    "bl-konrad-badacz",
+    "bl-george-coltea",
+    "bl-maxime-germain",
+    "bl-didier-bionaz",
+    "bl-florent-claude",
+    "bl-vladimir-iliev",
+    "bl-pavel-magazeev",
+    "bl-jakov-fak"
+   ],
+   "at": 1797001348255
   }
  }
 }
