@@ -252,6 +252,7 @@ function maybeShowDaily(r) {
   // On attend la vérification de version : sinon la fenêtre s'ouvre, puis l'app se met à jour et en rouvre une seconde.
   if (!updateChecked || updateTo || dailyShownAt || modalStack.length || r.admin) return;
   const L = store.league();
+  if (L.globes && !L.globes.ready) return;   // pronostic des globes pas encore reçu : on ne sait pas encore s'il faut le formulaire
   if (needsTuto(store.state) || needsOnboarding(L, store.state) || needsTeam(L) || !shouldShowStory(L)) return;
   dailyShownAt = Date.now();
   try { sessionStorage.setItem(STORY_KEY, String(dailyShownAt)); } catch {}
@@ -308,7 +309,7 @@ function tutoFinish() {
 }
 
 // Arrivée dans la ligue : gage du dernier puis pronostic des globes (définitif), avant d'accéder au jeu.
-const needsGlobes = (L, s) => !!(L.globes && !L.globes.locked && (!L.globes.preds[s.user.uid] || globesIncomplete(L.globes.preds[s.user.uid])) && L.athleteList.length);
+const needsGlobes = (L, s) => !!(L.globes && L.globes.ready && !L.globes.locked && (!L.globes.preds[s.user.uid] || globesIncomplete(L.globes.preds[s.user.uid])) && L.athleteList.length);
 const needsGage = L => !L.me?.gage && !L.gage.final;
 // Premier mercato : un nouveau joueur constitue son équipe complète avant d'accéder au reste de l'application
 const needsTeam = L => !!(L.me && L.mercato.open && !L.mercato.simulated && L.me.firstTeamAt === null && L.athleteList.length);   // même après une revente
