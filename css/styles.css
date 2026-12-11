@@ -1358,6 +1358,9 @@ html[data-theme="dark"] .calc-week { background: rgba(242, 199, 106, .12); }
 html[data-theme="dark"] .calc-week b { color: var(--text); }
 html[data-theme="dark"] .calc-week small { color: var(--text-2); }
 html[data-theme="dark"] .calc-week .calc-week-k { color: #f2c76a; }
+.tir-hero { aspect-ratio: 1 / .66; max-height: 32vh; margin-bottom: 6px; }
+.tir-hero img { object-position: 62% 40%; }
+.tir-hero::after { display: none; }
 html[data-theme="dark"] .calc-rules li { background: var(--surface); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
 html[data-theme="dark"] .calc-rules b { color: var(--text); }
 html[data-theme="dark"] .calc-rules small { color: var(--text-2); }

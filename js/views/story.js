@@ -1,5 +1,5 @@
 // Fenêtre de lancement en mode « story » : une information par page, barres de progression en haut,
-// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · 2 tir du jour · 3 à faire · (sortez les calculettes, vue une fois) · (globes pendant la finale) · 4 étape précédente.
+// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · 2 tir du jour · 3 à faire · (sortez les calculettes, toujours) · (globes pendant la finale) · 4 étape précédente.
 // - Tir du jour : page absente une fois le tir du jour fait.
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
@@ -209,7 +209,7 @@ export function pageTir(L) {
   const g = L.minigame;
   return { key: 'tir', label: `${picto('tir', { size: 18 })} Tir du jour`, html: `
     <div class="sty-center tir-card">
-      ${picto('tir', { size: 64, chip: true, cls: 'tuto-pk' })}
+      <div class="calc-hero tir-hero"><img src="assets/photos/tir-coach.webp" alt="" loading="lazy" decoding="async"></div>
       <h1>${g.special ? 'Le tir spécial' : 'Le tir du jour'}</h1>
       <p class="sty-lead">5 cibles${g.special ? ' plus petites' : ''}, un seul essai. Blanchis les 5 et gagne ${fmtPts(g.pts)} points.</p>
       ${specialLine(g)}
@@ -311,9 +311,8 @@ export function pageGlobes(L, { force = false } = {}) {
 }
 
 // « Sortez les calculettes » : les subtilités du barème, présentées par Anne-Sophie.
-// Vue une fois par version du texte (CALC_VERSION, à changer si le barème évolue), toujours visible quand la pop-up est ouverte depuis l'accueil.
+// Affichée à chaque ouverture de la pop-up (demande de Benjamin du 11/12/2026).
 // Les valeurs viennent des barèmes en vigueur (administration), pas de chiffres écrits en dur.
-const CALC_VERSION = '1';
 const fr = v => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
 const sgn = v => (Number(v) < 0 ? '−' : '+') + fr(Math.abs(Number(v)));
 // Règle de la semaine : mise en avant en tête de la rubrique pendant la semaine où elle s'applique
@@ -336,10 +335,8 @@ function weekRule(L) {
       text: `Pays hôte de l'étape : ses biathlètes rapportent ${fr(k)} fois leurs points Fantasy cette semaine.` };
   return null;
 }
-export function pageCalc(L, { force = false } = {}) {
+export function pageCalc(L) {
   const wk = weekRule(L);
-  const seenId = CALC_VERSION + (wk ? '-' + wk.id : '');   // la règle de la semaine fait réapparaître la rubrique une fois
-  if (!force && seen(L, 'calculettes', seenId)) return null;
   const S = L.scoring || {}, T = L.settings || {}, C = S.coef || {};
   const kSW = Number(S.stageWinnerCoef) || 1, kHome = Number(T.homeStageCoef) || 1, W = Number(T.generalPredictionWeight) || 0;
   const rules = [
@@ -359,8 +356,7 @@ export function pageCalc(L, { force = false } = {}) {
       <p class="sty-lead">Les petites règles qui font les grosses différences au classement.</p>
       ${wk ? `<div class="calc-week"><span class="calc-v">${wk.v}</span><span class="grow"><small class="calc-week-k">Cette semaine</small><b>${wk.title}</b><small>${esc(wk.text)}</small></span></div>` : ''}
       <ul class="calc-rules">${rules.map(([v, b, s]) => `<li><span class="calc-v">${v}</span><span class="grow"><b>${esc(b)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>
-    </div>`,
-    onShow: () => markSeen(L, 'calculettes', seenId) };
+    </div>`, };
 }
 
 // manual = ouverte depuis l'accueil : le bilan reste visible même déjà vu
@@ -370,7 +366,7 @@ function pages(L, isAdmin, manual = false) {
     pageEvent(L, { force: manual }),
     L.me && !L.minigame.mine ? pageTir(L) : null,
     pageAlerts(L),
-    pageCalc(L, { force: manual }),
+    pageCalc(L),
     pageGlobes(L, { force: manual }),
     pageRecap(L, { force: manual }),
   ].filter(Boolean);
