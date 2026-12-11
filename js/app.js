@@ -66,6 +66,7 @@ export function toast(msg, type = 'ok') {
 }
 
 /* ------------------------------------------------------------ Modales */
+let instantModal = false;   // pop-up de lancement : affichée sans fondu
 export function openModal(html, handlers = {}, { wide = false, sheet = false, full = false } = {}) {
   const wrap = document.createElement('div');
   wrap.className = `modal-wrap${full ? ' full' : ''}`;
@@ -77,7 +78,8 @@ export function openModal(html, handlers = {}, { wide = false, sheet = false, fu
   handlers.mount?.(wrap);
   foldHelp(wrap);
   countUp(wrap);
-  requestAnimationFrame(() => wrap.classList.add('in'));
+  if (instantModal) { wrap.classList.add('in', 'instant'); setTimeout(() => wrap.classList.remove('instant'), 120); }
+  else requestAnimationFrame(() => wrap.classList.add('in'));
   return wrap;
 }
 // Interface épurée : les longs textes explicatifs sont repliés derrière un petit bouton « Infos »
@@ -182,6 +184,9 @@ export function render() {
   }
   if (s.member.disabled) { app.innerHTML = errorScreen('Votre accès à la ligue a été désactivé par un administrateur.', true); shellKey = null; return; }
   if (!s.dataLoaded) { app.innerHTML = splash('Chargement des données de la ligue…'); shellKey = null; return; }
+  // Lancement : l'écran de chargement reste jusqu'à ce que tout soit prêt (version, pronostic des globes, photo de l'étape
+  // téléchargée), puis l'accueil et la pop-up apparaissent d'un coup. Rien ne doit s'afficher avant.
+  if (launching && !launchReady()) { if (shellKey !== 'launch') { app.innerHTML = splash('Chargement des données de la ligue…'); shellKey = 'launch'; } return; }
 
   const { r, params } = route();
   if (r.admin && !s.isAdmin) { go('accueil'); return; }
@@ -245,11 +250,37 @@ function checkNewBadges() {
 // Story de lancement : seulement au lancement de l'app (pas à chaque actualisation de la page),
 // et de nouveau au retour après plus d'une heure en arrière-plan.
 // sessionStorage survit à l'actualisation et à la mise à jour automatique, mais pas à la fermeture de l'app.
+// Lancement de l'application : tant que launching est vrai, render() garde l'écran de chargement.
+let launching = true, launchT0 = 0, launchImgs = null;
+const LAUNCH_MAX = 7000;   // réseau très lent : on n'attend jamais plus longtemps
+function launchReady() {
+  const s = store.state;
+  if (!launchT0) { launchT0 = Date.now(); setTimeout(() => { if (launching) scheduleRender(); }, LAUNCH_MAX + 50); }
+  const late = Date.now() - launchT0 > LAUNCH_MAX;
+  if (!late) {
+    if (!updateChecked || updateTo) return false;            // une nouvelle version va recharger la page
+    const L = store.league();
+    if (L.globes && !L.globes.ready) return false;           // sinon le formulaire des globes apparaît un instant
+    if (!s.stagePhotosReady && !s.offlineAt) return false;   // sinon l'accueil montre d'abord l'ancienne photo
+    if (!launchImgs) {                                        // photos d'accueil et de pop-up déjà téléchargées à l'apparition
+      const st = L.settings, srcs = [...new Set([photoFrame(st, 'accueil').src, photoFrame(st, 'aujourdhui').src].filter(Boolean))];
+      launchImgs = 'loading';
+      Promise.all(srcs.map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = src; im.decode?.().then(res, res); })))
+        .then(() => { launchImgs = 'done'; scheduleRender(); });
+    }
+    if (launchImgs !== 'done') return false;
+  }
+  launching = false;
+  launchOpen = true;   // la pop-up de lancement s'ouvre tout de suite, sans fondu sur l'accueil
+  return true;
+}
+let launchOpen = false;
 const STORY_KEY = 'mpb-story-shown';
 let dailyShownAt = 0;
 try { dailyShownAt = Number(sessionStorage.getItem(STORY_KEY)) || 0; } catch {}
 function maybeShowDaily(r) {
   // On attend la vérification de version : sinon la fenêtre s'ouvre, puis l'app se met à jour et en rouvre une seconde.
+  const instant = launchOpen; launchOpen = false;
   if (!updateChecked || updateTo || dailyShownAt || modalStack.length || r.admin) return;
   const L = store.league();
   if (L.globes && !L.globes.ready) return;   // pronostic des globes pas encore reçu : on ne sait pas encore s'il faut le formulaire
@@ -257,8 +288,10 @@ function maybeShowDaily(r) {
   dailyShownAt = Date.now();
   try { sessionStorage.setItem(STORY_KEY, String(dailyShownAt)); } catch {}
   // Saison terminée : le récap s'ouvre une fois à la place de la story
-  if (wrappedReady(L) && !wrappedSeen(L)) { setTimeout(() => { if (!modalStack.length) openWrapped(ctx()); }, 400); return; }
-  setTimeout(() => { if (!modalStack.length) openStory(ctx()); }, 400);
+  const open = () => { if (modalStack.length) return; if (wrappedReady(L) && !wrappedSeen(L)) openWrapped(ctx()); else openStory(ctx()); };
+  // Au lancement : ouverte dans la même image que l'accueil, déjà visible, pour que l'accueil n'apparaisse jamais avant
+  if (instant) { instantModal = true; try { open(); } finally { instantModal = false; } return; }
+  setTimeout(open, 400);
 }
 // Notifications : proposition d'activation, une fois par appareil, quand aucune fenêtre n'est ouverte (donc après la story)
 let pushRefreshed = false, pushPromptTimer = null;

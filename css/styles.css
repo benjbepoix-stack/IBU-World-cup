@@ -856,6 +856,8 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .modal-wrap.full { align-items: stretch; padding: 0; background: var(--bg); }
 .modal.full { max-width: none; width: 100%; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; transform: translateY(24px); opacity: .6; transition: transform .45s var(--ease-sheet), opacity .3s; padding: calc(var(--safe-t, env(safe-area-inset-top)) + 64px) 18px calc(28px + var(--safe-b)); background: radial-gradient(120% 60% at 50% 0%, #1d3a5c 0%, #0b1d2e 55%, #08131f 100%); color: #fff; }
 .modal-wrap.full.in .modal.full { transform: none; opacity: 1; }
+/* Pop-up de lancement : déjà en place à sa première image (l'accueil ne doit jamais apparaître avant) */
+.modal-wrap.instant, .modal-wrap.instant .modal, .modal-wrap.instant .sty-page { transition: none !important; }
 .modal.full .modal-close { top: calc(env(safe-area-inset-top) + 14px); right: 14px; background: rgba(255, 255, 255, .14); color: #fff; }
 .modal.full h2 { color: #fff; font-size: 34px; margin-bottom: 18px; }
 .modal.full > * { max-width: 560px; margin-left: auto; margin-right: auto; }
