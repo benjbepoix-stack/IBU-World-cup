@@ -131,7 +131,9 @@ export function normName(s) {
 }
 
 export function initials(name) {
-  return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  // Mots commençant par une lettre ou un chiffre : « Sarah (démo) » donne « S », pas « S( »
+  const ws = String(name || '').split(/\s+/).filter(w => /^[\p{L}\p{N}]/u.test(w));
+  return ws.length ? ws.slice(0, 2).map(w => [...w][0]).join('').toUpperCase() : '?';
 }
 
 export function download(filename, text, type = 'application/json') {

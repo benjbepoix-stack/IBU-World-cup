@@ -827,6 +827,7 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .seg.tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 .seg.tabs::-webkit-scrollbar { display: none; }
 .seg.tabs button { flex: 0 0 auto; }
+.seg.tabs:not(.scroll) button { flex: 1 0 auto; }   /* onglets qui remplissent la barre (Classement : 2 ou 3 onglets centrés) */
 .badge.sw { display: inline-flex; margin: 3px 0 2px; width: max-content; background: linear-gradient(135deg, #ffe7a3, #f5c451); color: #6b4a00; font-weight: 700; font-size: 11px; letter-spacing: .01em; }
 .roster-card .grow { display: flex; flex-direction: column; }
 
@@ -2469,7 +2470,7 @@ html[data-theme="dark"] { background: var(--bg); }
   .main { max-width: var(--desk-w); }
   body[data-route="accueil"] .sheet { max-width: var(--desk-w); }
   /* Rail des courses de l'accueil : aligné sur la colonne, barre de défilement visible à la souris */
-  .race-rail { padding: 0 max(16px, calc((100vw - var(--desk-w)) / 2)) 10px; scroll-padding: 0 max(16px, calc((100vw - var(--desk-w)) / 2)); }
+  .race-rail { --rail-x: max(16px, calc((100vw - var(--desk-w)) / 2 + 24px)); padding: 0 var(--rail-x) 10px; scroll-padding: 0 var(--rail-x); }   /* + marge intérieure de la feuille : les cartes s'alignent sur les blocs du dessous */
   /* Stage winners : deux listes côte à côte, sans troisième colonne vide */
   .sw-card .form-grid { grid-template-columns: 1fr 1fr; }
   /* Trophées : grille régulière (4 par ligne) */
@@ -2515,3 +2516,19 @@ html[data-theme="dark"] { background: var(--bg); }
 .ap-sep { padding: 10px 6px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ap-sep[hidden], .ap-none[hidden] { display: none; }
 .ap-none { margin: 6px; text-align: center; }
+
+/* ==========================================================================
+   Petites retouches d'affichage (décembre 2026)
+   ========================================================================== */
+/* Pastille de format (Calendrier) : le cadre suit l'arrondi de la vignette au lieu d'être coupé aux coins */
+.race-thumb .race-emblem { border-radius: inherit; }
+/* Encadré d'info sans pictogramme : pas de marge vide à gauche (Trophées…) */
+.hint:not(:has(> .ico:first-child)) { padding-left: 14px; }
+/* Encadré d'info posé directement sur la page (Trophées…) : fond plein, il restait transparent sur la photo d'en-tête en mode clair */
+html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(in srgb, #0a6cdb 8%, var(--surface, #fff)); }
+/* Titre de carte avec précision en petit (Admin › Paramètres) : la précision passe dessous au lieu de couper le titre en colonne */
+.card-head h2:has(> span.muted.small) { flex-wrap: wrap; row-gap: 0; }
+/* Boutons longs d'une rangée qui passe à la ligne : restent dans leur carte au lieu de déborder (Admin › Régénérer les données…) */
+.row.wrap > .btn { max-width: 100%; white-space: normal; text-align: center; }
+/* Résultats › La ligue sur cette course : ma ligne (sans flèche) garde ses points alignés sur ceux des autres */
+.lr-compact .lr.me .lr-top::after { content: ''; flex: none; width: 16px; }
