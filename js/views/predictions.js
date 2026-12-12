@@ -5,23 +5,71 @@ import { isRelay } from '../core/scoring.js';
 
 let openId;   // undefined : prochaine course ouverte par défaut ; '' : tout fermé (choix de l'utilisateur)
 
+// Choix possibles : { v, name, nation } (nations pour les relais)
 function choices(L, race) {
   if (isRelay(race)) {
     const pool = L.athleteList.filter(a => race.gender === 'X' || a.gender === race.gender);
-    return [...new Set(pool.map(a => a.nation))].sort().map(n => ({ v: n, l: `${NATIONS[n] || n}` }));
+    return [...new Set(pool.map(a => a.nation))].sort().map(n => ({ v: n, name: NATIONS[n] || n, nation: n }));
   }
-  return L.athleteList.filter(a => a.gender === race.gender && a.active !== false).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  return L.athleteList.filter(a => a.gender === race.gender && a.active !== false).map(a => ({ v: a.id, name: a.name, nation: a.nation }));
 }
 
-// Poursuite : une fois le sprint connu, les listes suivent l'ordre d'arrivée du sprint (= ordre de départ)
-function sprintOrder(race, opts) {
-  const R = race.startRanks;
-  if (race.format !== 'pursuit' || !R || !Object.keys(R).length) return opts;
-  const ranked = opts.filter(o => R[o.v]).sort((a, b) => R[a.v] - R[b.v]).map(o => ({ ...o, l: `${R[o.v]}. ${o.l}` }));
-  return [...ranked, ...opts.filter(o => !R[o.v])];
+export const PURSUIT_STARTERS = 60;   // les 60 premiers du sprint prennent le départ de la poursuite
+export const MASS_STARTERS = 30;      // mass start : 30 partants
+const MASS_TOP = 25;                  // dont les 25 premiers du général de la Coupe du monde
+
+// Écart de départ de la poursuite, arrondi à la seconde comme sur la liste de départ : 0:00, +0:21…
+const fmtGap = s => { const r = Math.round(s); return r === 0 ? '0:00' : `+${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
+
+// Partants d'une course, dans l'ordre de départ, avec ce qu'on sait d'eux.
+// Retourne { ids, n, right, sep, note } ou null (pas d'information : tous les biathlètes restent proposés).
+function startersOf(L, race) {
+  if (isRelay(race)) return null;
+  const sl = L.startLists?.[race.id]?.ids;
+  if (race.format === 'pursuit') {
+    const R = race.startRanks, G = race.startGaps || {};
+    if (!R || !Object.keys(R).length) return null;
+    let ids = Object.keys(R).filter(id => R[id] <= PURSUIT_STARTERS).sort((a, b) => R[a] - R[b]);
+    // Liste de départ publiée : les forfaits disparaissent (si la liste a bien été lue)
+    if (sl && sl.length >= PURSUIT_STARTERS - 10) { const set = new Set(sl); ids = ids.filter(id => set.has(id)); }
+    return { ids, n: id => R[id], right: id => G[id] !== undefined ? fmtGap(G[id]) : '', note: `Les ${PURSUIT_STARTERS} premiers du sprint, dans l'ordre de départ, avec leur retard sur le premier.` };
+  }
+  if (race.format === 'mass') {
+    const wc = id => L.wcRank?.[id];
+    const right = id => wc(id) ? `${wc(id)}<sup>${wc(id) === 1 ? 'er' : 'e'}</sup> CdM` : '';
+    if (sl?.length) return { ids: sl.slice(), n: (id, i) => i + 1, right, note: `Les ${sl.length} partants (liste de départ officielle).` };
+    // Liste pas encore publiée : seuls les 25 premiers du général sont sûrs d'être au départ
+    const top = Object.keys(L.wcRank || {}).filter(id => L.athletes[id]?.gender === race.gender && L.wcRank[id] <= MASS_TOP).sort((a, b) => L.wcRank[a] - L.wcRank[b]);
+    if (!top.length) return null;
+    return { ids: top, n: id => wc(id), right: () => '', rest: true, note: `Liste de départ pas encore publiée. Les ${MASS_TOP} premiers du général sont qualifiés ; les ${MASS_STARTERS - MASS_TOP} autres partants seront connus avec la liste (publiée la veille).` };
+  }
+  return null;
 }
 
-const sel = (name, opts, val, label) => `<label><span>${label}</span><select name="${name}"><option value="">—</option>${opts.map(o => `<option value="${esc(o.v)}" ${o.v === val ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></label>`;
+// Options affichées : partants d'abord (numéro, drapeau, nom, info à droite), le reste après un séparateur si besoin
+function ordered(L, race, opts, S = startersOf(L, race)) {
+  if (!S) return opts;
+  const byId = new Map(opts.map(o => [o.v, o]));
+  const first = S.ids.map((id, i) => byId.get(id) && { ...byId.get(id), n: S.n(id, i), right: S.right(id) }).filter(Boolean);
+  if (!S.rest) return first;
+  const inFirst = new Set(first.map(o => o.v));
+  const others = opts.filter(o => !inFirst.has(o.v)).sort((a, b) => (L.wcRank?.[a.v] || 999) - (L.wcRank?.[b.v] || 999) || a.name.localeCompare(b.name, 'fr'));
+  return others.length ? [...first, { sep: 'Qualification pas encore connue' }, ...others] : first;
+}
+
+// Sélecteur de biathlète : bouton + panneau avec recherche « nom ou pays » (valeur dans un champ caché)
+const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const apRow = o => `${o.n !== undefined ? `<span class="ap-n">${o.n}</span>` : ''}${o.nation ? flag(o.nation) : ''}<span class="ap-name">${esc(o.name)}</span>${o.right ? `<span class="ap-r">${o.right}</span>` : ''}`;
+function sel(name, opts, val, label) {
+  // Un choix déjà enregistré reste visible même s'il n'est plus proposé (forfait, hors partants)
+  const cur = val ? opts.find(o => o.v === val) || { v: val, name: String(val), nation: '', right: 'non partant' } : null;
+  const rows = opts.map(o => o.sep ? `<div class="ap-sep">${esc(o.sep)}</div>`
+    : `<button type="button" class="ap-row ${o.v === val ? 'on' : ''}" data-ap-pick data-v="${esc(o.v)}" data-q="${esc(fold(`${o.name} ${o.nation} ${NATIONS[o.nation] || ''}`))}">${apRow(o)}</button>`).join('');
+  return `<div class="pf-f"><span>${label}</span><div class="ap"><input type="hidden" name="${name}" value="${esc(val || '')}">
+    <button type="button" class="ap-btn" data-ap-open><span class="ap-cur">${cur ? apRow(cur) : '<span class="ap-ph">Choisir</span>'}</span>${icon('down', 16)}</button>
+    <div class="ap-panel" hidden><input type="search" class="ap-q" placeholder="Nom ou pays" autocomplete="off" enterkeyhint="search">
+      <div class="ap-list">${rows}<button type="button" class="ap-row ap-clear" data-ap-pick data-v="">Aucun choix</button><p class="ap-none muted small" hidden>Aucun résultat</p></div></div></div></div>`;
+}
 const pickName = (L, race, id) => !id ? '<span class="muted">—</span>' : isRelay(race) ? teamName(id) : athleteName(L, id);
 
 // Coup de cœur : un biathlète hors des plus chers du marché, qui doit finir dans le top 10
@@ -29,22 +77,60 @@ function coupOptions(L, race, current = null) {
   const same = L.athleteList.filter(a => a.gender === race.gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0));
   const pts = a => Number(L.stats?.[a.id]?.points) || 0;
   const perf = new Set(same.slice().sort((x, y) => pts(y) - pts(x)).filter(a => pts(a) > 0).slice(0, COUP_DE_COEUR_TOP_PERF).map(a => a.id));
-  const opts = same.slice(COUP_DE_COEUR_EXCLUDED).filter(a => !perf.has(a.id)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  const opts = same.slice(COUP_DE_COEUR_EXCLUDED).filter(a => !perf.has(a.id)).map(a => ({ v: a.id, name: a.name, nation: a.nation }));
   // Un choix déjà fait reste affiché (et conservé) même s'il n'est plus éligible : il ne rapportera rien
-  if (current && !opts.some(o => o.v === current) && L.athletes[current]) opts.unshift({ v: current, l: `${L.athletes[current].name} (plus éligible : aucun gain)` });
+  if (current && !opts.some(o => o.v === current) && L.athletes[current]) opts.unshift({ v: current, name: L.athletes[current].name, nation: L.athletes[current].nation, right: 'plus éligible' });
   return opts;
+}
+// Le sélecteur fonctionne aussi hors de la page Pronostics (écran des globes à l'inscription) : écouteurs globaux.
+function apClose(except) { document.querySelectorAll('.ap.open').forEach(a => { if (a !== except) { a.classList.remove('open'); a.querySelector('.ap-panel').hidden = true; } }); }
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    const open = e.target.closest('[data-ap-open]'), pick = e.target.closest('[data-ap-pick]');
+    if (open) {
+      const ap = open.closest('.ap'), panel = ap.querySelector('.ap-panel'), show = panel.hidden;
+      apClose(ap); panel.hidden = !show; ap.classList.toggle('open', show);
+      if (show) { const q = ap.querySelector('.ap-q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); ap.querySelector('.ap-row.on')?.scrollIntoView({ block: 'nearest' }); ap.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    } else if (pick) {
+      const ap = pick.closest('.ap'), v = pick.dataset.v || '';
+      ap.querySelector('input[type=hidden]').value = v;
+      ap.querySelectorAll('.ap-row.on').forEach(r => r.classList.remove('on'));
+      if (v) pick.classList.add('on');
+      ap.querySelector('.ap-cur').innerHTML = v ? pick.innerHTML : '<span class="ap-ph">Choisir</span>';
+      const f = ap.closest('form'); if (f) f.dataset.dirty = '1';
+      apClose();
+    } else if (!e.target.closest('.ap')) apClose();
+  });
+  document.addEventListener('input', e => {
+    if (!e.target.classList?.contains('ap-q')) return;
+    const q = fold(e.target.value).trim(), list = e.target.nextElementSibling;
+    let n = 0;
+    list.querySelectorAll('.ap-row[data-q]').forEach(r => { const ok = !q || r.dataset.q.includes(q); r.hidden = !ok; n += ok; });
+    list.querySelectorAll('.ap-sep, .ap-clear').forEach(r => { r.hidden = !!q; });
+    list.querySelector('.ap-none').hidden = n > 0;
+  });
+}
+
+// Coup de cœur parmi les partants connus (ordre de départ), le choix déjà fait reste visible
+function coupPick(L, race, S, current) {
+  const opts = coupOptions(L, race, current);
+  if (!S) return opts;
+  const kept = ordered(L, race, opts, S);
+  const mine = opts.find(o => o.v === current && o.right);
+  return mine && !kept.some(o => o.v === current) ? [mine, ...kept] : kept;
 }
 // Le coup de cœur choisi est-il encore éligible aujourd'hui ? (revérifié au départ de la course)
 const coupStillOk = (L, race, id) => !id || coupOptions(L, race).some(o => o.v === id);
 
 function formHtml(L, race, pred) {
-  const o = sprintOrder(race, choices(L, race));
+  const S = startersOf(L, race);
+  const o = ordered(L, race, choices(L, race), S);
   const relay = isRelay(race);
   if (!o.length) return '<p class="muted">Aucun biathlète disponible pour cette course.</p>';
   const p = pred || {};
   return `<form data-submit="pred" class="pred-form pf-inline">
     <input type="hidden" name="raceId" value="${esc(race.id)}">
-    ${race.format === 'pursuit' && race.startRanks ? '<p class="muted small keep sprint-note">Listes classées dans l\'ordre du sprint (ordre de départ de la poursuite).</p>' : ''}
+    ${S ? `<p class="muted small keep sprint-note">${esc(S.note)}</p>` : ''}
     ${PODIUM_ONLY ? '' : `<div class="form-grid">${sel('winner', o, p.winner, relay ? 'Nation victorieuse' : 'Vainqueur')}</div>`}
     <div class="pf-podium">
       ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], `<i class="pf-medal m${i + 1}">${i + 1}</i>`)).join('')}
@@ -58,7 +144,7 @@ function formHtml(L, race, pred) {
       ${sel('bestShooter', o, p.bestShooter, 'Meilleur tireur')}
       <label>Français top 10<input type="number" name="frenchTop10" min="0" max="10" inputmode="numeric" value="${esc(p.frenchTop10 ?? '')}" placeholder="—"></label>
       ${race.format === 'pursuit' ? sel('bestComeback', o, p.bestComeback, 'Plus grosse remontée') : ''}
-      ${sel('coupDeCoeur', sprintOrder(race, coupOptions(L, race, p.coupDeCoeur)), p.coupDeCoeur, "Coup de cœur")}
+      ${sel('coupDeCoeur', coupPick(L, race, S, p.coupDeCoeur), p.coupDeCoeur, "Coup de cœur")}
     </div><p class="muted small keep pf-note">Coup de cœur : hors ${COUP_DE_COEUR_EXCLUDED} plus chers et ${COUP_DE_COEUR_TOP_PERF} plus performants de la saison.</p>
     ${loserPredictionOpen(race) ? `<div class="pf-loser">${sel('worstShooter', o, p.worstShooter, 'Prono du perdant')}
       <p class="muted small keep">Le biathlète qui fera le plus de fautes au tir (parmi les classés). Ex-aequo : tous gagnants. <b>${fmtM(L.rewards?.worstShooter ?? 2.5, true)}</b></p></div>` : ''}`}
@@ -89,7 +175,7 @@ export const GLOBE_N = 10;
 const ord = i => i ? `${i + 1}<sup>e</sup>` : '1<sup>er</sup>';
 export function globesForm(L, uid) {
   const prev = L.globes?.preds?.[uid] || null;   // ancien pronostic (top 3) à compléter
-  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0)).map(a => ({ v: a.id, l: `${a.name} (${a.nation})` }));
+  const athletesOf = gender => L.athleteList.filter(a => a.gender === gender && a.active !== false).sort((x, y) => (Number(y.price) || 0) - (Number(x.price) || 0)).map(a => ({ v: a.id, name: a.name, nation: a.nation }));
   const pick = gender => {
     const opts = athletesOf(gender);
     return `<fieldset class="podium-pick globe-pick"><legend>${gender === 'M' ? 'Hommes' : 'Femmes'}</legend><div class="form-grid two">
