@@ -41,7 +41,7 @@ function startersOf(L, race) {
     // Liste pas encore publiée : seuls les 20 premiers du général sont sûrs d'être au départ
     const top = Object.keys(L.wcRank || {}).filter(id => L.athletes[id]?.gender === race.gender && L.wcRank[id] <= MASS_TOP).sort((a, b) => L.wcRank[a] - L.wcRank[b]);
     if (!top.length) return null;
-    return { ids: top, n: id => wc(id), right: () => '', rest: true, note: `Liste de départ pas encore publiée. Les ${MASS_TOP} premiers du général sont qualifiés ; les ${MASS_STARTERS - MASS_TOP} autres partants seront connus avec la liste (publiée la veille).` };
+    return { ids: top, n: id => wc(id), right: () => '', rest: true, note: `Liste de départ pas encore publiée. Les ${MASS_TOP} premiers du général sont qualifiés${top.length < MASS_TOP ? ` (${top.length} connus pour l'instant)` : ''} ; les autres partants seront connus avec la liste (publiée la veille).` };
   }
   return null;
 }
@@ -230,7 +230,7 @@ function globesCard(L, uid) {
       const list = st?.[gd] || [];
       const n = (mine[gd] || []).filter(id => inTop(gd, id)).length;
       return `<div class="globe-col"><div class="gp-head"><h3>${gd === 'M' ? 'Hommes' : 'Femmes'}</h3>${st ? `<span class="gp-score">${n}/${GLOBE_N} dans le top 10</span>` : ''}</div><ol class="gp-list">
-      ${Array.from({ length: GLOBE_N }, (_, i) => { const id = mine[gd]?.[i], real = list[i], at = id ? list.indexOf(id) + 1 : 0;
+      ${Array.from({ length: GLOBE_N }, (_, i) => { const id = mine[gd]?.[i], real = list[i], at = id && inTop(gd, id) ? list.indexOf(id) + 1 : 0;
         const cls = id && real === id ? 'exact' : id && inTop(gd, id) ? 'near' : st ? 'out' : '';
         const chip = !st || !id ? '' : cls === 'exact' ? `<span class="gp-chip exact">${icon('check', 12)} Exact</span>` : at ? `<span class="gp-chip ${cls}">${ord(at)}</span>` : '<span class="gp-chip out">—</span>';
         return `<li class="gp-row ${cls}">${rankBadge(i + 1, i < 3 ? 'season' : '')}<span class="gp-name"><b>${who(id)}</b>${st && real && real !== id ? `<small>${ord(i + 1)} actuel : ${nameOf(real)}</small>` : ''}</span>${chip}</li>`; }).join('')}
