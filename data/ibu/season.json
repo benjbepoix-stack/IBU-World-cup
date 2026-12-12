@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-12T14:23:46.491Z"
+  "generatedAt": "2026-12-12T15:15:13.363Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -627,7 +627,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 25.1,
+   "price": 25.4,
    "basePrice": 21.1,
    "formBonus": 0,
    "history": {
@@ -637,7 +637,7 @@
     "1796400900000": 22.4,
     "1796488200000": 22.2,
     "1797005700000": 24.4,
-    "1797093900000": 25.1
+    "1797093900000": 25.4
    }
   },
   "bl-timofei-lapshin": {
@@ -16868,20 +16868,20 @@
     },
     {
      "rank": 3,
+     "athleteId": "bl-sebastian-samuelsson",
+     "nation": "SWE",
+     "time": "+7.7",
+     "skiTime": "",
+     "misses": 3,
+     "status": "OK"
+    },
+    {
+     "rank": 4,
      "athleteId": "bl-eric-perrot",
      "nation": "FRA",
      "time": "+7.8",
      "skiTime": "",
      "misses": 1,
-     "status": "OK"
-    },
-    {
-     "rank": 4,
-     "athleteId": "bl-sebastian-samuelsson",
-     "nation": "SWE",
-     "time": "+7.9",
-     "skiTime": "",
-     "misses": 3,
      "status": "OK"
     },
     {
