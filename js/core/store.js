@@ -36,6 +36,7 @@ export const onChange = fn => { listeners.add(fn); return () => listeners.delete
 function emit() {
   version++;
   queueSnapshot();
+  queueFlush();
   if (emitQueued) return;
   emitQueued = true;
   queueMicrotask(() => { emitQueued = false; listeners.forEach(f => f()); });
@@ -203,7 +204,9 @@ function syncPredictionSubs() {
     if (cur) unsub(k => k === key);
     const path = started ? `datasets/${state.ds}/predictions/${rid}` : `datasets/${state.ds}/predictions/${rid}/${uid}`;
     sub(key, path, v => {
-      state.predictions = { ...state.predictions, [rid]: started ? (v || {}) : { ...(state.predictions[rid] || {}), [uid]: v } };
+      // Pronostic fait hors connexion et pas encore envoyé : il reste affiché à la place de l'ancien
+      const p = !started && readPending()[rid];
+      state.predictions = { ...state.predictions, [rid]: started ? (v || {}) : { ...(state.predictions[rid] || {}), [uid]: p || v } };
       emit();
     });
     subs.get(key).mode = want;
@@ -238,7 +241,57 @@ async function offlineFallback(uid, anyway = false) {
     offlineAt: snap.at, member: state.member || snap.member, memberLoaded: true, admins: snap.admins || {}, adminsLoaded: true, isAdmin: !!snap.isAdmin,
     config: snap.config || {}, members: snap.members || {}, ds: snap.ds, data: snap.data || {}, predictions: snap.predictions || {}, dataLoaded: true,
   });
+  for (const [rid, p] of Object.entries(readPending())) state.predictions = { ...state.predictions, [rid]: { ...(state.predictions[rid] || {}), [uid]: p } };
   emit();
+}
+
+/* ------------------------------------------------- Pronostics en attente d'envoi */
+// Sans réseau, un pronostic est gardé sur l'appareil (localStorage) et affiché tout de suite ; il part tout seul
+// dès que la connexion revient (la base refuse s'il arrive après le départ de la course).
+const pendingKey = () => `lpg-pending-preds:${state.ds}:${state.user?.uid}`;
+function readPending() { if (!state.user || !state.ds) return {}; try { return JSON.parse(localStorage.getItem(pendingKey())) || {}; } catch { return {}; } }
+function writePending(p) { try { if (Object.keys(p).length) localStorage.setItem(pendingKey(), JSON.stringify(p)); else localStorage.removeItem(pendingKey()); } catch { /* stockage indisponible */ } }
+function dropPending(rid, at) { const p = readPending(); if (p[rid] && (!at || p[rid].updatedAt === at)) { delete p[rid]; writePending(p); } }
+export const pendingPredictions = () => readPending();
+const isOffline = () => !!state.offlineAt || !state.online || (typeof navigator !== 'undefined' && navigator.onLine === false);
+
+async function writePrediction(raceId, pred) {
+  const uid = state.user.uid, path = dsPath(`predictions/${raceId}/${uid}`);
+  const keepLocal = () => {
+    writePending({ ...readPending(), [raceId]: pred });
+    state.predictions = { ...state.predictions, [raceId]: { ...(state.predictions[raceId] || {}), [uid]: pred } };
+    emit();
+    return 'pending';
+  };
+  if (isOffline()) return keepLocal();
+  const w = Promise.resolve(db().set(path, pred));
+  // Réseau qui tombe pendant l'envoi : Firebase ne répond pas, on n'attend pas indéfiniment
+  const r = await Promise.race([w.then(() => 'sent'), new Promise(res => setTimeout(() => res('slow'), 6000))]);
+  if (r === 'slow') { w.then(() => dropPending(raceId, pred.updatedAt), () => {}); return keepLocal(); }
+  dropPending(raceId);
+  return 'sent';
+}
+
+let flushing = false, flushTimer = null;
+function queueFlush() {
+  if (flushing || flushTimer || isOffline() || !state.dataLoaded || !state.user || !state.member || typeof localStorage === 'undefined') return;
+  if (!localStorage.getItem(pendingKey())) return;
+  flushTimer = setTimeout(flushPending, 1500);
+}
+async function flushPending() {
+  flushTimer = null;
+  if (flushing || isOffline() || !state.user) return;
+  flushing = true;
+  const sent = [], late = [];
+  try {
+    for (const [rid, pred] of Object.entries(readPending())) {
+      const r = rid === GLOBES_ID ? null : state.data.races?.[rid];
+      if (rid !== GLOBES_ID && (!r || (r.start && r.start <= now()))) { dropPending(rid); late.push(rid); continue; }
+      try { await db().set(dsPath(`predictions/${rid}/${state.user.uid}`), pred); dropPending(rid, pred.updatedAt); sent.push(rid); }
+      catch (e) { console.warn('prono en attente refusé', rid, e); dropPending(rid); late.push(rid); }
+    }
+  } finally { flushing = false; }
+  if (sent.length || late.length) { state.pendingNotice = { sent, late, at: Date.now() }; emit(); }
 }
 
 /* ------------------------------------------------- Flux automatique IBU */
@@ -997,13 +1050,12 @@ export async function savePrediction(raceId, pred) {
     // Définitif ; un ancien pronostic (top 3) peut seulement être complété jusqu'au top 10, sans changer les 3 premiers
     if (prev && ['M', 'F'].every(gd => (prev[gd] || []).filter(Boolean).length >= 10)) throw new Error('Votre pronostic des globes est définitif pour la saison.');
     if (prev && ['M', 'F'].some(gd => (prev[gd] || []).some((id, i) => id && pred[gd]?.[i] !== id))) throw new Error('Vos premiers choix sont définitifs.');
-    await db().set(dsPath(`predictions/${raceId}/${state.user.uid}`), { ...pred, updatedAt: now() });
-    return;
+    return writePrediction(raceId, { ...pred, updatedAt: now() });
   }
   const r = league().races[raceId];
   if (!r) throw new Error('Course introuvable.');
   if (r.start <= now()) throw new Error('Les pronostics sont verrouillés : la course a commencé.');
-  await db().set(dsPath(`predictions/${raceId}/${state.user.uid}`), { ...pred, updatedAt: now() });
+  return writePrediction(raceId, { ...pred, updatedAt: now() });
 }
 
 /* -------- Administration */

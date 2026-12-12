@@ -114,10 +114,10 @@ export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
 
 // Exécute une action asynchrone avec gestion d'erreur et retour visuel.
 let lastTabId = null;   // icône de la barre d'onglets : petit « clic » visuel au changement d'onglet
-export async function run(fn, okMsg, btn) {
+export async function run(fn, okMsg, btn, { offline = false } = {}) {
   if (btn) { btn.disabled = true; btn.classList.add('loading'); }
   try {
-    if (store.state.offlineAt) throw new Error('Hors connexion : ces données sont une copie. Réessaie quand le réseau revient.');
+    if (store.state.offlineAt && !offline) throw new Error('Hors connexion : ces données sont une copie. Réessaie quand le réseau revient.');
     const out = await fn();
     if (btn || okMsg) haptic('success');
     motionConfirmed(btn);
@@ -127,6 +127,8 @@ export async function run(fn, okMsg, btn) {
     console.error(e);
     haptic('error');
     toast(errorMessage(e), 'error');
+    // Échec : le formulaire garde les choix faits (pas de rafraîchissement qui les effacerait)
+    const f = btn?.closest?.('form'); if (f) f.dataset.dirty = '1';
     return undefined;
   } finally {
     if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('loading'); }
@@ -733,5 +735,12 @@ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && !/^(lo
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e)));
 }
 store.onChange(scheduleRender);
+// Pronostics faits hors connexion, envoyés au retour du réseau
+store.onChange(() => {
+  const n = store.state.pendingNotice; if (!n) return;
+  store.state.pendingNotice = null;
+  if (n.sent.length) toast(n.sent.length > 1 ? `Réseau revenu : ${n.sent.length} pronostics envoyés.` : 'Réseau revenu : pronostic envoyé.');
+  if (n.late.length) toast(n.late.length > 1 ? `${n.late.length} pronostics n'ont pas pu partir avant le départ de la course.` : 'Pronostic non envoyé : la course était déjà partie au retour du réseau.', 'error');
+});
 render();
 store.boot();
