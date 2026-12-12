@@ -114,7 +114,14 @@ export function pullToRefresh({ canStart, onRefresh }) {
   ind.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
   document.body.appendChild(ind);
   const MAX = 110, GO = 72;
-  let y0 = null, d = 0, armed = false, busy = false;
+  let y0 = null, x0 = 0, locked = false, d = 0, armed = false, busy = false;
+  // Le doigt est-il posé dans une zone qui défile de côté (barre d'onglets de l'admin, carrousels…) ?
+  const inHScroller = el => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
+  };
   const paint = () => {
     const k = Math.min(1, d / GO);
     ind.style.transform = `translate(-50%, ${Math.min(MAX, d) - 50}px) rotate(${k * 270}deg)`;
@@ -122,11 +129,18 @@ export function pullToRefresh({ canStart, onRefresh }) {
     ind.classList.toggle('ready', d >= GO);
   };
   addEventListener('touchstart', e => {
-    if (busy || e.touches.length !== 1 || window.scrollY > 2 || !canStart(e)) { y0 = null; return; }
-    y0 = e.touches[0].clientY; d = 0; armed = false;
+    if (busy || e.touches.length !== 1 || window.scrollY > 2 || !canStart(e) || inHScroller(e.target)) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; locked = false; d = 0; armed = false;
   }, { passive: true });
   addEventListener('touchmove', e => {
     if (y0 === null) return;
+    // Sens du geste décidé au premier vrai mouvement : seul un glissé franchement vers le bas compte
+    if (!locked) {
+      const dx = Math.abs(e.touches[0].clientX - x0), dy = e.touches[0].clientY - y0;
+      if (dx < 10 && Math.abs(dy) < 10) return;
+      if (dy <= 0 || dx > dy * 0.7) { y0 = null; d = 0; paint(); return; }
+      locked = true;
+    }
     d = Math.max(0, (e.touches[0].clientY - y0) * 0.55);
     if (window.scrollY > 2) { d = 0; }
     if (d >= GO && !armed) { armed = true; haptic(); }
