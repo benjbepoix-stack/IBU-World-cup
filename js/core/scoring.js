@@ -61,9 +61,17 @@ export function withPursuitStarts(races, results) {
     if (r?.format !== 'pursuit') continue;
     const sp = Object.entries(races).find(([, s]) => s?.format === 'sprint' && s.stageId === r.stageId && s.gender === r.gender);
     if (!sp || !results?.[sp[0]]) continue;
-    const startRanks = {};
-    for (const row of normalizeRows(sp[1], results[sp[0]])) if (row.status === 'OK' && row.rank && row.athleteId) startRanks[row.athleteId] = row.rank;
-    if (Object.keys(startRanks).length) out[id] = { ...r, startRanks };
+    const startRanks = {}, startGaps = {};
+    const rows = normalizeRows(sp[1], results[sp[0]]);
+    // Retard de départ = écart sur le vainqueur du sprint (temps publié en absolu pour le 1er, en « +x » pour les suivants)
+    const win = rows.find(x => x.status === 'OK' && x.rank === 1)?.timeSec ?? null;
+    for (const row of rows) {
+      if (row.status !== 'OK' || !row.rank || !row.athleteId) continue;
+      startRanks[row.athleteId] = row.rank;
+      const gap = row.rank === 1 ? 0 : /^\s*\+/.test(row.time || '') ? row.timeSec : win !== null && row.timeSec !== null ? row.timeSec - win : null;
+      if (gap !== null && gap >= 0) startGaps[row.athleteId] = Math.round(gap * 10) / 10;
+    }
+    if (Object.keys(startRanks).length) out[id] = { ...r, startRanks, startGaps };
   }
   return out;
 }
