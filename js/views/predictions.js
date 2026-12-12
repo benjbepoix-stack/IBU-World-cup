@@ -16,7 +16,7 @@ function choices(L, race) {
 
 export const PURSUIT_STARTERS = 60;   // les 60 premiers du sprint prennent le départ de la poursuite
 export const MASS_STARTERS = 30;      // mass start : 30 partants
-const MASS_TOP = 25;                  // dont les 25 premiers du général de la Coupe du monde
+const MASS_TOP = 20;                  // dont les 20 premiers du général de la Coupe du monde
 
 // Écart de départ de la poursuite, arrondi à la seconde comme sur la liste de départ : 0:00, +0:21…
 const fmtGap = s => { const r = Math.round(s); return r === 0 ? '0:00' : `+${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; };
@@ -38,7 +38,7 @@ function startersOf(L, race) {
     const wc = id => L.wcRank?.[id];
     const right = id => wc(id) ? `${wc(id)}<sup>${wc(id) === 1 ? 'er' : 'e'}</sup> CdM` : '';
     if (sl?.length) return { ids: sl.slice(), n: (id, i) => i + 1, right, note: `Les ${sl.length} partants (liste de départ officielle).` };
-    // Liste pas encore publiée : seuls les 25 premiers du général sont sûrs d'être au départ
+    // Liste pas encore publiée : seuls les 20 premiers du général sont sûrs d'être au départ
     const top = Object.keys(L.wcRank || {}).filter(id => L.athletes[id]?.gender === race.gender && L.wcRank[id] <= MASS_TOP).sort((a, b) => L.wcRank[a] - L.wcRank[b]);
     if (!top.length) return null;
     return { ids: top, n: id => wc(id), right: () => '', rest: true, note: `Liste de départ pas encore publiée. Les ${MASS_TOP} premiers du général sont qualifiés ; les ${MASS_STARTERS - MASS_TOP} autres partants seront connus avec la liste (publiée la veille).` };
