@@ -305,6 +305,22 @@ function tabActivite(L, state) {
     }).join('')}</ul></div>`;
 }
 
+// Correction exceptionnelle du total d'un joueur : on saisit le total voulu, l'écart est enregistré
+// (settings.pointsAdjust = { uid: écart }) et le joueur continue ensuite à marquer normalement.
+function pointsAdjustCard(L) {
+  const list = L.participants.filter(p => !p.isBot).slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const adj = list.filter(p => p.pointsAdjust);
+  return `<div class="card"><div class="card-head"><h2>Corriger le total d'un joueur</h2></div>
+    <p class="muted small keep">Exceptionnel : choisissez un joueur et le total voulu au classement général. L'écart est ajouté à ses points, puis il continue à marquer normalement course après course.</p>
+    <form data-submit="points-adjust" class="form-grid">
+      <label>Joueur<select name="uid" required><option value="">Choisir…</option>${list.map(p => `<option value="${esc(p.uid)}">${esc(p.name)} · ${fmtPts(p.general)} pts</option>`).join('')}</select></label>
+      <label>Total voulu (pts)<input name="target" type="number" step="0.1" required></label>
+      <div class="full"><button class="btn primary">Fixer le total</button></div>
+    </form>
+    ${adj.length ? `<table class="table mt"><tbody>${adj.map(p => `<tr><td><b>${esc(p.name)}</b></td><td class="num">${fmtPts(p.pointsAdjust, true)} pts</td><td class="num">total ${fmtPts(p.general)}</td><td class="num"><button class="btn sm ghost" data-action="points-adjust-clear" data-id="${esc(p.uid)}">Retirer</button></td></tr>`).join('')}</tbody></table>` : ''}
+  </div>`;
+}
+
 function tabParticipants(L, state) {
   const members = Object.entries(state.members || {});
   const bots = L.participants.filter(p => p.isBot);
@@ -317,6 +333,7 @@ function tabParticipants(L, state) {
       <td>${state.admins[uid] ? '<span class="badge ok">Admin</span>' : '<span class="badge">Joueur</span>'}</td>
       <td class="num nowrap"><button class="btn sm ghost" data-action="edit-member" data-id="${esc(uid)}">${icon('edit', 15)}</button><button class="btn sm ghost" data-action="member-team" data-id="${esc(uid)}">Équipe</button></td></tr>`; }).join('')}
     </tbody></table></div></div>
+    ${pointsAdjustCard(L)}
     ${bots.length ? `<div class="card"><div class="card-head"><h2>Participants fictifs ${demoBadge(L)}</h2></div><p class="muted small">${bots.map(b => esc(b.name)).join(', ')} — présents uniquement dans l'espace démonstration.</p></div>` : ''}`;
 }
 
@@ -612,6 +629,7 @@ export default {
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c, el.dataset.label),
     'signup-demo': (el, c) => openSignupDemo(c.L),
     'wrapped-preview': (el, c) => openWrapped(c),
+    'points-adjust-clear': (el, c) => c.run(() => c.store.admin.saveSettings({ [`pointsAdjust/${el.dataset.id}`]: null }), 'Correction retirée.', el),
     'summer-freeze': async (el, c) => { if (!(await c.confirmBox('Figer le bonus d\'été ? Il s\'ajoute tout de suite au budget de chaque joueur classé.'))) return; c.run(() => c.store.admin.freezeSummerBonus(), 'Bonus d\'été figés.', el); },
     'summer-unfreeze': (el, c) => c.run(() => c.store.admin.freezeSummerBonus(true), 'Bonus d\'été retirés.', el),
 
@@ -947,6 +965,12 @@ export default {
       leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
       maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, hostNationCoef: Number(fd.get('hostNationCoef')) || 1, homeStageCoef: Number(fd.get('homeStageCoef')) || 1, finalePredCoef: Number(fd.get('finalePredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
     }), 'Paramètres enregistrés.', btn),
+    'points-adjust': (f, fd, btn, c) => {
+      const p = c.store.league().participants.find(x => x.uid === fd.get('uid')), target = Number(fd.get('target'));
+      if (!p || !Number.isFinite(target)) return;
+      const delta = round1(target - (p.general - (p.pointsAdjust || 0)));   // écart calculé sans l'ancienne correction
+      return c.run(() => c.store.admin.saveSettings({ [`pointsAdjust/${p.uid}`]: delta || null }), `${p.name} : total fixé à ${fmtPts(target)} pts.`, btn);
+    },
     'summer-bonus': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ summerBonusFirst: Number(fd.get('summerBonusFirst')) || 0, summerBonusStep: Number(fd.get('summerBonusStep')) || 0, summerBonusMin: Number(fd.get('summerBonusMin')) || 0 }), 'Barème d\'été enregistré.', btn),
     'mercato-mode': (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({ mercatoMode: fd.get('mercatoMode'), mercatoBufferHours: Number(fd.get('mercatoBufferHours')) || 0, maxTransfers: Math.max(0, Math.round(Number(fd.get('maxTransfers')) || 0)) }), 'Mercato mis à jour.', btn),
     'add-period': (f, fd, btn, c) => {
