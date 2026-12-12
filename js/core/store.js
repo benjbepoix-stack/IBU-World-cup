@@ -256,7 +256,8 @@ function feedUrls() {
 
 async function loadFeed() {
   let best = null, lastErr = null;
-  for (const url of feedUrls()) {
+  // Les deux copies sont demandées en même temps (et non l'une après l'autre) : on garde la plus récente
+  await Promise.all(feedUrls().map(async url => {
     try {
       const res = await fetch(`${url}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -264,7 +265,7 @@ async function loadFeed() {
       if (doc?.meta?.kind !== 'official') throw new Error('fichier inattendu');
       if (!best || String(doc.meta.generatedAt) > String(best.meta.generatedAt)) best = doc;
     } catch (e) { lastErr = e; }
-  }
+  }));
   if (best) {
     const changed = best.meta.generatedAt !== state.ibu?.meta?.generatedAt;
     state.ibu = best; state.ibuError = null;
