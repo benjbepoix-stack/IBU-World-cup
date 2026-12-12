@@ -7,7 +7,7 @@ import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoB
 let tab = 'general';
 
 const TABS = [
-  ['general', 'Général'], ['fantasy', 'Fantasy'], ['pred', 'Pronostics'],
+  ['general', 'Général'], ['pred', 'Pronostics'],
 ];
 
 const KEY = { general: 'general', fantasy: 'fantasy', pred: 'predMoney', budget: 'budget' };
@@ -110,7 +110,6 @@ export default {
     }
     if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b ${countKey('g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
-    if (tab === 'fantasy') body = table(L.byFantasy, [['Points', p => `<b ${countKey('f-' + p.uid, round1(p.fantasy))}>${fmtPts(p.fantasy)}</b>`, 'rank_fantasy'], ['d\'équipe', p => fmtM(p.teamValue)]], gap('fantasy'));
     if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['bons pronos', p => p.predHits], ['courses', p => p.predCount]]);
 
     const top = L.byGeneral.slice(0, 5);
