@@ -57,6 +57,10 @@ function ordered(L, race, opts, S = startersOf(L, race)) {
   return others.length ? [...first, { sep: 'Qualification pas encore connue' }, ...others] : first;
 }
 
+// Sans réseau, le pronostic est gardé sur le téléphone et part tout seul au retour de la connexion
+const PENDING_MSG = 'Pas de réseau : pronostic gardé sur votre téléphone, il partira tout seul au retour de la connexion.';
+const PRED_OK = out => out === 'pending' ? PENDING_MSG : 'Pronostic enregistré.';
+
 // Sélecteur de biathlète : bouton + panneau avec recherche « nom ou pays » (valeur dans un champ caché)
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const apRow = o => `${o.n !== undefined ? `<span class="ap-n">${o.n}</span>` : ''}${o.nation ? flag(o.nation) : ''}<span class="ap-name">${esc(o.name)}</span>${o.right ? `<span class="ap-r">${o.right}</span>` : ''}`;
@@ -262,15 +266,17 @@ export function submitGlobes(f, fd, btn, c) {
   const dup = arr => { const v = arr.filter(Boolean); return new Set(v).size !== v.length; };
   if (dup(pred.M) || dup(pred.F)) { c.toast('Un même biathlète apparaît deux fois.', 'error'); f.dataset.dirty = '1'; return; }
   if (pred.M.some(x => !x) || pred.F.some(x => !x)) { c.toast(`Choisissez les ${GLOBE_N} hommes et les ${GLOBE_N} femmes.`, 'error'); f.dataset.dirty = '1'; return; }
-  return Promise.resolve(c.run(() => c.store.savePrediction('globes', pred), 'Pronostic du gros globe enregistré.', btn)).then(() => window.scrollTo(0, 0));
+  return Promise.resolve(c.run(() => c.store.savePrediction('globes', pred), out => out === 'pending' ? PENDING_MSG : 'Pronostic du gros globe enregistré.', btn, { offline: true })).then(() => window.scrollTo(0, 0));
 }
 
 export default {
   // À chaque arrivée sur la page : la course demandée (lien depuis l'accueil) ou la prochaine course est ouverte
   enter(c, params) { openId = params[0] || undefined; },
-  render({ L, state }) {
+  render(c) {
+    const { L, state } = c;
     const uid = state.user.uid;
     const mine = rid => L.predictions[rid]?.[uid] || null;
+    const pend = c.store.pendingPredictions();
     const upcoming = L.upcoming.slice(0, 14);
     // Course ouverte devenue verrouillée (départ donné) : on ouvre la suivante
     if (openId && !upcoming.some(r => r.id === openId)) openId = undefined;
@@ -290,7 +296,7 @@ export default {
         return `<div class="acc pg-acc ${open ? 'open' : ''} ${p ? 'done' : ''}">
         <button class="acc-head" data-action="toggle" data-id="${esc(r.id)}">
           <span class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start, { weekday: 'short', day: 'numeric', month: 'short' }))} · ${esc(fmtHour(r.start))}</span></span>
-          <span class="right">${p ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>'}<span class="small muted">${countdownEl(r.start, L.now)}</span></span>
+          <span class="right">${p && pend[r.id] ? `<span class="badge warn">${icon('clock', 13)} En attente de réseau</span>` : p ? `<span class="badge ok">${icon('check', 13)} Enregistré</span>` : '<span class="badge warn">À faire</span>'}<span class="small muted">${countdownEl(r.start, L.now)}</span></span>
         </button>
         ${open ? `<div class="acc-body">${formHtml(L, r, p)}</div>` : ''}
       </div>`; }).join('')}</div>`).join('') : empty('Aucune course à venir', 'Les pronostics s\'ouvrent dès qu\'une course est ajoutée au calendrier.');
@@ -361,7 +367,7 @@ export default {
       if (fd.has('worstShooter')) pred.worstShooter = g('worstShooter');
       if (!pred.winner && !podium.some(Boolean) && !top5.some(Boolean)) { c.toast('Renseignez au moins une place du podium.', 'error'); f.dataset.dirty = '1'; return; }
       // Enregistré : le volet se referme
-      Promise.resolve(c.run(() => c.store.savePrediction(raceId, pred).then(() => true), 'Pronostic enregistré.', btn)).then(ok => { if (ok) { openId = ''; c.rerender(); } });
+      Promise.resolve(c.run(() => c.store.savePrediction(raceId, pred), PRED_OK, btn, { offline: true })).then(ok => { if (ok) { openId = ''; c.rerender(); } });
     },
   },
 };

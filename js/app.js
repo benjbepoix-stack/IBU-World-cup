@@ -114,10 +114,10 @@ export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
 
 // Exécute une action asynchrone avec gestion d'erreur et retour visuel.
 let lastTabId = null;   // icône de la barre d'onglets : petit « clic » visuel au changement d'onglet
-export async function run(fn, okMsg, btn) {
+export async function run(fn, okMsg, btn, { offline = false } = {}) {
   if (btn) { btn.disabled = true; btn.classList.add('loading'); }
   try {
-    if (store.state.offlineAt) throw new Error('Hors connexion : ces données sont une copie. Réessaie quand le réseau revient.');
+    if (store.state.offlineAt && !offline) throw new Error('Hors connexion : ces données sont une copie. Réessaie quand le réseau revient.');
     const out = await fn();
     if (btn || okMsg) haptic('success');
     motionConfirmed(btn);
@@ -127,6 +127,8 @@ export async function run(fn, okMsg, btn) {
     console.error(e);
     haptic('error');
     toast(errorMessage(e), 'error');
+    // Échec : le formulaire garde les choix faits (pas de rafraîchissement qui les effacerait)
+    const f = btn?.closest?.('form'); if (f) f.dataset.dirty = '1';
     return undefined;
   } finally {
     if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('loading'); }
@@ -379,10 +381,10 @@ function shell() {
   <header class="topbar" id="topbar">
     <a class="brand" href="#/accueil"><span class="brand-name">Le Petit Globe</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
     <div class="top-actions">
+      <button type="button" class="offline-dot" id="offline" hidden data-action="offline-info" title="Hors connexion">Hors ligne</button>
       ${s.mode === 'local' ? '<span class="badge local" title="Données enregistrées uniquement dans ce navigateur">LOCAL</span>' : ''}
       ${s.isAdmin ? `<a class="icon-btn glass" href="#/admin" title="Administration" data-nav="admin">${icon('admin')}</a>` : ''}
     </div>
-    <div class="offline-row" id="offline-row" hidden><span class="offline-dot" id="offline" title="Hors connexion">Hors ligne</span></div>
   </header>
   ${L.isDemo ? `<div class="demo-strip">${icon('info', 15)}<span>Espace <b>démonstration</b> : données fictives, séparées des données officielles.</span></div>` : ''}
   <a id="urgent-strip" class="urgent-strip" hidden href="#/pronostics"></a>
@@ -413,8 +415,7 @@ function updateShell(r) {
   { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (r.id === 'mercato' && a.dataset.nav === 'equipe') || (more && a.dataset.nav === 'plus')));
   const off = $('#offline');
-  if (off) { const oa = store.state.offlineAt; off.parentElement.hidden = store.state.online && !oa;
-    off.textContent = oa ? `Hors ligne · copie du ${new Date(oa).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Hors ligne'; }
+  if (off) off.hidden = store.state.online && !store.state.offlineAt;
   document.body.dataset.route = r.id;
   // Thème Championnats du monde : pendant l'étape (ou en aperçu demandé par l'administrateur)
   { let worlds = false; try { const L = store.league(), t = L.now; let preview = false; try { preview = localStorage.getItem('mpb-theme-worlds') === '1'; } catch {}
@@ -600,6 +601,9 @@ const globalActions = {
   'tuto-replay': () => { closeModal(); tutoReplay = true; render(); },
   'more-go': el => { closeModal(); location.hash = el.getAttribute('href'); },
   'app-update': () => { if (updateTo) reloadTo(updateTo); },
+  // Pastille « Hors ligne » : la date de la copie affichée s'obtient en la touchant
+  'offline-info': () => { const oa = store.state.offlineAt;
+    toast(oa ? `Hors ligne : données du ${new Date(oa).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Vos pronostics partiront au retour du réseau.` : 'Hors ligne : vos pronostics partiront au retour du réseau.'); },
   'force-render': () => { document.activeElement?.blur(); document.querySelectorAll('form[data-dirty]').forEach(f => delete f.dataset.dirty); render(); },
   'auth-tab': el => {
     document.querySelectorAll('[data-action="auth-tab"]').forEach(b => b.classList.toggle('active', b === el));
@@ -733,5 +737,12 @@ if ('serviceWorker' in navigator && /^https?:/.test(location.protocol) && !/^(lo
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e)));
 }
 store.onChange(scheduleRender);
+// Pronostics faits hors connexion, envoyés au retour du réseau
+store.onChange(() => {
+  const n = store.state.pendingNotice; if (!n) return;
+  store.state.pendingNotice = null;
+  if (n.sent.length) toast(n.sent.length > 1 ? `Réseau revenu : ${n.sent.length} pronostics envoyés.` : 'Réseau revenu : pronostic envoyé.');
+  if (n.late.length) toast(n.late.length > 1 ? `${n.late.length} pronostics n'ont pas pu partir avant le départ de la course.` : 'Pronostic non envoyé : la course était déjà partie au retour du réseau.', 'error');
+});
 render();
 store.boot();
