@@ -90,10 +90,6 @@ body[data-route="accueil"] .page-band::after { background: linear-gradient(180de
 .brand-name { font-family: var(--display); font-weight: 600; font-size: 22px; letter-spacing: .02em; white-space: nowrap; }
 .brand-season { font-family: var(--display); font-size: 20px; font-weight: 500; opacity: .85; white-space: nowrap; }
 .top-actions { display: flex; align-items: center; gap: 6px; }
-/* Hors ligne : sur sa propre ligne sous le titre, pour ne jamais chevaucher « Le Petit Globe » ni la saison */
-.topbar { flex-wrap: wrap; row-gap: 6px; }
-.offline-row { flex: 0 0 100%; display: flex; justify-content: center; }
-.offline-row[hidden] { display: none; }
 .demo-strip { position: relative; z-index: 2; display: flex; gap: 8px; align-items: center; justify-content: center; margin: 0 16px; padding: 7px 12px; border-radius: 12px; background: rgba(242, 165, 30, .2); color: #ffd58a; font-size: 12.5px; border: 1px solid rgba(242, 165, 30, .35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .demo-strip b { color: #ffe3b0; }
 .logo-mark { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .25); color: #fff; position: relative; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -319,7 +315,6 @@ details summary { cursor: pointer; font-weight: 600; }
 .tag.g-F { background: rgba(215, 38, 61, .1); color: #b81f34; }
 .tag.g-X { background: var(--green-soft); color: var(--green); }
 .page-head .tag { background: rgba(255, 255, 255, .18); color: #fff; }
-.offline-dot { font-size: 11px; color: #ffd58a; font-weight: 700; }
 .flag { font-size: 1.05em; line-height: 1; }
 .trend { font-size: 11.5px; font-weight: 700; }
 .trend.up { color: var(--green); }
@@ -1999,7 +1994,11 @@ html[data-theme="dark"] .pf-loser label > span, html[data-theme="dark"] .pf-lose
 .sty-trend li small i:has(em) { display: inline-flex; align-items: baseline; gap: 1px; }
 
 /* ------------------------------------------------------------ Effets (js/core/fx.js) */
-.offline-dot { padding: 4px 10px; border-radius: 99px; background: rgba(242, 165, 30, .2); border: 1px solid rgba(242, 165, 30, .4); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Hors ligne : petite pastille à droite de l'en-tête (point orange), la date s'affiche en la touchant */
+.offline-dot { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 11.5px; font-weight: 600; color: #fff; white-space: nowrap; cursor: pointer;
+  padding: 4px 9px 4px 8px; border-radius: 99px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.offline-dot[hidden] { display: none; }
+.offline-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #f2a51e; box-shadow: 0 0 0 3px rgba(242, 165, 30, .25); }
 .ptr { position: fixed; top: calc(var(--safe-t) + 6px); left: 50%; z-index: 60; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   background: var(--surface); color: var(--accent); box-shadow: 0 4px 18px rgba(6, 20, 34, .25); opacity: 0; transform: translate(-50%, -50px); pointer-events: none; }
 .ptr.ready { color: var(--green); }
@@ -2536,3 +2535,5 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .row.wrap > .btn { max-width: 100%; white-space: normal; text-align: center; }
 /* Résultats › La ligue sur cette course : ma ligne (sans flèche) garde ses points alignés sur ceux des autres */
 .lr-compact .lr.me .lr-top::after { content: ''; flex: none; width: 16px; }
+/* Très petits écrans : la pastille « Hors ligne » se réduit à son point orange pour ne pas toucher le titre */
+@media (max-width: 359px) { .offline-dot { font-size: 0; gap: 0; padding: 6px; } }
