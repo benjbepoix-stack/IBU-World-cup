@@ -437,6 +437,8 @@ function tabMercato(L) {
   const s = L.settings;
   return `<div class="card"><div class="card-head"><h2>Périodes de mercato</h2></div>
     ${(m => `<div class="mercato-state ${m.open ? 'open' : 'closed'}"><span class="dot"></span><b>${m.open ? 'Ouvert' : 'Fermé'}</b><span class="muted">${esc(m.label)}</span></div>`)(L.mercato.real || L.mercato)}
+    <div class="sim-note mt"><p class="muted small keep"><b>Ouverture exceptionnelle</b> · ${L.settings.mercatoForceOpen ? `Le mercato est ouvert pour tous les joueurs depuis le ${esc(fmtDateTime(Number(L.settings.mercatoForceOpen)))}, transferts illimités. Refermez-le pour revenir au fonctionnement normal.` : 'Ouvre le mercato pour tous les joueurs, même pendant une étape, avec transferts illimités, jusqu\'à ce que vous le refermiez.'}</p>
+      <button class="btn ${L.settings.mercatoForceOpen ? '' : 'primary'}" data-action="mercato-force">${L.settings.mercatoForceOpen ? 'Refermer et revenir à la normale' : 'Ouvrir le mercato exceptionnellement'}</button></div>
     <div class="sim-note mt"><p class="muted small keep"><b>Simuler un mercato ouvert</b> · Pour tester achats et ventes quand le mercato est fermé. Vous seul le voyez, sur cet appareil ; rien n'est enregistré et vos essais disparaissent à l'arrêt.</p>
       <button class="btn" data-action="mercato-sim">${L.mercato.simulated ? 'Arrêter la simulation' : '🧪 Simuler un mercato ouvert'}</button></div>
     <form data-submit="mercato-mode" class="form-grid mt">
@@ -604,6 +606,7 @@ export default {
   actions: {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
     'weekly-preview': (el, c) => c.store.toggleWeeklyPreview(),
+    'mercato-force': (el, c) => { const on = !c.store.league().settings.mercatoForceOpen; return c.run(() => c.store.admin.saveSettings({ mercatoForceOpen: on ? Date.now() : null }), on ? 'Mercato ouvert exceptionnellement pour tous.' : 'Mercato revenu au fonctionnement normal.', el); },
     'mercato-sim': (el, c) => c.run(() => c.store.toggleMercatoSim(), c.store.league().mercato.simulated ? 'Simulation arrêtée.' : 'Mercato simulé ouvert, pour vous seul.', el),
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
     'photo-edit': (el, c) => openPhotoEditor(el.dataset.k, c, el.dataset.label),

@@ -379,6 +379,8 @@ export function adjustedPrice(price, pts, avg, settings, race, rank) {
 // Statut du mercato à l'instant "now".
 export function mercatoStatus({ settings, stages, races, periods, now }) {
   const mode = settings.mercatoMode || 'auto';
+  // Ouverture exceptionnelle décidée par l'admin (bouton Admin › Mercato) : prime sur tous les modes, transferts illimités.
+  if (settings.mercatoForceOpen) return { open: true, label: 'Ouvert exceptionnellement', until: null, unlimited: true, forced: true, since: Number(settings.mercatoForceOpen) || 0 };
   if (mode === 'open') return { open: true, label: 'Ouvert (manuel)', until: null, unlimited: true };
   if (mode === 'closed') return { open: false, label: 'Fermé (manuel)', until: null };
   if (mode === 'periods') {
