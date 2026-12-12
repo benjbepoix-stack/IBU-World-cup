@@ -603,6 +603,9 @@ export function league() {
     p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
     p.minigamePts += p.minigameRecordPts;
     fantasy += p.minigamePts;
+    // Correction exceptionnelle de l'administrateur (settings.pointsAdjust = { uid: écart }), ajoutée au total
+    p.pointsAdjust = Number(settings.pointsAdjust?.[p.uid]) || 0;
+    fantasy += p.pointsAdjust;
     p.fantasy = round1(fantasy);
     p.predMoney = round1(predMoney);
     p.predHits = predHits; p.predCount = predCount;
