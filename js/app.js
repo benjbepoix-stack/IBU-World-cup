@@ -380,9 +380,9 @@ function shell() {
     <a class="brand" href="#/accueil"><span class="brand-name">Le Petit Globe</span><span class="brand-season">${esc(String(L.settings.season).replace('-', '/'))}</span></a>
     <div class="top-actions">
       ${s.mode === 'local' ? '<span class="badge local" title="Données enregistrées uniquement dans ce navigateur">LOCAL</span>' : ''}
-      <span class="offline-dot" id="offline" hidden title="Hors connexion">Hors ligne</span>
       ${s.isAdmin ? `<a class="icon-btn glass" href="#/admin" title="Administration" data-nav="admin">${icon('admin')}</a>` : ''}
     </div>
+    <div class="offline-row" id="offline-row" hidden><span class="offline-dot" id="offline" title="Hors connexion">Hors ligne</span></div>
   </header>
   ${L.isDemo ? `<div class="demo-strip">${icon('info', 15)}<span>Espace <b>démonstration</b> : données fictives, séparées des données officielles.</span></div>` : ''}
   <a id="urgent-strip" class="urgent-strip" hidden href="#/pronostics"></a>
@@ -413,7 +413,7 @@ function updateShell(r) {
   { let n = 0; try { n = store.league().chatUnread; } catch {} const pb = document.querySelector('[data-nav="plus"]'); if (pb) pb.classList.toggle('has-dot', n > 0); }
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === r.id || (r.id === 'mercato' && a.dataset.nav === 'equipe') || (more && a.dataset.nav === 'plus')));
   const off = $('#offline');
-  if (off) { const oa = store.state.offlineAt; off.hidden = store.state.online && !oa;
+  if (off) { const oa = store.state.offlineAt; off.parentElement.hidden = store.state.online && !oa;
     off.textContent = oa ? `Hors ligne · copie du ${new Date(oa).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Hors ligne'; }
   document.body.dataset.route = r.id;
   // Thème Championnats du monde : pendant l'étape (ou en aperçu demandé par l'administrateur)
