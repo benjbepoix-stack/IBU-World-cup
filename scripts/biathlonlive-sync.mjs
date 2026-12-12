@@ -388,7 +388,7 @@ async function main() {
     }
   }
 
-  // 5. Classement général de la saison en cours (top 10 par sexe), relu quand un nouveau résultat
+  // 5. Classement général de la saison en cours (top 60 par sexe : globes + qualifiés de la mass start), relu quand un nouveau résultat
   //    arrive ; "final" une fois la saison terminée. Sert au pronostic des globes de cristal.
   const newResults = Object.keys(results).filter(id => JSON.stringify(results[id]) !== JSON.stringify(cache?.results?.[id]));
   //    Le site peut mettre à jour le classement après les résultats : on le relit aussi pendant les
@@ -400,7 +400,7 @@ async function main() {
     const st = { season: SEASON, final: true, M: [], F: [] };
     for (const [g, path] of [['M', 'total-men'], ['F', 'total-women']]) {
       const html = await page(`/en/rankings/${SEASON}/world-cup/${path}`);
-      const top = html ? parseRanking(html).slice(0, 10).map(r => seen(r.name, r.nation, g)) : [];
+      const top = html ? parseRanking(html).slice(0, 60).map(r => seen(r.name, r.nation, g)) : [];
       if (!html || !/final standings/i.test(text(html))) st.final = false;
       // Page indisponible ou illisible : on garde le classement déjà connu pour ce sexe
       st[g] = top.length ? top : (standings?.[g] || []);
