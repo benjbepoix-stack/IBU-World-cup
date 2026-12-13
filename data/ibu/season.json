@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-13T13:49:41.546Z"
+  "generatedAt": "2026-12-13T13:59:57.857Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -14,7 +14,7 @@
    "active": true,
    "price": 26,
    "basePrice": 18.4,
-   "formBonus": 0.7,
+   "formBonus": 0.4,
    "history": {
     "1793491200000": 18.4,
     "1795716900000": 22.2,
@@ -22,7 +22,8 @@
     "1796400900000": 24.3,
     "1796488200000": 25.3,
     "1797005700000": 26,
-    "1797093900000": 26
+    "1797093900000": 26,
+    "1797180300000": 26
    }
   },
   "bl-justus-strelow": {
@@ -30,9 +31,9 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 19.6,
+   "price": 20.8,
    "basePrice": 16,
-   "formBonus": 1,
+   "formBonus": 1.4,
    "history": {
     "1793491200000": 16,
     "1795716900000": 19,
@@ -40,7 +41,8 @@
     "1796400900000": 19.5,
     "1796488200000": 19.1,
     "1797005700000": 19.4,
-    "1797093900000": 19.6
+    "1797093900000": 19.6,
+    "1797180300000": 20.8
    }
   },
   "bl-vetle-sjaastad-christiansen": {
@@ -48,7 +50,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 22.2,
+   "price": 22.3,
    "basePrice": 20.2,
    "formBonus": 0,
    "history": {
@@ -58,7 +60,8 @@
     "1796400900000": 21.7,
     "1796488200000": 21.7,
     "1797005700000": 21.8,
-    "1797093900000": 22.2
+    "1797093900000": 22.2,
+    "1797180300000": 22.3
    }
   },
   "bl-sturla-holm-laegreid": {
@@ -76,7 +79,8 @@
     "1796400900000": 23.1,
     "1796488200000": 24.4,
     "1797005700000": 25.4,
-    "1797093900000": 26
+    "1797093900000": 26,
+    "1797180300000": 26
    }
   },
   "bl-niklas-hartweg": {
@@ -100,7 +104,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 18.4,
+   "price": 18.1,
    "basePrice": 16.9,
    "formBonus": 0,
    "history": {
@@ -110,7 +114,8 @@
     "1796400900000": 18.1,
     "1796488200000": 18.4,
     "1797005700000": 18.4,
-    "1797093900000": 18.4
+    "1797093900000": 18.4,
+    "1797180300000": 18.1
    }
   },
   "bl-martin-uldal": {
@@ -118,7 +123,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 20.9,
+   "price": 21.6,
    "basePrice": 18.7,
    "formBonus": 0,
    "history": {
@@ -128,7 +133,8 @@
     "1796400900000": 20.5,
     "1796488200000": 20.5,
     "1797005700000": 20.8,
-    "1797093900000": 20.9
+    "1797093900000": 20.9,
+    "1797180300000": 21.6
    }
   },
   "bl-emilien-claude": {
@@ -136,7 +142,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 13.3,
+   "price": 13.5,
    "basePrice": 11.8,
    "formBonus": 0,
    "history": {
@@ -146,7 +152,8 @@
     "1796400900000": 12.6,
     "1796488200000": 13,
     "1797005700000": 13.1,
-    "1797093900000": 13.3
+    "1797093900000": 13.3,
+    "1797180300000": 13.5
    }
   },
   "bl-lukas-hofer": {
@@ -169,7 +176,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 19,
+   "price": 18.6,
    "basePrice": 17.2,
    "formBonus": 0,
    "history": {
@@ -179,7 +186,8 @@
     "1796400900000": 18,
     "1796488200000": 18.5,
     "1797005700000": 18.7,
-    "1797093900000": 19
+    "1797093900000": 19,
+    "1797180300000": 18.6
    }
   },
   "bl-eric-perrot": {
@@ -197,7 +205,8 @@
     "1796400900000": 26,
     "1796488200000": 26,
     "1797005700000": 26,
-    "1797093900000": 26
+    "1797093900000": 26,
+    "1797180300000": 26
    }
   },
   "bl-fabian-kaskel": {
@@ -239,7 +248,7 @@
    "nation": "GER",
    "gender": "M",
    "active": true,
-   "price": 23.6,
+   "price": 23.3,
    "basePrice": 19.6,
    "formBonus": 0,
    "history": {
@@ -249,7 +258,8 @@
     "1796400900000": 22.4,
     "1796488200000": 22.7,
     "1797005700000": 23.3,
-    "1797093900000": 23.6
+    "1797093900000": 23.6,
+    "1797180300000": 23.3
    }
   },
   "bl-tuomas-harjula": {
@@ -275,7 +285,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 24.8,
+   "price": 24.9,
    "basePrice": 21.4,
    "formBonus": 0,
    "history": {
@@ -285,7 +295,8 @@
     "1796400900000": 22.8,
     "1796488200000": 23.3,
     "1797005700000": 24.3,
-    "1797093900000": 24.8
+    "1797093900000": 24.8,
+    "1797180300000": 24.9
    }
   },
   "bl-joscha-burkhalter": {
@@ -311,7 +322,7 @@
    "nation": "UKR",
    "gender": "M",
    "active": true,
-   "price": 15.3,
+   "price": 15.2,
    "basePrice": 14.8,
    "formBonus": 0,
    "history": {
@@ -321,7 +332,8 @@
     "1796400900000": 15.4,
     "1796488200000": 15.3,
     "1797005700000": 15.4,
-    "1797093900000": 15.3
+    "1797093900000": 15.3,
+    "1797180300000": 15.2
    }
   },
   "bl-dominic-unterweger": {
@@ -382,7 +394,7 @@
    "nation": "ITA",
    "gender": "M",
    "active": true,
-   "price": 22.2,
+   "price": 21.9,
    "basePrice": 20.5,
    "formBonus": 0,
    "history": {
@@ -392,7 +404,8 @@
     "1796400900000": 21,
     "1796488200000": 20.6,
     "1797005700000": 21,
-    "1797093900000": 22.2
+    "1797093900000": 22.2,
+    "1797180300000": 21.9
    }
   },
   "bl-grzegorz-galica": {
@@ -410,7 +423,8 @@
     "1796400900000": 4,
     "1796488200000": 3.9,
     "1797005700000": 3.9,
-    "1797093900000": 3.8
+    "1797093900000": 3.8,
+    "1797180300000": 3.8
    }
   },
   "bl-florent-claude": {
@@ -452,7 +466,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 14.3,
+   "price": 14.1,
    "basePrice": 13.6,
    "formBonus": 0,
    "history": {
@@ -462,7 +476,8 @@
     "1796400900000": 13.8,
     "1796488200000": 13.9,
     "1797005700000": 14.2,
-    "1797093900000": 14.3
+    "1797093900000": 14.3,
+    "1797180300000": 14.1
    }
   },
   "bl-melker-nordgren": {
@@ -541,7 +556,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 15.6,
+   "price": 15.5,
    "basePrice": 15.7,
    "formBonus": 0,
    "history": {
@@ -551,7 +566,8 @@
     "1796400900000": 15.4,
     "1796488200000": 15.1,
     "1797005700000": 15.5,
-    "1797093900000": 15.6
+    "1797093900000": 15.6,
+    "1797180300000": 15.5
    }
   },
   "bl-gaetan-paturel": {
@@ -569,7 +585,8 @@
     "1796400900000": 4.1,
     "1796488200000": 4.1,
     "1797005700000": 4.1,
-    "1797093900000": 4.1
+    "1797093900000": 4.1,
+    "1797180300000": 4.1
    }
   },
   "bl-jasper-fleming": {
@@ -619,7 +636,8 @@
     "1796400900000": 16.3,
     "1796488200000": 16.2,
     "1797005700000": 16.7,
-    "1797093900000": 16.6
+    "1797093900000": 16.6,
+    "1797180300000": 16.6
    }
   },
   "bl-sebastian-samuelsson": {
@@ -627,7 +645,7 @@
    "nation": "SWE",
    "gender": "M",
    "active": true,
-   "price": 25.4,
+   "price": 25.5,
    "basePrice": 21.1,
    "formBonus": 0,
    "history": {
@@ -637,7 +655,8 @@
     "1796400900000": 22.4,
     "1796488200000": 22.2,
     "1797005700000": 24.4,
-    "1797093900000": 25.4
+    "1797093900000": 25.4,
+    "1797180300000": 25.5
    }
   },
   "bl-timofei-lapshin": {
@@ -734,7 +753,8 @@
     "1796400900000": 13.4,
     "1796488200000": 13.7,
     "1797005700000": 13.9,
-    "1797093900000": 14.1
+    "1797093900000": 14.1,
+    "1797180300000": 14.1
    }
   },
   "bl-mikulas-karlik": {
@@ -876,7 +896,7 @@
    "nation": "CZE",
    "gender": "M",
    "active": true,
-   "price": 17.3,
+   "price": 17.1,
    "basePrice": 16.6,
    "formBonus": 0,
    "history": {
@@ -886,7 +906,8 @@
     "1796400900000": 17,
     "1796488200000": 17,
     "1797005700000": 17.2,
-    "1797093900000": 17.3
+    "1797093900000": 17.3,
+    "1797180300000": 17.1
    }
   },
   "bl-fabien-claude": {
@@ -894,7 +915,7 @@
    "nation": "FRA",
    "gender": "M",
    "active": true,
-   "price": 18.1,
+   "price": 18,
    "basePrice": 17.5,
    "formBonus": 0,
    "history": {
@@ -904,7 +925,8 @@
     "1796400900000": 17.6,
     "1796488200000": 17.7,
     "1797005700000": 18,
-    "1797093900000": 18.1
+    "1797093900000": 18.1,
+    "1797180300000": 18
    }
   },
   "bl-georgi-dzhorgov": {
@@ -1006,7 +1028,8 @@
     "1796400900000": 4.1,
     "1796488200000": 4.2,
     "1797005700000": 4.2,
-    "1797093900000": 4.3
+    "1797093900000": 4.3,
+    "1797180300000": 4.3
    }
   },
   "bl-arttu-heikkinen": {
@@ -1081,7 +1104,7 @@
    "nation": "FIN",
    "gender": "M",
    "active": true,
-   "price": 12.4,
+   "price": 12.2,
    "basePrice": 12.7,
    "formBonus": 0,
    "history": {
@@ -1091,7 +1114,8 @@
     "1796400900000": 12.4,
     "1796488200000": 12.4,
     "1797005700000": 12.6,
-    "1797093900000": 12.4
+    "1797093900000": 12.4,
+    "1797180300000": 12.2
    }
   },
   "bl-thomas-marchl": {
@@ -1336,7 +1360,7 @@
    "nation": "LAT",
    "gender": "M",
    "active": true,
-   "price": 9.4,
+   "price": 9.3,
    "basePrice": 9.4,
    "formBonus": 0,
    "history": {
@@ -1345,7 +1369,8 @@
     "1795964400000": 9.4,
     "1796400900000": 9.3,
     "1797005700000": 9.4,
-    "1797093900000": 9.4
+    "1797093900000": 9.4,
+    "1797180300000": 9.3
    }
   },
   "bl-simon-adamov": {
@@ -1379,7 +1404,8 @@
     "1796400900000": 11.8,
     "1796488200000": 11.7,
     "1797005700000": 11.7,
-    "1797093900000": 11.7
+    "1797093900000": 11.7,
+    "1797180300000": 11.7
    }
   },
   "bl-graham-benson": {
@@ -1749,7 +1775,7 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 19.2,
+   "price": 19.1,
    "basePrice": 17.8,
    "formBonus": 0,
    "history": {
@@ -1758,7 +1784,8 @@
     "1796400900000": 18.3,
     "1796488200000": 18.6,
     "1797005700000": 18.9,
-    "1797093900000": 19.2
+    "1797093900000": 19.2,
+    "1797180300000": 19.1
    }
   },
   "bl-danilo-riethmueller": {
@@ -3619,7 +3646,7 @@
    "nation": "KAZ",
    "gender": "M",
    "active": true,
-   "price": 4,
+   "price": 3.9,
    "basePrice": 4,
    "formBonus": 0,
    "history": {
@@ -3628,7 +3655,8 @@
     "1796400900000": 4,
     "1796488200000": 4,
     "1797005700000": 4,
-    "1797093900000": 4
+    "1797093900000": 4,
+    "1797180300000": 3.9
    }
   },
   "bl-lara-wagner": {
@@ -3670,7 +3698,8 @@
     "1796400900000": 19.9,
     "1796488200000": 20.5,
     "1797005700000": 21.6,
-    "1797093900000": 22.2
+    "1797093900000": 22.2,
+    "1797180300000": 22.2
    }
   },
   "bl-tero-seppala": {
@@ -4111,15 +4140,16 @@
    "nation": "NOR",
    "gender": "M",
    "active": true,
-   "price": 10.4,
+   "price": 8.8,
    "basePrice": 4,
-   "formBonus": 6,
+   "formBonus": 4.5,
    "history": {
     "1793491200000": 4,
     "1796400900000": 15,
     "1796488200000": 15.1,
     "1797005700000": 12.4,
-    "1797093900000": 10.4
+    "1797093900000": 10.4,
+    "1797180300000": 8.8
    }
   },
   "bl-bohdan-borkovskyi": {
@@ -4808,7 +4838,7 @@
    "format": "mass",
    "gender": "M",
    "start": 1797169500000,
-   "status": "scheduled",
+   "status": "finished",
    "label": "Men's 15 km Mass Start",
    "slug": "mens-15km-mass-start",
    "source": "ibu",
@@ -17701,6 +17731,284 @@
    "provider": "biathlon.live",
    "official": true,
    "ibuStatus": "Official results"
+  },
+  "2026-27-world-cup-le-grand-bornand-mens-15km-mass-start": {
+   "rows": [
+    {
+     "rank": 1,
+     "athleteId": "bl-eric-perrot",
+     "nation": "FRA",
+     "time": "0",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 2,
+     "athleteId": "bl-justus-strelow",
+     "nation": "GER",
+     "time": "+0.4",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 3,
+     "athleteId": "bl-martin-uldal",
+     "nation": "NOR",
+     "time": "+1.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 4,
+     "athleteId": "bl-sturla-holm-laegreid",
+     "nation": "NOR",
+     "time": "+2.0",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 5,
+     "athleteId": "bl-emilien-claude",
+     "nation": "FRA",
+     "time": "+2.6",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 6,
+     "athleteId": "bl-campbell-wright",
+     "nation": "USA",
+     "time": "+3.1",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 7,
+     "athleteId": "bl-vetle-sjaastad-christiansen",
+     "nation": "NOR",
+     "time": "+3.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 8,
+     "athleteId": "bl-sebastian-samuelsson",
+     "nation": "SWE",
+     "time": "+3.6",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 9,
+     "athleteId": "bl-johan-olav-smoerdal-botn",
+     "nation": "NOR",
+     "time": "+4.4",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 10,
+     "athleteId": "bl-martin-ponsiluoma",
+     "nation": "SWE",
+     "time": "+4.8",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 11,
+     "athleteId": "bl-michal-krcmar",
+     "nation": "CZE",
+     "time": "+5.5",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 12,
+     "athleteId": "bl-dmytro-pidruchnyi",
+     "nation": "UKR",
+     "time": "+6.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 13,
+     "athleteId": "bl-sebastian-stalder",
+     "nation": "SUI",
+     "time": "+7.1",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 14,
+     "athleteId": "bl-isak-leknes-frey",
+     "nation": "NOR",
+     "time": "+7.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 15,
+     "athleteId": "bl-gaetan-paturel",
+     "nation": "FRA",
+     "time": "+7.5",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 15,
+     "athleteId": "bl-grzegorz-galica",
+     "nation": "POL",
+     "time": "+7.5",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 17,
+     "athleteId": "bl-jesper-nelin",
+     "nation": "SWE",
+     "time": "+11.8",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 18,
+     "athleteId": "bl-fabien-claude",
+     "nation": "FRA",
+     "time": "+18.2",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 19,
+     "athleteId": "bl-nicola-romanin",
+     "nation": "ITA",
+     "time": "+21.4",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 20,
+     "athleteId": "bl-vitalii-mandzyn",
+     "nation": "UKR",
+     "time": "+21.8",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 21,
+     "athleteId": "bl-viktor-brandt",
+     "nation": "SWE",
+     "time": "+22.6",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 22,
+     "athleteId": "bl-vitezslav-hornig",
+     "nation": "CZE",
+     "time": "+23.5",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 23,
+     "athleteId": "bl-philipp-nawrath",
+     "nation": "GER",
+     "time": "+23.9",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 24,
+     "athleteId": "bl-tommaso-giacomel",
+     "nation": "ITA",
+     "time": "+24.8",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 25,
+     "athleteId": "bl-renars-birkentals",
+     "nation": "LAT",
+     "time": "+25.1",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 26,
+     "athleteId": "bl-einar-hedegart",
+     "nation": "NOR",
+     "time": "+26.7",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 27,
+     "athleteId": "bl-vladislav-kireyev",
+     "nation": "KAZ",
+     "time": "+27.1",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 28,
+     "athleteId": "bl-olli-hiidensalo",
+     "nation": "FIN",
+     "time": "+28.0",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 29,
+     "athleteId": "bl-philipp-horn",
+     "nation": "GER",
+     "time": "+29.3",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    },
+    {
+     "rank": 30,
+     "athleteId": "bl-oscar-lombardot",
+     "nation": "FRA",
+     "time": "+1:06.9",
+     "skiTime": "",
+     "misses": 1,
+     "status": "OK"
+    }
+   ],
+   "source": "ibu",
+   "provider": "biathlon.live",
+   "official": false,
+   "ibuStatus": "Live"
   }
  },
  "prevRanking": {
