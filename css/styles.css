@@ -2565,3 +2565,7 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .ls-more svg { transition: transform .2s; }
 .ls.open .ls-more svg { transform: rotate(180deg); }
 .ls-pts b i { font-style: normal; font-size: 12px; font-weight: 500; color: var(--muted); }
+/* Onglets Hommes / Femmes / Ligue centrés sur toute la largeur, sous le titre */
+.ls-head { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 6px; }
+.ls-head .seg { display: flex; width: 100%; }
+.ls-head .seg button { flex: 1; text-align: center; }
