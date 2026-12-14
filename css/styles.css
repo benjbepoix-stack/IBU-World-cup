@@ -1729,6 +1729,16 @@ details.lr[open] > summary .ico { transform: rotate(180deg); }
 .stats-grid.three .stat-value { font-size: 20px; }
 .stats-grid.three .stat-label { font-size: 12px; }
 .stats-grid.three .stat-sub { font-size: 11px; }
+/* Équipe : cadre Stage winners compact (bouton dans l'en-tête, homme et femme côte à côte) */
+.sw-card { display: block; }
+.sw-card .card-head { margin-bottom: 4px; }
+.sw-card > p { margin: 0 0 10px; }
+.sw-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sw-picks label, .sw-picks > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
+.sw-picks span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.sw-picks select { min-height: 40px; padding-block: 6px; font-size: 15px; text-overflow: ellipsis; }
+.sw-picks > div b { font-size: 14.5px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 /* Équipe : deux cadres seulement (valeur, budget), centrés */
 .stats-grid.team-duo { grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 460px; margin-inline: auto; }
 .stats-grid.team-duo .stat { align-items: center; text-align: center; padding: 12px; }
@@ -2486,8 +2496,6 @@ html[data-theme="dark"] { background: var(--bg); }
   body[data-route="accueil"] .sheet { max-width: var(--desk-w); }
   /* Rail des courses de l'accueil : aligné sur la colonne, barre de défilement visible à la souris */
   .race-rail { --rail-x: max(16px, calc((100vw - var(--desk-w)) / 2 + 24px)); padding: 0 var(--rail-x) 10px; scroll-padding: 0 var(--rail-x); }   /* + marge intérieure de la feuille : les cartes s'alignent sur les blocs du dessous */
-  /* Stage winners : deux listes côte à côte, sans troisième colonne vide */
-  .sw-card .form-grid { grid-template-columns: 1fr 1fr; }
   /* Trophées : grille régulière (4 par ligne) */
   .trophy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

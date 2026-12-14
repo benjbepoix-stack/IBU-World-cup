@@ -15,17 +15,18 @@ export function stageWinnerCard(L) {
     const val = g => (next.pick?.[g] && mine.has(next.pick[g]) ? next.pick[g] : '');
     const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${val(g) === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
     const has = val('M') || val('F');
-    return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2></div>
-      <form data-submit="stage-winner" class="stack"><input type="hidden" name="stageId" value="${esc(next.stage.id)}">
-      <p class="muted small keep"><b>${esc(stageTitle(next.stage))}</b> : points ×${esc(k)} sur toute l'étape, verrouillage dans ${countdownEl(next.stage.first, L.now)}.${next.pick?.carried && has ? ' Choix de l\'étape précédente reconduit.' : ''}</p>
-      <div class="form-grid"><label>Stage winner homme<select name="M"><option value="">—</option>${opts('M')}</select></label>
-      <label>Stage winner femme<select name="F"><option value="">—</option>${opts('F')}</select></label></div>
-      <button class="btn primary" type="submit">${has && !next.pick?.carried ? 'Modifier' : 'Valider mes stage winners'}</button></form></div>`;
+    // Choix modifiable (mercato ouvert, entre deux étapes) : le bouton n'existe que dans ce cas
+    return `<form class="card sw-card" data-submit="stage-winner"><input type="hidden" name="stageId" value="${esc(next.stage.id)}">
+      <div class="card-head"><h2>${icon('bolt')} Stage winners</h2><button class="btn sm primary" type="submit">${has ? 'Modifier' : 'Valider'}</button></div>
+      <p class="muted small keep"><b>${esc(stageTitle(next.stage))}</b> · points ×${esc(k)} · verrouillage dans ${countdownEl(next.stage.first, L.now)}</p>
+      <div class="sw-picks"><label><span>Homme</span><select name="M"><option value="">—</option>${opts('M')}</select></label>
+      <label><span>Femme</span><select name="F"><option value="">—</option>${opts('F')}</select></label></div></form>`;
   }
   if (!current) return '';
-  return `<div class="card sw-card"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2></div>
-    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> (en cours, points ×${esc(k)}) : ${current.pick ? `${name(current.pick.M)} · ${name(current.pick.F)}` : 'aucun stage winner'}</p>
-    <p class="muted small keep">${icon('lock', 14)} Bloqué pendant l'étape. Le choix pour l'étape suivante rouvre avec le mercato.</p></div>`;
+  // Étape en cours : choix verrouillé, pas de bouton
+  return `<div class="card sw-card locked"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2><span class="sw-lock">${icon('lock', 14)} Verrouillé</span></div>
+    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> · points ×${esc(k)}</p>
+    <div class="sw-picks"><div><span>Homme</span><b>${current.pick?.M ? name(current.pick.M) : '—'}</b></div><div><span>Femme</span><b>${current.pick?.F ? name(current.pick.F) : '—'}</b></div></div></div>`;
 }
 
 export default {
