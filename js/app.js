@@ -25,6 +25,7 @@ import standings from './views/standings.js';
 import chat from './views/chat.js';
 import trophiesView from './views/trophies.js';
 import adminView, { openPhotoEditor } from './views/admin.js';
+import { liveBandStyles } from './views/photo-live.js';
 
 const ROUTES = [
   { id: 'accueil', label: 'Accueil', icon: 'home', view: home },
@@ -401,7 +402,7 @@ function shell() {
 // Photo du bandeau : cadrage enregistré par l'administrateur (position, zoom, image personnalisée)
 function bandStyles(route) {
   let st = {}; try { st = store.league().settings; } catch {}
-  return layerStyles(photoFrame(st, route));
+  return liveBandStyles(route, st) || layerStyles(photoFrame(st, route));
 }
 function updateShell(r) {
   const more = ['calendrier', 'admin', 'discussion', 'trophees'].includes(r.id);
