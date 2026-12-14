@@ -10,6 +10,7 @@ import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
 import { globesLiveHtml } from './globes-live.js';
+import { pageMercato } from './mercato-popup.js';
 import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine, specialLine } from './minigame.js';
 
 /* ---------- « Vu une fois » : bilan de l'étape précédente et résumé de la semaine ---------- */
@@ -363,6 +364,7 @@ export function pageCalc(L) {
 function pages(L, isAdmin, manual = false) {
   return [
     pageRace(L, isAdmin),
+    pageMercato(L),
     pageEvent(L, { force: manual }),
     L.me && !L.minigame.mine ? pageTir(L) : null,
     pageAlerts(L),

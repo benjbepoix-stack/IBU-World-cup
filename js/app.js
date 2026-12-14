@@ -7,7 +7,6 @@ import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predic
 import { dailyHandlers, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
 import { skiIntroHtml, skiHandlers } from './views/skigame.js';
 import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
-import { mercatoPopupDue, markMercatoPopupSeen, mercatoPopupHtml } from './views/mercato-popup.js';
 import { openWrapped, wrappedReady, wrappedSeen } from './views/wrapped.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
 import { tutorialHtml, tutoGo } from './views/tutorial.js';
@@ -100,7 +99,7 @@ export function closeModal() {
   if (!m) return;
   m.el.remove();
   try { m.handlers.onClose?.(); } catch (e) { console.warn(e); }
-  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); if (updateTo) setTimeout(applyUpdate, 300); maybeMercatoPopup(); maybePushPrompt(); }
+  if (!modalStack.length) { document.body.classList.remove('no-scroll'); if (pendingRender) render(); if (updateTo) setTimeout(applyUpdate, 300); maybePushPrompt(); }
 }
 
 export function confirmBox(text, { ok = 'Confirmer', danger = false } = {}) {
@@ -228,7 +227,6 @@ export function render() {
   main.dataset.route = location.hash;
   checkNewBadges();
   maybeShowDaily(r);
-  maybeMercatoPopup(r);
   maybePushPrompt(r);
   if (!pushRefreshed) { pushRefreshed = true; refreshPush(); }
   if (sameRoute) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
@@ -296,22 +294,6 @@ function maybeShowDaily(r) {
   // Au lancement : ouverte dans la même image que l'accueil, déjà visible, pour que l'accueil n'apparaisse jamais avant
   if (instant) { instantModal = true; try { open(); } finally { instantModal = false; } return; }
   setTimeout(open, 400);
-}
-// Mercato ouvert : une pop-up par ouverture du mercato (et par appareil), après la pop-up de lancement
-let mercatoTimer = null;
-function maybeMercatoPopup(r = route().r) {
-  if (r.admin || r.id === 'mercato') return;
-  clearTimeout(mercatoTimer);
-  mercatoTimer = setTimeout(() => {
-    const s = store.state;
-    if (modalStack.length || !updateChecked || updateTo || !s.member || !s.dataLoaded || route().r.admin || route().r.id === 'mercato') return;
-    const L = store.league();
-    if (needsTuto(s) || needsOnboarding(L, s) || needsTeam(L)) return;
-    if (!dailyShownAt && shouldShowStory(L)) return;   // la story passe d'abord
-    if (!mercatoPopupDue(L, s.user.uid)) return;
-    markMercatoPopupSeen(L, s.user.uid);
-    openModal(mercatoPopupHtml(L), {}, { sheet: true });
-  }, 900);
 }
 // Notifications : proposition d'activation, une fois par appareil, quand aucune fenêtre n'est ouverte (donc après la story)
 let pushRefreshed = false, pushPromptTimer = null;
@@ -591,7 +573,6 @@ const globalActions = {
   'ski-demo-open': (el, c) => { if (c.state.isAdmin) openModal(skiIntroHtml(), skiHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),
-  'mercato-popup-go': () => { closeModal(); go('mercato'); },
   'retry-admin': (el) => run(() => store.retryAdminProfile(), 'Profil administrateur créé.', el).then(() => { shellKey = null; render(); }),
   more: (el, c) => {
     const s = store.state;
