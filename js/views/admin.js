@@ -8,6 +8,7 @@ import { PHOTOS } from '../config/photos.js';
 import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, POPUP_SUFFIX } from '../core/photo-frame.js';
 import { openSignupDemo } from './signup-demo.js';
 import { openWrapped } from './wrapped.js';
+import { openPhotoLive } from './photo-live.js';
 
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
 function photoCard(L) {
@@ -22,7 +23,7 @@ function photoCard(L) {
   }).join('');
   return `<div class="card"><div class="card-head"><h2>Photos des onglets</h2></div>
     <p class="muted small keep">Inclut la photo du <b>menu Administration</b> et celle de la <b>page de connexion</b>. L'accueil et la pop-up se règlent dans <b>Photos des étapes</b>, plus bas.</p>
-    <p class="muted small howto">Touchez une photo pour la régler en grand : <b>un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
+    <p class="muted small howto">Touchez une photo : elle s'ouvre <b>sur la vraie page</b>, avec l'en-tête et le contenu par-dessus. <b>Un doigt</b> pour la déplacer, <b>deux doigts</b> pour zoomer ou élargir. Vous pouvez aussi <b>changer l'image</b>. Quand la photo est élargie, ses bords se fondent dans un flou de ses propres couleurs.</p>
     <div class="pp-list">${rows}</div></div>`;
 }
 
@@ -139,6 +140,8 @@ function editorMount(wrap, L) {
   stage.addEventListener('wheel', e => { e.preventDefault(); pe.z = clampN(pe.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.5, 3); paint(); }, { passive: false });
 }
 export function openPhotoEditor(k, c, label) {
+  // Toutes les photos se règlent sur la vraie page, sauf celle de la connexion (page invisible une fois connecté)
+  if (k !== 'connexion') return openPhotoLive(k, c, label);
   const L = c.store.league();
   const f = photoFrame(L.settings, k, { base: true });
   const stageKey = k.startsWith('stage:') ? k.slice(6) : null;
