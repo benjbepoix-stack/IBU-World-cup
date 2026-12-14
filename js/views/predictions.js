@@ -267,7 +267,7 @@ function globesCard(L, uid) {
         const cls = id && real === id ? 'exact' : id && inTop(gd, id) ? 'near' : st ? 'out' : '';
         const chip = !st || !id ? '' : cls === 'exact' ? `<span class="gp-chip exact">${icon('check', 12)} Exact</span>` : at ? `<span class="gp-chip ${cls}">${ord(at)}</span>` : '<span class="gp-chip out">—</span>';
         return `<li class="gp-row ${cls}">${rankBadge(i + 1, i < 3 ? 'season' : '')}<span class="gp-name"><b>${who(id)}</b>${st && real && real !== id ? `<small>${ord(i + 1)} actuel : ${nameOf(real)}</small>` : ''}</span>${chip}</li>`; }).join('')}
-      </ol></div><p class="gp-legend"><span class="gp-chip exact">${icon('check', 12)} Exact</span> bonne place · <span class="gp-chip near">4<sup>e</sup></span> dans le top 10 · <span class="gp-chip out">—</span> hors top 10. Général ${st?.final ? 'final' : 'en cours'}.</p>`;
+      </ol></div>`;
     };
     body = `<div class="globe-sum">
         <div><span class="muted small">Dans le top 10 actuel</span><b>${st ? `${hits} / ${GLOBE_N * 2}` : '—'}</b></div>
