@@ -99,15 +99,12 @@ export function weeklySummary({ t, participants, validatedRaces, scores, minigam
   const preds = [];
   for (const r of races) for (const p of participants) { const m = scores[r.id]?.users?.[p.uid]?.predMoney || 0; if (m > 0) preds.push({ uid: p.uid, name: p.name, money: m, race: r }); }
   const pred = top(preds, 'money');
-  const buys = [];
-  for (const p of participants) for (const x of p.history || []) if (x.type === 'buy' && x.at >= from && x.at < to) buys.push({ uid: p.uid, name: p.name, price: Number(x.price) || 0, athlete: athletes[x.athleteId]?.name || x.athleteId });
-  const transfer = top(buys, 'price');
   let tir = null;
   for (const p of participants) entries(minigame?.[p.uid]).forEach(([, x]) => {
     if (x?.done && x.hits === 5 && x.at >= from && x.at < to && Number(x.ms) >= 1000 && (!tir || x.ms < tir.ms)) tir = { uid: p.uid, name: name(p.uid), ms: Number(x.ms) };
   });
-  if (!player && !pred && !transfer && !tir) return null;
-  return { from, to, races: races.length, player, podium: totals.filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 3), pred, transfer, tir };
+  if (!player && !pred && !tir) return null;
+  return { from, to, races: races.length, player, podium: totals.filter(x => x.pts > 0).sort((a, b) => b.pts - a.pts).slice(0, 3), pred, tir };
 }
 
 // Tableau des médailles d'une étape (Championnats du monde) : nations classées au total, puis à l'or, puis à l'argent.

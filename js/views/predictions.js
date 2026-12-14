@@ -1,6 +1,6 @@
 import { esc, fmtM, fmtPts, fmtDateTime, fmtDate, fmtHour } from '../core/utils.js';
 import { NATIONS, BEST_SKI_PREDICTION, PODIUM_ONLY, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, loserPredictionOpen } from '../core/defaults.js';
-import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn, rankBadge, userAvatar } from '../ui.js';
+import { icon, raceTitle, raceWhere, countdownEl, empty, demoBadge, athleteName, teamName, flag, picto, stageTitle, foldBtn, rankBadge, userAvatar, fitName, fitNames } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 
 let openId;   // undefined : prochaine course ouverte par défaut ; '' : tout fermé (choix de l'utilisateur)
@@ -196,44 +196,31 @@ export const globesIncomplete = p => !!p && ['M', 'F'].some(g => (p[g] || []).fi
 
 let globesOpen = false;
 const openStages = new Set();   // étapes suivantes dépliées à la main (Pronos)
-let liveG = 'M', liveOpen = false;   // classement provisoire : sexe affiché, top 3 ou top 10
+let liveG = 'M';   // gros globe : onglet affiché (Hommes, Femmes, Ligue) ; la ligue est toujours affichée en entier
 
-// Classement général provisoire de la Coupe du monde (points), sous le pronostic du gros globe.
-// Top 3 par défaut, top 10 en dépliant ; mes choix sont repérés, ceux hors du top 10 ajoutés en dessous.
-function liveStandings(L, st, mine, uid) {
-  if (!st || !(st.M?.length || st.F?.length)) return '';
-  const tabs = ['M', 'F'].filter(g => st[g]?.length);
+// Onglets du gros globe : Hommes et Femmes montrent chacun le cadre de mon pronostic, Ligue les points provisoires de chacun.
+// Le classement général provisoire (points) n'est plus affiché ici. Sans pronostic complet, seul l'onglet Ligue reste.
+function globesTabs(L, panels, uid) {
   const league = L.globes?.league || [];
+  const tabs = Object.keys(panels);
   if (league.length) tabs.push('L');
+  if (!tabs.length) return '';
   const cur = tabs.includes(liveG) ? liveG : tabs[0];
-  const pts = st.pts || {};
-  const ord = n => `${n}<sup>e</sup>`;
   // Changer d'onglet ou déplier se fait sans réafficher la page (un formulaire des globes peut être en cours de saisie).
-  const panel = g => {
-    const list = st[g], picks = mine?.[g] || [], lead = pts[list[0]] || 0;
-    const row = (id, rank, cls = '') => { const a = L.athletes[id], at = picks.indexOf(id);
-      // Mon pronostic sur ce biathlète : place exacte, ou la place que je lui avais donnée
-      const chip = at < 0 ? '' : at + 1 === rank ? `<span class="gp-chip exact">${icon('check', 12)} Exact</span>` : `<span class="gp-chip ${rank && rank <= GLOBE_N ? 'near' : 'out'}" title="Ma place pronostiquée">prono ${ord(at + 1)}</span>`;
-      return `<li class="ls-row${at >= 0 ? ' mine' : ''}${cls}"><span class="ls-rank">${rank || '—'}</span><span class="ls-name">${a?.nation ? flag(a.nation) + ' ' : ''}${athleteName(L, id)}</span>${chip}${pts[id] != null ? `<span class="ls-pts"><b>${pts[id]}<i> pts</i></b>${rank > 1 && lead ? `<small>−${lead - pts[id]}</small>` : ''}</span>` : ''}</li>`; };
-    const extra = picks.filter(id => id && !list.slice(0, GLOBE_N).includes(id));
-    return `<div class="ls-panel" data-g="${g}" data-more="Voir le top 10" ${g === cur ? '' : 'hidden'}><ol class="ls-list">${list.slice(0, GLOBE_N).map((id, i) => row(id, i + 1, i >= 3 ? ' ls-x' : '')).join('')}</ol>
-      ${extra.length ? `<div class="ls-x"><p class="ls-sub">Mes autres choix</p><ol class="ls-list">${extra.map(id => row(id, list.indexOf(id) + 1)).join('')}</ol></div>` : ''}</div>`;
-  };
+  const panel = g => `<div class="ls-panel" data-g="${g}" ${g === cur ? '' : 'hidden'}>${panels[g]}</div>`;
   // Ligue : points que rapporterait le pronostic de chacun si la saison s'arrêtait aujourd'hui (les choix restent cachés)
   const leaguePanel = () => {
     let rank = 0, prev = null;
     const rows = league.map((p, i) => { if (p.pts !== prev) { rank = i + 1; prev = p.pts; }
-      const me = p.uid === uid, hide = i >= 3 && !me;
-      return `<li class="ls-row${me ? ' me' : ''}${hide ? ' ls-x' : ''}"><span class="ls-rank">${rank}</span><span class="ls-name">${userAvatar(p, 24)} ${esc(p.name)}</span><span class="ls-hits">${p.hits} bon${p.hits > 1 ? 's' : ''}</span><span class="ls-pts"><b>${fmtPts(p.pts)}<i> pts</i></b></span></li>`; }).join('');
-    return `<div class="ls-panel" data-g="L" data-more="Voir toute la ligue" ${cur === 'L' ? '' : 'hidden'}><ol class="ls-list">${rows}</ol>
+      const me = p.uid === uid;
+      return `<li class="ls-row${me ? ' me' : ''}"><span class="ls-rank">${rank}</span><span class="ls-name">${userAvatar(p, 24)} ${esc(p.name)}</span><span class="ls-hits">${p.hits} bon${p.hits > 1 ? 's' : ''}</span><span class="ls-pts"><b>${fmtPts(p.pts)}<i> pts</i></b></span></li>`; }).join('');
+    return `<div class="ls-panel" data-g="L" ${cur === 'L' ? '' : 'hidden'}><ol class="ls-list">${rows}</ol>
       <p class="ls-sub ls-note">Si la saison s'arrêtait aujourd'hui · les choix des autres restent cachés jusqu'à la fin.</p></div>`;
   };
-  const more = cur === 'L' ? 'Voir toute la ligue' : 'Voir le top 10';
   const label = { M: 'Hommes', F: 'Femmes', L: 'Ligue' };
-  return `<div class="ls ${liveOpen ? 'open' : ''}">
-    <div class="ls-head"><h3>Classement provisoire</h3>${tabs.length > 1 ? `<div class="seg sm">${tabs.map(v => `<button type="button" class="${cur === v ? 'active' : ''}" data-action="globes-g" data-v="${v}">${label[v]}</button>`).join('')}</div>` : ''}</div>
-    ${tabs.filter(g => g !== 'L').map(panel).join('')}${league.length ? leaguePanel() : ''}
-    <button type="button" class="ls-more" data-action="globes-live" aria-expanded="${liveOpen}"><span>${liveOpen ? 'Réduire' : more}</span>${icon('down', 14)}</button>
+  return `<div class="ls open">
+    ${tabs.length > 1 ? `<div class="ls-head"><div class="seg sm">${tabs.map(v => `<button type="button" class="${cur === v ? 'active' : ''}" data-action="globes-g" data-v="${v}">${label[v]}</button>`).join('')}</div></div>` : '<div class="ls-head"><h3>Ligue</h3></div>'}
+    ${Object.keys(panels).map(panel).join('')}${league.length ? leaguePanel() : ''}
   </div>`;
 }
 
@@ -263,7 +250,8 @@ function globesCard(L, uid) {
   const mine = g.preds[uid] || null;
   const st = g.standings || null;
   const G = L.me?.globes || {};
-  const nameOf = id => id ? athleteName(L, id) : '<span class="muted">—</span>';
+  // Nom sur une ligne : nom complet, remplacé par « J. NOM » s'il ne tient pas (fitNames)
+  const nameOf = id => id ? fitName(L, id) : '<span class="muted">—</span>';
   let body;
   if (mine && !globesIncomplete(mine)) {
     const inTop = (gd, id) => (st?.[gd] || []).slice(0, GLOBE_N).includes(id);
@@ -274,7 +262,7 @@ function globesCard(L, uid) {
     const col = gd => {
       const list = st?.[gd] || [];
       const n = (mine[gd] || []).filter(id => inTop(gd, id)).length;
-      return `<div class="globe-col"><div class="gp-head"><h3>${gd === 'M' ? 'Hommes' : 'Femmes'}</h3>${st ? `<span class="gp-score">${n}/${GLOBE_N} dans le top 10</span>` : ''}</div><ol class="gp-list">
+      return `<div class="globe-col">${st ? `<div class="gp-head"><span class="gp-score">${n}/${GLOBE_N} dans le top 10 actuel</span></div>` : ''}<ol class="gp-list">
       ${Array.from({ length: GLOBE_N }, (_, i) => { const id = mine[gd]?.[i], real = list[i], at = id && inTop(gd, id) ? list.indexOf(id) + 1 : 0;
         const cls = id && real === id ? 'exact' : id && inTop(gd, id) ? 'near' : st ? 'out' : '';
         const chip = !st || !id ? '' : cls === 'exact' ? `<span class="gp-chip exact">${icon('check', 12)} Exact</span>` : at ? `<span class="gp-chip ${cls}">${ord(at)}</span>` : '<span class="gp-chip out">—</span>';
@@ -284,16 +272,15 @@ function globesCard(L, uid) {
     body = `<div class="globe-sum">
         <div><span class="muted small">Dans le top 10 actuel</span><b>${st ? `${hits} / ${GLOBE_N * 2}` : '—'}</b></div>
       </div>
-      ${liveStandings(L, st, mine, uid)}
       ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
-      ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div>` : ''}`;
-  } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${liveStandings(L, st, mine, uid)}${globesForm(L, uid)}`;
-  else body = `<p class="muted">Pronostic fermé pour cette saison.</p>${liveStandings(L, st, null, uid)}`;
+      ${globesTabs(L, { M: col('M'), F: col('F') }, uid)}`;
+  } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesTabs(L, {}, uid)}${globesForm(L, uid)}`;
+  else body = `<p class="muted">Pronostic fermé pour cette saison.</p>${globesTabs(L, {}, uid)}`;
   const done = mine && !globesIncomplete(mine);
   // Pronostic fait : la carte tient sur une ligne, le détail s'ouvre d'un appui
   if (done && !globesOpen) {
     const hits = st ? ['M', 'F'].reduce((n, gd) => n + mine[gd].filter(id => (st[gd] || []).slice(0, GLOBE_N).includes(id)).length, 0) : null;
-    return `<button type="button" class="card globes-card globe-line" data-action="globes-toggle" aria-expanded="false">${icon('trophy')}<b class="grow">Gros globe de cristal</b><span class="badge ok">${icon('lock', 13)} Définitif</span>${hits !== null ? `<span class="gl-score">${hits}/${GLOBE_N * 2}</span>` : ''}${icon('down', 16)}</button>`;
+    return `<button type="button" class="card globes-card globe-line" data-action="globes-toggle" aria-expanded="false">${icon('trophy')}<b class="grow">Gros globe de cristal</b>${hits !== null ? `<span class="gl-score">${hits}/${GLOBE_N * 2}</span>` : ''}${icon('down', 16)}</button>`;
   }
   return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Gros globe de cristal</h2>${done ? `<span class="row gap-s"><span class="badge ok">${icon('lock', 13)} Définitif</span>${foldBtn(globesOpen, 'globes-toggle', 'le détail des globes')}</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
 }
@@ -319,6 +306,7 @@ export function submitGlobes(f, fd, btn, c) {
 export default {
   // À chaque arrivée sur la page : la course demandée (lien depuis l'accueil) ou la prochaine course est ouverte
   enter(c, params) { openId = params[0] || undefined; },
+  mount(root) { fitNames(root.querySelector('.globes-card')); },
   render(c) {
     const { L, state } = c;
     const uid = state.user.uid;
@@ -386,10 +374,7 @@ export default {
     'stage-unfold': (el, c) => { openStages.add(el.dataset.k); c.rerender(); },
     'globes-g': el => { liveG = el.dataset.v; const box = el.closest('.ls');
       box.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b === el));
-      box.querySelectorAll('.ls-panel').forEach(p => { p.hidden = p.dataset.g !== liveG; });
-      if (!liveOpen) box.querySelector('.ls-more > span').textContent = box.querySelector('.ls-panel:not([hidden])')?.dataset.more || 'Voir plus'; },
-    'globes-live': el => { liveOpen = !liveOpen; const box = el.closest('.ls'); box.classList.toggle('open', liveOpen);
-      el.setAttribute('aria-expanded', liveOpen); el.firstElementChild.textContent = liveOpen ? 'Réduire' : box.querySelector('.ls-panel:not([hidden])')?.dataset.more || 'Voir plus'; },
+      box.querySelectorAll('.ls-panel').forEach(p => { p.hidden = p.dataset.g !== liveG; }); fitNames(box); },
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>

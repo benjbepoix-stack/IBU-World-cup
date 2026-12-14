@@ -1729,6 +1729,22 @@ details.lr[open] > summary .ico { transform: rotate(180deg); }
 .stats-grid.three .stat-value { font-size: 20px; }
 .stats-grid.three .stat-label { font-size: 12px; }
 .stats-grid.three .stat-sub { font-size: 11px; }
+/* Équipe : cadre Stage winners compact (bouton dans l'en-tête, homme et femme côte à côte) */
+.sw-card { display: block; }
+.sw-card .card-head { margin-bottom: 4px; }
+.sw-card > p { margin: 0 0 10px; }
+.sw-card > p:last-child { margin-bottom: 0; }
+.sw-card.picking { border: 1.5px solid #f5c451; box-shadow: 0 0 0 4px rgba(245, 196, 81, .18); }
+.sw-card [data-action="sw-mode"].nudge { animation: sw-nudge .4s; }
+@keyframes sw-nudge { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+/* Mode sélection des stage winners : le reste de l'app est estompé et inactif */
+body.sw-picking .tabbar > *, body.sw-picking .topbar > *, body.sw-picking #main > :not(.sw-zone):not(.page-head) { opacity: .35; filter: saturate(.4); transition: opacity .2s; }
+.roster-card.pickable { border-color: var(--line); }
+.roster-card.pickable.chosen { border-color: #f5c451; background: color-mix(in srgb, #f5c451 12%, var(--surface-2)); }
+.sw-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+/* Équipe : deux cadres seulement (valeur, budget), centrés */
+.stats-grid.team-duo { grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 460px; margin-inline: auto; }
+.stats-grid.team-duo .stat { align-items: center; text-align: center; padding: 12px; }
 .roster-card { gap: 10px; padding: 8px 10px; }
 .roster-card .grow { min-width: 0; }
 .roster-card .grow > b { font-size: 14px; font-weight: 650; }
@@ -1966,16 +1982,6 @@ html[data-theme="dark"] .pf-loser label > span, html[data-theme="dark"] .pf-lose
 
 /* Story page 1 : duel + tendance */
 /* Duel */
-.sty-duel { background: linear-gradient(135deg, #0c2033, #17406a); color: #fff; border-radius: 22px; padding: 16px 16px 14px; box-shadow: 0 12px 28px rgba(12, 32, 51, .25); }
-.sty-duel-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
-.sty-duel .who { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.sty-duel .who b { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sty-duel .who small { font-size: 12px; opacity: .7; }
-.sty-duel .who.me .avatar { box-shadow: 0 0 0 3px #ffd23f; }
-.sty-duel .vs { font: 700 28px/1 var(--display); color: #ffd23f; text-align: center; font-variant-numeric: tabular-nums; }
-.sty-duel .vs small { display: block; font-size: 12px; color: rgba(255, 255, 255, .7); margin-top: 4px; }
-.sty-duel p { margin: 12px 0 0; text-align: center; font-size: 14.5px; color: rgba(255, 255, 255, .85); }
-.sty-duel p b { color: #fff; }
 /* Tendance (story, duel) */
 .sty-trend { background: #fff; border-radius: 18px; padding: 12px 14px 6px; box-shadow: 0 0 0 1px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); }
 .sty-trend-h { display: flex; align-items: center; gap: 8px; color: #0c1620; }
@@ -1990,11 +1996,19 @@ html[data-theme="dark"] .pf-loser label > span, html[data-theme="dark"] .pf-lose
 .sty-trend li small i.pod { background: #ffd23f; color: #0c1620; }
 .sty-mine { margin-left: 2px; padding: 2px 7px; border-radius: 99px; background: #e8f1fb; color: var(--accent); font-weight: 600; font-size: 11px; }
 .sty-trend .tr { flex: none; font-size: 15px; font-weight: 700; } .tr.up { color: #1a9e5c; } .tr.down { color: #d6334a; } .tr.eq { color: #8a9aab; }
+/* Pop-up page 1 : classement général de la ligue (ma ligne en avant) */
+.sty-gen li .sty-gen-rk { flex: none; width: 30px; font: 700 15px/1 var(--display); color: #0c1620; text-align: center; font-variant-numeric: tabular-nums; }
+.sty-gen li.me { margin: 0 -8px; padding: 8px; border-radius: 12px; background: #fff6d6; box-shadow: inset 0 0 0 1.5px #ffd23f; }
+.sty-gen li.me + li, .sty-gen li + li.me { border-top-color: transparent; }
+.sty-gen li.me .avatar { box-shadow: 0 0 0 2px #ffd23f; }
+.sty-gen li.sty-gen-cut { justify-content: center; padding: 0; color: #8a9aab; letter-spacing: 3px; font-weight: 700; line-height: 1; }
+.sty-gen li.sty-gen-cut + li { border-top: 0; }
+html[data-theme="dark"] .sty-gen li .sty-gen-rk { color: var(--text); }
+html[data-theme="dark"] .sty-gen li.me { background: rgba(255, 210, 63, .12); }
 .sty-start { flex: none; font: 700 22px/1 var(--display); color: #0c1620; } .sty-start sup { font-size: 11px; }
 .v-duel .sty-banner { aspect-ratio: 1 / .72; max-height: 36vh; }
 .v-duel .sty-race h1 { font-size: 32px; margin: 6px 0 6px; }
 .v-duel .sty-count { margin-top: 10px; }
-.sty-duel { padding: 12px 14px 12px; } .sty-duel p { margin-top: 8px; }
 .sty-mine { margin-left: 6px; }
 .sty-hint { margin: 4px 0 0; font-size: 12.5px; color: #6c7e8f; }
 .sty-start.sm { font-size: 19px; text-align: right; } .sty-start.sm small { display: block; font: 500 10.5px/1.2 var(--font); color: #6c7e8f; }
@@ -2485,8 +2499,6 @@ html[data-theme="dark"] { background: var(--bg); }
   body[data-route="accueil"] .sheet { max-width: var(--desk-w); }
   /* Rail des courses de l'accueil : aligné sur la colonne, barre de défilement visible à la souris */
   .race-rail { --rail-x: max(16px, calc((100vw - var(--desk-w)) / 2 + 24px)); padding: 0 var(--rail-x) 10px; scroll-padding: 0 var(--rail-x); }   /* + marge intérieure de la feuille : les cartes s'alignent sur les blocs du dessous */
-  /* Stage winners : deux listes côte à côte, sans troisième colonne vide */
-  .sw-card .form-grid { grid-template-columns: 1fr 1fr; }
   /* Trophées : grille régulière (4 par ligne) */
   .trophy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -2630,3 +2642,64 @@ html[data-theme="dark"] .mp-go { background: var(--surface); color: var(--text);
 .ls-head { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 6px; }
 .ls-head .seg { display: flex; width: 100%; }
 .ls-head .seg button { flex: 1; text-align: center; }
+
+/* Réglage d'une photo sur la vraie page : la page reste visible, un calque transparent capte les gestes, réglages en bas */
+.photo-live { position: fixed; inset: 0; z-index: 400; pointer-events: none; }
+.pl-touch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.pl-touch.grab { cursor: grabbing; }
+.pl-bar { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); transform: translateX(-50%); width: min(calc(100% - 20px), 460px); pointer-events: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; border-radius: 22px; background: rgba(12, 22, 32, .82); color: #fff; -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); }
+.pl-title { margin: 0; font-size: 13px; color: rgba(255, 255, 255, .75); }
+.pl-title b { color: #fff; }
+.pl-title span { color: #ffd43b; font-weight: 600; }
+.pl-zoom { display: flex; align-items: center; gap: 10px; }
+.pl-zoom input[type=range] { flex: 1; min-width: 0; -webkit-appearance: auto; appearance: auto; background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0; height: 28px; accent-color: #ffd43b; }
+.pl-zoom b { width: 48px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.pl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.pl-btn.round { width: 38px; padding: 0; font-size: 20px; flex: none; border-radius: 50%; }
+.pl-btn.primary { background: #ffd43b; color: #1a1a1a; }
+.pl-btn[hidden] { display: none; }
+label.pl-btn { flex-direction: row; margin: 0; }
+.pl-tools { display: flex; gap: 6px; }
+.pl-tools .pl-btn { flex: 1 1 auto; }
+.pl-end { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+/* Pendant le réglage : la page telle que la voit un joueur */
+body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo-live .preview-strip, body.photo-live .refresh-hint, body.photo-live .modal-close { display: none !important; }
+
+/* Gros globe : noms des biathlètes sur une ligne (abrégés en « J. NOM » par fitNames si la place manque) */
+.gp-name b, .gp-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Mon équipe : Valeur et Budget un peu plus petits */
+.stats-grid.team-duo .stat { padding: 9px 12px; gap: 0; }
+.stats-grid.team-duo .stat-value { font-size: 21px; }
+.stats-grid.team-duo .stat-label { font-size: 12px; }
+.stats-grid.team-duo .stat-sub { font-size: 11px; }
+/* Trophées : meilleurs scores d'une course, joueur et course alignés, score à droite */
+.rec-list { list-style: none; margin: 0; padding: 0; }
+.rec-list li { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--line); }
+.rec-list li:first-child { border-top: 0; }
+.rec-list li.me { background: var(--accent-soft, var(--ice)); border-radius: 14px; border-top-color: transparent; }
+.rec-list li.me + li { border-top-color: transparent; }
+.rec-list .rank, .rec-list .rank-pk { flex: none; }
+.rec-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.rec-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-who b { font-size: 15px; font-weight: 650; }
+.rec-who small { font-size: 12.5px; color: var(--muted); }
+.rec-pts { flex: none; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; min-width: 72px; justify-content: flex-end; }
+.rec-pts b { font-family: var(--display); font-size: 19px; font-weight: 650; color: var(--ink); }
+.rec-pts small { font-size: 12px; color: var(--muted); }
+.rec-ath { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* En-têtes de page : seul le grand titre reste (Mes pronostics, Courses terminées…), le petit libellé au-dessus est masqué.
+   Il garde sa place (invisible) pour que le titre et le premier cadre ne bougent pas et que la photo de fond reste visible.
+   Les écrans d'arrivée dans la ligue gardent leur libellé (étape 1 sur 2…). */
+.page-head .eyebrow { visibility: hidden; }
+.onboard .page-head .eyebrow { visibility: visible; }
+/* Valeur et Budget (Mon équipe) : même verre dépoli que « Gains cumulés » (Pronos), posés sur la photo */
+.head-stats { display: flex; gap: 10px; width: 100%; max-width: 460px; margin-inline: auto; }
+.head-stats .pill-stat { flex: 1; min-width: 0; align-items: flex-start; gap: 0; padding: 8px 14px 9px; line-height: 1.25; }
+.head-stats .pill-stat b { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pill-stat .ps-sub { font-size: 11.5px; color: rgba(255, 255, 255, .7); }
+.pill-stat .neg { color: #ffb3b3; }
+.head-stats .pill-stat, .page-head .pill-stat { background: rgba(10, 20, 30, .34); border-color: rgba(255, 255, 255, .22); text-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+
+/* Accueil : le même écart entre tous les cadres */
+section.sheet > * { margin-top: 0; margin-bottom: 0; }

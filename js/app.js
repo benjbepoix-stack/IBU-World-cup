@@ -25,6 +25,7 @@ import standings from './views/standings.js';
 import chat from './views/chat.js';
 import trophiesView from './views/trophies.js';
 import adminView, { openPhotoEditor } from './views/admin.js';
+import { liveBandStyles } from './views/photo-live.js';
 
 const ROUTES = [
   { id: 'accueil', label: 'Accueil', icon: 'home', view: home },
@@ -59,7 +60,7 @@ export function toast(msg, type = 'ok') {
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  el.innerHTML = `${icon(type === 'error' ? 'info' : 'check', 18)}<span>${esc(msg)}</span>`;
+  el.innerHTML = `${icon(type === 'ok' ? 'check' : 'info', 18)}<span>${esc(msg)}</span>`;
   box.appendChild(el);
   setTimeout(() => el.classList.add('out'), type === 'error' ? 5200 : 2800);
   setTimeout(() => el.remove(), type === 'error' ? 5600 : 3200);
@@ -401,7 +402,7 @@ function shell() {
 // Photo du bandeau : cadrage enregistré par l'administrateur (position, zoom, image personnalisée)
 function bandStyles(route) {
   let st = {}; try { st = store.league().settings; } catch {}
-  return layerStyles(photoFrame(st, route));
+  return liveBandStyles(route, st) || layerStyles(photoFrame(st, route));
 }
 function updateShell(r) {
   const more = ['calendrier', 'admin', 'discussion', 'trophees'].includes(r.id);

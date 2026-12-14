@@ -192,6 +192,30 @@ export function athleteName(L, id) {
   return a ? esc(a.name) : `<span class="muted">${esc(id || '—')}</span>`;
 }
 
+// Nom de biathlète qui doit tenir sur une ligne : nom complet, et « J. NOM » en réserve si la place manque (fitNames).
+export function shortAthleteName(name) {
+  const w = String(name || '').split(' ').filter(Boolean);
+  if (w.length < 2) return w.join(' ');
+  const up = w.filter(x => x.length > 1 && x === x.toUpperCase());
+  const last = up.length ? up.join(' ') : w[w.length - 1];
+  const first = w.find(x => !up.includes(x)) || w[0];
+  return `${first[0]}. ${last}`;
+}
+export function fitName(L, id) {
+  const a = L.athletes[id];
+  if (!a) return athleteName(L, id);
+  return `<span class="fit-nm" data-full="${esc(a.name)}" data-short="${esc(shortAthleteName(a.name))}">${esc(a.name)}</span>`;
+}
+// À appeler après affichage (et quand un panneau caché devient visible) : abrège les noms qui débordent.
+export function fitNames(root) {
+  root?.querySelectorAll('.fit-nm').forEach(el => {
+    if (!el.offsetParent) return;   // panneau caché : mesuré quand il s'affichera
+    el.textContent = el.dataset.full;
+    const box = el.closest('.fit-box') || el.parentElement;
+    if (box.scrollWidth > box.clientWidth + 1) el.textContent = el.dataset.short;
+  });
+}
+
 // Nation à domicile : « Slovènes ×1,5 » (nom des habitants au pluriel, sinon « Biathlètes de … »)
 const DEMONYMS = { FRA: 'Français', NOR: 'Norvégiens', GER: 'Allemands', SWE: 'Suédois', ITA: 'Italiens', AUT: 'Autrichiens', SUI: 'Suisses', FIN: 'Finlandais', USA: 'Américains', CAN: 'Canadiens', CZE: 'Tchèques', SVK: 'Slovaques', SLO: 'Slovènes', POL: 'Polonais', UKR: 'Ukrainiens', EST: 'Estoniens', LAT: 'Lettons', LTU: 'Lituaniens', BEL: 'Belges', BUL: 'Bulgares', JPN: 'Japonais', KOR: 'Coréens', CHN: 'Chinois' };
 export const hostLabel = code => DEMONYMS[code] || `Biathlètes ${NATIONS[code] ? 'de ' + NATIONS[code] : code || ''}`.trim();
