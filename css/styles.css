@@ -2685,3 +2685,20 @@ body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo
 .rec-pts b { font-family: var(--display); font-size: 19px; font-weight: 650; color: var(--ink); }
 .rec-pts small { font-size: 12px; color: var(--muted); }
 .rec-ath { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* En-têtes de page sans grand titre : le petit libellé (Pronostics, Mon équipe…) se cale juste sous « Le Petit Globe »
+   et le contenu remonte d'autant. Le détail d'une course garde son titre (nom de la course). */
+.page-head { min-height: 0; padding: 0 2px 4px; }
+.page-head .eyebrow { margin-bottom: 0; }
+.page-head:has(h1) { padding-top: 2px; }
+.page-head:has(.pill-stat) { flex-direction: column; align-items: flex-start; gap: 10px; }
+/* Valeur et Budget (Mon équipe) : même verre dépoli que « Gains cumulés » (Pronos), posés sur la photo */
+.head-stats { display: flex; gap: 10px; width: 100%; max-width: 460px; }
+.head-stats .pill-stat { flex: 1; min-width: 0; align-items: flex-start; gap: 1px; padding: 9px 14px 10px; }
+.head-stats .pill-stat b { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pill-stat .ps-sub { font-size: 11.5px; color: rgba(255, 255, 255, .7); }
+.pill-stat .neg { color: #ffb3b3; }
+.page-head .pill-stat { background: rgba(10, 20, 30, .34); border-color: rgba(255, 255, 255, .22); text-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+
+/* Accueil : le même écart entre tous les cadres */
+section.sheet > * { margin-top: 0; margin-bottom: 0; }

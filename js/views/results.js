@@ -72,7 +72,7 @@ function listView(L) {
   }
 
   return `
-    <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
+    <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p></div></section>
     ${mine}
     ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}`;
 }

@@ -1,6 +1,6 @@
 import { esc, fmtM, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
-import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, empty, demoBadge, picto, stageHistoryHtml } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winners : un homme et une femme de son équipe, points multipliés sur l'étape.
@@ -85,11 +85,11 @@ export default {
       return cards.join('') + (g === 'M' ? missing.join('') : '');
     };
     return `
-    <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div></section>
-    <div class="stats-grid team-duo">
-      ${stat('Valeur', fmtM(me.teamValue), `${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes`)}
-      ${stat('Budget', `<span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span>`, 'disponible', 'blue')}
-    </div>
+    <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p></div>
+      <div class="head-stats">
+        <div class="pill-stat"><span class="muted small">Valeur</span><b>${fmtM(me.teamValue)}</b><span class="ps-sub">${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes</span></div>
+        <div class="pill-stat"><span class="muted small">Budget</span><b class="${me.budget < 0 ? 'neg' : ''}"><span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span></b><span class="ps-sub">disponible</span></div>
+      </div></section>
     <div class="sw-zone">${stageWinnerCard(L)}</div>
     ${!L.mercato.open ? `<p class="hint">${icon('lock', 15)} Mercato fermé : votre effectif est figé jusqu'à la prochaine ouverture.</p>` : ''}
     <div class="grid-2 ${swDraft ? 'sw-zone' : ''}">
