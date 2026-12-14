@@ -2,7 +2,7 @@ import { gageText } from '../core/defaults.js';
 import { esc, fmtM, fmtPts, fmtDate, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
 import { globesLiveHtml } from './globes-live.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, badgesHtml, stageHistoryHtml } from '../ui.js';
+import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, fitName, fitNames, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
 
@@ -91,6 +91,24 @@ function progressChart(L, top) {
   return lineChart(series, { xTicks, dots: true, ...(window.matchMedia?.('(min-width: 960px)').matches ? { width: 720, height: 220 } : { width: 360, height: 200 }), yFormat: v => fmtPts(Math.round(v)) });
 }
 
+// Classement général de la Coupe du monde (points IBU) : onglet « Coupe du monde », top 10, top 30 en dépliant.
+let wcG = 'M', wcOpen = false;
+function wcBody(L) {
+  const st = L.wcStandings;
+  const tabs = ['M', 'F'].filter(g => st?.[g]?.length);
+  if (!tabs.length) return empty('Pas encore de classement', 'Le classement général de la Coupe du monde apparaît après la première course.');
+  const cur = tabs.includes(wcG) ? wcG : tabs[0];
+  const pts = st.pts || {};
+  const panel = g => { const list = st[g], lead = pts[list[0]] || 0;
+    return `<ol class="ls-list ls-panel" data-g="${g}" ${g === cur ? '' : 'hidden'}>${list.slice(0, 30).map((id, i) => { const a = L.athletes[id];
+      return `<li class="ls-row${i >= 10 ? ' ls-x' : ''}${L.me?.roster?.some(x => x.id === id) ? ' mine' : ''}"><span class="ls-rank">${i + 1}</span><span class="ls-name">${a?.nation ? flag(a.nation) + ' ' : ''}${fitName(L, id)}</span>${pts[id] != null ? `<span class="ls-pts"><b>${fmtPts(pts[id])}<i> pts</i></b>${i && lead ? `<small>−${fmtPts(lead - pts[id])}</small>` : ''}</span>` : ''}</li>`; }).join('')}</ol>`; };
+  const long = tabs.some(g => st[g].length > 10);
+  return `<div class="ls wc-ls ${wcOpen ? 'open' : ''}">${tabs.length > 1 ? `<div class="ls-head"><div class="seg sm">${tabs.map(g => `<button type="button" class="${g === cur ? 'active' : ''}" data-action="wc-g" data-v="${g}">${g === 'M' ? 'Hommes' : 'Femmes'}</button>`).join('')}</div></div>` : ''}
+    ${tabs.map(panel).join('')}
+    ${long ? `<button type="button" class="ls-more" data-action="wc-more" aria-expanded="${wcOpen}"><span>${wcOpen ? 'Réduire' : 'Voir le top 30'}</span>${icon('down', 14)}</button>` : ''}</div>
+    <p class="muted small">${st.final ? 'Classement final' : 'Classement provisoire'} de la Coupe du monde · mis à jour après chaque course.</p>`;
+}
+
 export default {
   render({ L }) {
     const meId = L.me?.uid;
@@ -105,7 +123,7 @@ export default {
     </ol>` : empty('Aucun participant');
     const gap = k => (a, p) => '−' + fmtPts(Math.round((a[k] - p[k]) * 10) / 10);
 
-    const tabs = [...TABS, ...(L.championshipRaces.length ? [['worlds', 'Mondiaux']] : []), ...(L.summer.stages.length ? [['summer', 'Été ☀️']] : [])];
+    const tabs = [...TABS, ...(L.championshipRaces.length ? [['worlds', 'Mondiaux']] : []), ['wc', 'Coupe du monde'], ...(L.summer.stages.length ? [['summer', 'Été ☀️']] : [])];
     if (!tabs.some(([k]) => k === tab)) tab = 'general';
     let body = '';
     if (tab === 'worlds') {
@@ -120,6 +138,7 @@ export default {
     }
     if (tab === 'general') body = table(L.byGeneral, [['Total', p => `<b ${countKey('g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b>`, 'rank_general'], ['pts', p => fmtPts(p.fantasy)], ['', p => fmtM(p.predMoney, true)]], gap('general'))
       + `<p class="muted small">Total = points Fantasy + gains de pronostics × ${W} (coefficient réglable par l'administrateur).</p>`;
+    if (tab === 'wc') body = wcBody(L);
     if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['bons pronos', p => p.predHits], ['courses', p => p.predCount]]);
 
     const top = L.byGeneral.slice(0, 5);
@@ -136,6 +155,11 @@ export default {
   },
   actions: {
     tab: (el, c) => { tab = el.dataset.v; c.rerender(); },
+    'wc-g': el => { wcG = el.dataset.v; const box = el.closest('.ls');
+      box.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b === el));
+      box.querySelectorAll('.ls-panel').forEach(p => { p.hidden = p.dataset.g !== wcG; }); fitNames(box); },
+    'wc-more': el => { wcOpen = !wcOpen; el.closest('.ls').classList.toggle('open', wcOpen);
+      el.setAttribute('aria-expanded', wcOpen); el.firstElementChild.textContent = wcOpen ? 'Réduire' : 'Voir le top 30'; fitNames(el.closest('.ls')); },
     'gage-open': (el, c) => c.openModal(gageCard(c.L).replace('class="card gage-card"', 'class="gage-card gage-sheet"'), { submits: { gage: gageSubmit } }, { sheet: true }),
     'see-team': (el, c) => {
       const L = c.L, p = L.participants.find(x => x.uid === el.dataset.uid);
@@ -150,6 +174,7 @@ export default {
         <h3>Étape par étape</h3>${stageHistoryHtml(L, p)}`);
     },
   },
+  mount(root) { fitNames(root.querySelector('.wc-ls')); },
   submits: {
     gage: (...a) => gageSubmit(...a),
   },
