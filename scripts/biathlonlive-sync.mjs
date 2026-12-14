@@ -396,14 +396,18 @@ async function main() {
   let standings = cache?.standings || null;
   const lastResultAt = Math.max(0, ...Object.keys(results).map(id => races[id]?.start || 0));
   const seasonDone = Object.values(races).every(r => !r.start || r.start <= now);
-  if (!standings?.final && Object.keys(results).length && (newResults.length || !standings || now - lastResultAt < 3 * 86400e3 || seasonDone)) {
-    const st = { season: SEASON, final: true, M: [], F: [] };
+  if (!standings?.final && Object.keys(results).length && (newResults.length || !standings || !standings.pts || now - lastResultAt < 3 * 86400e3 || seasonDone)) {
+    // pts : points Coupe du monde de chaque biathlète classé (affichage du classement provisoire)
+    const st = { season: SEASON, final: true, M: [], F: [], pts: {} };
     for (const [g, path] of [['M', 'total-men'], ['F', 'total-women']]) {
       const html = await page(`/en/rankings/${SEASON}/world-cup/${path}`);
-      const top = html ? parseRanking(html).slice(0, 60).map(r => seen(r.name, r.nation, g)) : [];
+      const rows = html ? parseRanking(html).slice(0, 60) : [];
+      const top = rows.map(r => seen(r.name, r.nation, g));
+      rows.forEach((r, i) => { if (top[i] && r.points) st.pts[top[i]] = r.points; });
       if (!html || !/final standings/i.test(text(html))) st.final = false;
       // Page indisponible ou illisible : on garde le classement déjà connu pour ce sexe
       st[g] = top.length ? top : (standings?.[g] || []);
+      if (!top.length) for (const id of st[g]) if (standings?.pts?.[id]) st.pts[id] = standings.pts[id];
       if (!top.length) st.final = false;
     }
     if (st.M.length || st.F.length) standings = st;
