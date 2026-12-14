@@ -4,30 +4,63 @@ import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demo
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winners : un homme et une femme de son équipe, points multipliés sur l'étape.
-// Le choix reste valable pour les étapes suivantes tant qu'on ne le change pas (pré-rempli dans les listes).
+// Un seul bouton : il fait passer la liste des joueurs en mode sélection (on touche un homme et une femme),
+// la navigation est bloquée tant que ce mode est actif, et on rappuie sur le bouton pour valider et quitter.
+// Le stage winner choisi est marqué directement dans la liste par le badge jaune.
+let swDraft = null;   // { stageId, M, F } pendant la sélection
+let swCtx = null;     // contexte de l'app (toast) pour le blocage de navigation
+
+const swEditable = L => { const nx = L.stageWinner?.next; return nx && !nx.locked && L.me ? nx : null; };
+const swSaved = (L, nx) => { const mine = new Set(L.me.roster.map(x => x.id)); const v = g => (nx.pick?.[g] && mine.has(nx.pick[g]) ? nx.pick[g] : ''); return { M: v('M'), F: v('F') }; };
+function swStop() { swDraft = null; document.body.classList.remove('sw-picking'); }
+
 export function stageWinnerCard(L) {
-  const { current, next } = L.stageWinner || {};
+  const { current } = L.stageWinner || {};
   const k = L.scoring.stageWinnerCoef;
-  const name = id => id ? esc(L.athletes[id]?.name || id) : '—';
-  // Pendant une étape, comme le mercato : le choix est bloqué (on voit les stage winners en cours, sans pouvoir modifier)
-  if (next && !next.locked) {
-    const mine = new Set(L.me.roster.map(x => x.id));
-    const val = g => (next.pick?.[g] && mine.has(next.pick[g]) ? next.pick[g] : '');
-    const opts = g => L.me.roster.filter(x => x.athlete?.gender === g).map(x => `<option value="${esc(x.id)}" ${val(g) === x.id ? 'selected' : ''}>${esc(x.athlete.name)}</option>`).join('');
-    const has = val('M') || val('F');
-    // Choix modifiable (mercato ouvert, entre deux étapes) : le bouton n'existe que dans ce cas
-    return `<form class="card sw-card" data-submit="stage-winner"><input type="hidden" name="stageId" value="${esc(next.stage.id)}">
-      <div class="card-head"><h2>${icon('bolt')} Stage winners</h2><button class="btn sm primary" type="submit">${has ? 'Modifier' : 'Valider'}</button></div>
-      <p class="muted small keep"><b>${esc(stageTitle(next.stage))}</b> · points ×${esc(k)} · verrouillage dans ${countdownEl(next.stage.first, L.now)}</p>
-      <div class="sw-picks"><label><span>Homme</span><select name="M"><option value="">—</option>${opts('M')}</select></label>
-      <label><span>Femme</span><select name="F"><option value="">—</option>${opts('F')}</select></label></div></form>`;
+  const next = swEditable(L);
+  if (swDraft && (!next || next.stage.id !== swDraft.stageId)) swStop();   // l'étape a commencé entre-temps
+  // Choix modifiable (mercato ouvert, entre deux étapes) : le bouton n'existe que dans ce cas
+  if (next) {
+    const has = swSaved(L, next);
+    const picking = !!swDraft;
+    const missing = picking ? [!swDraft.M && 'un homme', !swDraft.F && 'une femme'].filter(Boolean) : [];
+    const line = picking
+      ? (missing.length ? `Touche ${missing.join(' et ')} dans ta liste ci-dessous.` : 'Choix complet : appuie sur Valider pour enregistrer.')
+      : `<b>${esc(stageTitle(next.stage))}</b> · points ×${esc(k)} · verrouillage dans ${countdownEl(next.stage.first, L.now)}`;
+    const label = picking ? 'Valider' : has.M || has.F ? 'Modifier' : 'Choisir';
+    return `<div class="card sw-card ${picking ? 'picking' : ''}">
+      <div class="card-head"><h2>${icon('bolt')} Stage winners</h2><button type="button" class="btn sm ${picking || !(has.M && has.F) ? 'primary' : ''}" data-action="sw-mode">${label}</button></div>
+      <p class="muted small keep">${line}</p></div>`;
   }
   if (!current) return '';
-  // Étape en cours : choix verrouillé, pas de bouton
+  // Étape en cours : choix verrouillé, pas de bouton (les choix sont marqués dans la liste)
   return `<div class="card sw-card locked"><div class="card-head"><h2>${icon('bolt')} Stage winners</h2><span class="sw-lock">${icon('lock', 14)} Verrouillé</span></div>
-    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> · points ×${esc(k)}</p>
-    <div class="sw-picks"><div><span>Homme</span><b>${current.pick?.M ? name(current.pick.M) : '—'}</b></div><div><span>Femme</span><b>${current.pick?.F ? name(current.pick.F) : '—'}</b></div></div></div>`;
+    <p class="muted small keep"><b>${esc(stageTitle(current.stage))}</b> · points ×${esc(k)}</p></div>`;
 }
+
+const swPickBadge = L => `<span class="badge sw">${picto('star', { size: 13 })} Stage winner ×${esc(L.scoring.stageWinnerCoef)}</span>`;
+
+// Navigation bloquée pendant la sélection : tout ce qui n'est pas le bouton ou la liste des joueurs est ignoré.
+function swBlocked() {
+  if (!document.querySelector('#toasts .toast.info:not(.out)')) swCtx?.toast('Termine ton choix : rappuie sur Valider pour continuer.', 'info');
+  const b = document.querySelector('[data-action="sw-mode"]');
+  if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+}
+document.addEventListener('click', e => {
+  if (!swDraft) return;
+  const el = e.target.closest('a[href], button, [data-action], [data-nav], label, input, select');
+  if (!el || el.closest('.sw-zone')) return;
+  e.preventDefault(); e.stopPropagation();
+  swBlocked();
+}, true);
+let swHash = null;
+window.addEventListener('hashchange', e => {
+  if (!swDraft) return;
+  // Retour arrière (geste ou bouton) : on reste sur Mon équipe
+  e.stopImmediatePropagation();
+  if (swHash && location.hash !== swHash) history.replaceState(null, '', swHash);
+  swBlocked();
+}, true);
 
 export default {
   render({ L }) {
@@ -40,10 +73,11 @@ export default {
       const cards = list.map(x => {
         const a = x.athlete;
         const diff = (a.price || 0) - (x.boughtPrice || 0);
-        return `<div class="roster-card" data-action="open-athlete" data-id="${esc(x.id)}">
+        const chosen = swDraft && swDraft[g] === x.id;
+        return `<div class="roster-card ${swDraft ? 'pickable' : ''} ${chosen ? 'chosen' : ''}" data-action="${swDraft ? 'sw-pick' : 'open-athlete'}" data-id="${esc(x.id)}" data-g="${g}">
           ${avatar(a, 38)}
-          <div class="grow"><b>${esc(a.name)}</b>${swBadge(L, me.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)} · <span class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}" ${diff ? `title="${esc(fmtM(diff, true))} depuis l'achat"` : ''}>${fmtM(a.price)}</span></span></div>
-          ${L.mercato.open ? `<button type="button" class="btn sm ghost rm-btn" data-action="sell" data-id="${esc(x.id)}" aria-label="Retirer ${esc(a.name)}">Retirer</button>` : ''}
+          <div class="grow"><b>${esc(a.name)}</b>${swDraft ? (chosen ? swPickBadge(L) : '') : swBadge(L, me.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)} · <span class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}" ${diff ? `title="${esc(fmtM(diff, true))} depuis l'achat"` : ''}>${fmtM(a.price)}</span></span></div>
+          ${L.mercato.open && !swDraft ? `<button type="button" class="btn sm ghost rm-btn" data-action="sell" data-id="${esc(x.id)}" aria-label="Retirer ${esc(a.name)}">Retirer</button>` : ''}
         </div>`;
       });
       const missing = me.roster.filter(x => !x.athlete).map(x => `<div class="roster-card ghost"><span class="avatar" style="--s:46px">?</span><div class="grow"><b>Biathlète supprimé</b><span class="muted small">${esc(x.id)}</span></div></div>`);
@@ -56,18 +90,43 @@ export default {
       ${stat('Valeur', fmtM(me.teamValue), `${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes`)}
       ${stat('Budget', `<span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span>`, 'disponible', 'blue')}
     </div>
-    ${stageWinnerCard(L)}
+    <div class="sw-zone">${stageWinnerCard(L)}</div>
     ${!L.mercato.open ? `<p class="hint">${icon('lock', 15)} Mercato fermé : votre effectif est figé jusqu'à la prochaine ouverture.</p>` : ''}
-    <div class="grid-2">
+    <div class="grid-2 ${swDraft ? 'sw-zone' : ''}">
       <div class="card"><div class="card-head"><h2>Hommes <span class="muted">${me.men}/${L.settings.maxMen}</span></h2></div><div class="roster">${slot('M', L.settings.maxMen)}</div></div>
       <div class="card"><div class="card-head"><h2>Femmes <span class="muted">${me.women}/${L.settings.maxWomen}</span></h2></div><div class="roster">${slot('F', L.settings.maxWomen)}</div></div>
     </div>
     <div class="card"><div class="card-head"><h2>${picto('flag', { size: 22 })} Mon équipe étape par étape</h2></div>${stageHistoryHtml(L, me)}</div>`;
   },
+  enter(c) { swCtx = c; if (swDraft) swStop(); },
   actions: {
     ...tradeActions(),
-  },
-  submits: {
-    'stage-winner': (f, fd, btn, c) => c.run(() => c.store.saveStageWinner(fd.get('stageId'), { M: fd.get('M') || '', F: fd.get('F') || '' }), 'Stage winners enregistrés.', btn),
+    'sw-mode': async (el, c) => {
+      swCtx = c;
+      const L = c.L, nx = swEditable(L);
+      if (!nx) { swStop(); return c.rerender(); }
+      if (!swDraft) {
+        swDraft = { stageId: nx.stage.id, ...swSaved(L, nx) };
+        swHash = location.hash;
+        document.body.classList.add('sw-picking');
+        c.rerender();
+        { const card = document.querySelector('.sw-card'), top = document.getElementById('topbar'); if (card) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - (top?.offsetHeight || 0) - 12), behavior: 'smooth' }); }
+        return;
+      }
+      // Validation : on enregistre seulement si le choix a changé ; un choix incomplet est enregistré tel quel avec un rappel
+      const saved = swSaved(L, nx), d = swDraft;
+      if ((d.M || d.F) && (d.M !== saved.M || d.F !== saved.F)) {
+        const miss = !d.M ? ' Il manque encore un homme.' : !d.F ? ' Il manque encore une femme.' : '';
+        const ok = await c.run(() => c.store.saveStageWinner(d.stageId, { M: d.M, F: d.F }).then(() => true), 'Stage winners enregistrés.' + miss, el);
+        if (!ok) return;   // échec : on reste en sélection
+      }
+      swStop();
+      c.rerender();
+    },
+    'sw-pick': (el, c) => {
+      if (!swDraft) return;
+      swDraft[el.dataset.g] = el.dataset.id;
+      c.rerender();
+    },
   },
 };

@@ -60,7 +60,7 @@ export function toast(msg, type = 'ok') {
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  el.innerHTML = `${icon(type === 'error' ? 'info' : 'check', 18)}<span>${esc(msg)}</span>`;
+  el.innerHTML = `${icon(type === 'ok' ? 'check' : 'info', 18)}<span>${esc(msg)}</span>`;
   box.appendChild(el);
   setTimeout(() => el.classList.add('out'), type === 'error' ? 5200 : 2800);
   setTimeout(() => el.remove(), type === 'error' ? 5600 : 3200);
