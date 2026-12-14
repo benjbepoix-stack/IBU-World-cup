@@ -160,12 +160,10 @@ function heroMe(L, race, lg, pts) {
   const first = lg.byFantasy[0];
   const all = ownedList(me);
   const mine = all.filter(x => pts[x.id]);
-  const idle = all.length - mine.length;
   const nm = id => relayName(L, race, id);
   return `<div class="card hero-me">
     <div class="hm-top">${userAvatar(me.p, 40)}<div class="grow"><span class="hm-k">Ma course</span><b class="hm-name">${ord(me.generalRank)} sur ${lg.list.length} de la ligue</b></div>${me.generalRank <= 3 ? picto('bib' + me.generalRank, { size: 30, chip: true }) : ''}</div>
     <div class="hm-kpis">
-      <div><span>Fantasy</span><b>${fmtPts(me.fantasy)}<small> pts</small></b><em>${ord(me.fantasyRank)} sur ${lg.list.length}</em></div>
       <div><span>Pronos</span><b class="gold">${me.u.predicted ? fmtM(me.money, true) : '—'}</b><em>${me.u.predicted ? hits(me.u.predHits) : 'pas de prono'}</em></div>
       <div><span>Au général</span><b>${fmtPts(me.general)}<small> pts</small></b><em>${ord(me.generalRank)} sur ${lg.list.length}</em></div>
     </div>
@@ -174,7 +172,7 @@ function heroMe(L, race, lg, pts) {
     <div class="hm-ath">${mine.map(x => `<details class="hm-rowd"><summary class="hm-row">${avatar(L.athletes[x.id], 30)}
       <div class="grow"><b>${nm(x.id)} ${flag(L.athletes[x.id]?.nation)}</b><span class="hm-rk">${pts[x.id]?.rank ? ord(pts[x.id].rank) : '—'}</span></div>
       <div class="right"><b>${fmtPts(x.v)}</b></div>${icon('down', 14)}</summary>
-      <span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></details>`).join('')}</div>${idle ? `<p class="hm-idle">${idle > 1 ? `${idle} biathlètes de mon équipe n'étaient pas au départ` : '1 biathlète de mon équipe n\'était pas au départ'}</p>` : ''}` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
+      <span class="chips">${athleteLines(L, race, pts, x.id, x.v).map(l => `<span class="chip ${l.v < 0 ? 'neg' : ''}">${esc(plural(l.l))}${l.v != null ? ` ${fmtPts(l.v, true)}` : ''}</span>`).join('')}</span></details>`).join('')}</div>` : `<p class="hm-sub">Aucun de mes biathlètes n'était engagé sur cette course.</p>`}
   </div>`;
 }
 const relayName = (L, race, id) => esc(L.athletes[id]?.name || id);

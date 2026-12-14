@@ -1450,7 +1450,7 @@ body[data-route="mercato"] .refresh-hint { bottom: calc(var(--nav-h) + var(--saf
 .hm-top { display: flex; align-items: center; gap: 12px; }
 .hm-k { display: block; font-size: 12.5px; color: rgba(255,255,255,.7); font-weight: 600; }
 .hm-name { font-size: 18px; letter-spacing: -.01em; }
-.hm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 6px; }
+.hm-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 16px 0 6px; }
 .hm-kpis div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 10px 9px; display: grid; gap: 1px; }
 .hm-kpis span { font-size: 11.5px; color: rgba(255,255,255,.8); font-weight: 600; }
 .hm-kpis b { font-family: var(--display); font-size: 27px; font-weight: 600; line-height: 1.05; }

@@ -286,7 +286,7 @@ function globesCard(L, uid) {
       </div>
       ${liveStandings(L, st, mine, uid)}
       ${G.final ? `<p class="pos"><b>Fin de saison : ${fmtPts(G.final.pts)} pts</b></p>` : '<p class="muted small">Points attribués en fin de saison, sur le classement général final.</p>'}
-      ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div><p class="gp-legend"><span class="gp-chip exact">${icon('check', 12)} Exact</span> bonne place · <span class="gp-chip near">4<sup>e</sup></span> dans le top 10 · <span class="gp-chip out">—</span> hors top 10. Général ${st?.final ? 'final' : 'en cours'}.</p>` : ''}`;
+      ${globesOpen ? `<div class="globe-cols">${col('M')}${col('F')}</div>` : ''}`;
   } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${liveStandings(L, st, mine, uid)}${globesForm(L, uid)}`;
   else body = `<p class="muted">Pronostic fermé pour cette saison.</p>${liveStandings(L, st, null, uid)}`;
   const done = mine && !globesIncomplete(mine);
