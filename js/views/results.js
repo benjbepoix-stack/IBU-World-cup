@@ -5,7 +5,7 @@ import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.j
 import { RESULT_REACTIONS } from '../core/store.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
-// Mes résultats passent toujours en premier ; chaque joueur peut être comparé à moi (face-à-face).
+// Mes résultats passent toujours en premier.
 
 const ord = n => (n === 1 ? '1er' : `${n}e`);
 const pl = (n, one, many = one + 's') => `${n} ${n > 1 ? many : one}`;
@@ -30,25 +30,6 @@ function leagueOn(L, race) {
 const ownedList = x => Object.entries(x?.u?.owned || {}).map(([id, v]) => ({ id, v: Number(v) || 0 })).sort((a, b) => b.v - a.v);
 
 /* ------------------------------------------------------------------ Liste */
-
-// Classement général de la Coupe du monde (points), en bas de la liste : top 10, top 30 en dépliant.
-let wcG = 'M', wcOpen = false;
-function wcCard(L) {
-  const st = L.wcStandings;
-  const tabs = ['M', 'F'].filter(g => st?.[g]?.length);
-  if (!tabs.length) return '';
-  const cur = tabs.includes(wcG) ? wcG : tabs[0];
-  const pts = st.pts || {};
-  const panel = g => { const list = st[g], lead = pts[list[0]] || 0;
-    return `<ol class="ls-list ls-panel" data-g="${g}" ${g === cur ? '' : 'hidden'}>${list.slice(0, 30).map((id, i) => { const a = L.athletes[id];
-      return `<li class="ls-row${i >= 10 ? ' ls-x' : ''}"><span class="ls-rank">${i + 1}</span><span class="ls-name">${a?.nation ? flag(a.nation) + ' ' : ''}${athleteName(L, id)}</span>${pts[id] != null ? `<span class="ls-pts"><b>${fmtPts(pts[id])}<i> pts</i></b>${i && lead ? `<small>−${fmtPts(lead - pts[id])}</small>` : ''}</span>` : ''}</li>`; }).join('')}</ol>`; };
-  const long = tabs.some(g => st[g].length > 10);
-  return `<div class="card wc-card"><div class="card-head"><h2>${icon('trophy')} Classement général de la Coupe du monde</h2></div>
-    <div class="ls ${wcOpen ? 'open' : ''}">${tabs.length > 1 ? `<div class="ls-head"><div class="seg sm">${tabs.map(g => `<button type="button" class="${g === cur ? 'active' : ''}" data-action="wc-g" data-v="${g}">${g === 'M' ? 'Hommes' : 'Femmes'}</button>`).join('')}</div></div>` : ''}
-    ${tabs.map(panel).join('')}
-    ${long ? `<button type="button" class="ls-more" data-action="wc-more" aria-expanded="${wcOpen}"><span>${wcOpen ? 'Réduire' : 'Voir le top 30'}</span>${icon('down', 14)}</button>` : ''}</div>
-    <p class="muted small">${st.final ? 'Classement final' : 'Classement provisoire'} · mis à jour après chaque course.</p></div>`;
-}
 
 function listView(L) {
   const stages = L.stageList.map(s => ({ ...s, done: s.races.filter(r => r.hasResult) })).filter(s => s.done.length).reverse();
@@ -93,8 +74,7 @@ function listView(L) {
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
     ${mine}
-    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}
-    ${wcCard(L)}`;
+    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}`;
 }
 
 /* ------------------------------------------------------------- Pronostics */
@@ -131,7 +111,6 @@ function predInfo(L, race, a, pred, line) {
   if (/^Coup de cœur/.test(l)) return { pick: nm(pred?.coupDeCoeur), real: line.void ? 'plus éligible' : 'top 10' };
   return { pick: '', real: '' };
 }
-const lineKey = l => (/^Coup de cœur/.test(l) ? 'Coup de cœur' : l);
 const lineLabel = l => ({ 'Podium 1e place': '1re place', 'Podium 2e place': '2e place', 'Podium 3e place': '3e place', 'Français dans le top 10': 'Français top 10', 'Coup de cœur dans le top 10': 'Coup de cœur' }[l] || (/^Coup de cœur/.test(l) ? 'Coup de cœur' : l));
 const lineState = (line, info) => (line.void ? 'none' : !line.ok ? 'ko' : info.half ? 'half' : 'ok');
 
@@ -199,40 +178,6 @@ function heroMe(L, race, lg, pts) {
 }
 const relayName = (L, race, id) => esc(L.athletes[id]?.name || id);
 
-function insights(L, race, lg) {
-  const me = lg.me;
-  if (!me || lg.list.length < 2) return '';
-  const nm = id => esc(lastName(L.athletes[id]?.name || id));
-  const myIds = new Set(Object.keys(me.u.owned || {}));
-  const out = [];
-  const first = lg.byFantasy[0];
-  if (first && first !== me && first.fantasy > me.fantasy) {
-    const theirs = ownedList(first).filter(x => !myIds.has(x.id) && x.v > 0).slice(0, 2);
-    const shared = ownedList(first).filter(x => myIds.has(x.id) && x.v > 0).slice(0, 2);
-    out.push(['up', icon('arrow', 14), `${esc(first.p.name)} prend ${fmtPts(first.fantasy - me.fantasy)} pts de plus que moi en Fantasy`,
-      `${theirs.length ? `${theirs.map(x => `${nm(x.id)} (${fmtPts(x.v, true)})`).join(' et ')} ${theirs.length > 1 ? 'ne sont pas' : 'n\'est pas'} dans mon équipe.` : ''}${shared.length ? ` En commun : ${shared.map(x => nm(x.id)).join(', ')}.` : ''}`]);
-  } else if (first === me && lg.byFantasy[1]) {
-    const second = lg.byFantasy[1];
-    const own = ownedList(me).filter(x => x.v > 0 && !lg.list.some(y => y !== me && y.u.owned?.[x.id] !== undefined))[0];
-    out.push(['gold', picto('crown', { size: 16 }), `Meilleur score Fantasy de la ligue, ${fmtPts(me.fantasy - second.fantasy)} pts devant ${esc(second.p.name)}`,
-      own ? `${nm(own.id)} (${fmtPts(own.v, true)}) : personne d'autre ne l'avait.` : '']);
-  }
-  // Pronos : ma meilleure ligne, en signalant si j'étais seul
-  const preds = L.predictions?.[race.id] || {};
-  const best = (me.u.predLines || []).filter(l => l.ok).sort((x, y) => y.m - x.m)[0];
-  if (best) {
-    const alone = !lg.list.some(y => y !== me && (y.u.predLines || []).some(l => l.ok && lineKey(l.l) === lineKey(best.l)));
-    const info = predInfo(L, race, analyze(race, L.results[race.id], L.athletes), preds[me.p.uid], best);
-    out.push(['ok', icon('check', 14), `Mon prono « ${esc(lineLabel(best.l))} »${info.pick ? ` (${info.pick})` : ''} a payé : ${fmtM(best.m, true)}`, alone ? 'Je suis le seul de la ligue à l\'avoir trouvé.' : '']);
-  }
-  // Vainqueur au général différent du meilleur score Fantasy : les pronos ont fait la différence
-  const g = lg.list.slice().sort((x, y) => y.general - x.general)[0];
-  if (lg.w && g && first && g !== first && g.money > 0) out.push(['gold', picto('crown', { size: 16 }), `${g === me ? 'Je gagne' : `${esc(g.p.name)} gagne`} la course au général`, `Ses pronos (${fmtM(g.money, true)}) valent ${fmtPts(g.money * lg.w)} pts, plus que l'écart Fantasy.`.replace('Ses', g === me ? 'Mes' : 'Ses')]);
-  if (!out.length) return '';
-  return `<div class="card insights"><div class="card-head"><h2>${picto('aim', { size: 22 })} Ce qui a fait la différence</h2></div>
-    <ul class="ins">${out.map(([c, ic, t, s]) => `<li><span class="ins-ic ${c}">${ic}</span><div><b>${t}</b>${s ? `<span>${s}</span>` : ''}</div></li>`).join('')}</ul></div>`;
-}
-
 function leagueRanking(L, race, lg) {
   const me = lg.me;
   // Classement simple dans l'ordre, aux points du général de la course (Fantasy + pronos), ma ligne à sa place
@@ -249,41 +194,7 @@ function leagueRanking(L, race, lg) {
     ${rows.map(x => x === me ? `<div class="lr me"><div class="lr-top">${top(x)}</div></div>`
       : `<details class="lr" data-uid="${esc(x.p.uid)}"${openRow === x.p.uid ? ' open' : ''}><summary><div class="lr-top">${top(x)}${icon('down', 16)}</div></summary>
         <div class="lr-detail">${reactBar(x)}${ownedList(x).filter(y => L.scores[race.id].athletes?.[y.id]).map(y => `<div class="lr-a">${avatar(L.athletes[y.id], 24)}<span class="grow">${esc(L.athletes[y.id]?.name || y.id)} ${flag(L.athletes[y.id]?.nation)} <span class="muted small">${L.scores[race.id].athletes?.[y.id]?.rank ? ord(L.scores[race.id].athletes[y.id].rank) : ''}</span></span><b>${fmtPts(y.v, true)}</b></div>`).join('') || '<p class="muted small">Aucun biathlète engagé.</p>'}
-        ${x.u.incomplete ? '<p class="muted small">Équipe incomplète au départ : 0 point.</p>' : ''}
-        ${me ? `<a class="btn sm ghost duel-btn" href="#/resultats/${esc(race.id)}/duel/${esc(x.p.uid)}">${picto('duo', { size: 18 })} Face-à-face avec ${esc(x.p.name)}</a>` : ''}</div></details>`).join('')}
-  </div>`;
-}
-
-/* ------------------------------------------------------------ Face-à-face */
-
-function duelView(L, race, lg, uid) {
-  const me = lg.me, o = lg.list.find(x => x.p.uid === uid);
-  if (!me || !o) return `<div class="card"><p class="muted">Face-à-face indisponible pour ce joueur.</p></div>`;
-  const ran = id => !!L.scores[race.id].athletes?.[id];
-  const mine = ownedList(me).filter(x => ran(x.id)), theirs = ownedList(o).filter(x => ran(x.id));
-  const oIds = new Set(theirs.map(x => x.id)), myIds = new Set(mine.map(x => x.id));
-  const shared = mine.filter(x => oIds.has(x.id));
-  const onlyMe = mine.filter(x => !oIds.has(x.id)), onlyO = theirs.filter(x => !myIds.has(x.id));
-  const sum = l => round1(l.reduce((s, x) => s + x.v, 0));
-  const nm = id => esc(lastName(L.athletes[id]?.name || id));
-  const side = (l, cls) => l.map(x => `<div class="d-a ${cls}">${avatar(L.athletes[x.id], 26)}<div class="grow"><b>${nm(x.id)}</b><span class="muted small">${L.scores[race.id].athletes?.[x.id]?.rank ? ord(L.scores[race.id].athletes[x.id].rank) : '—'}</span></div><b>${fmtPts(x.v, true)}</b></div>`).join('') || '<p class="muted small">—</p>';
-  const a = analyze(race, L.results[race.id], L.athletes), preds = L.predictions?.[race.id] || {};
-  const keys = [];
-  [me, o].forEach(x => (x.u.predLines || []).forEach(l => { const k = lineKey(l.l); if (!keys.includes(k)) keys.push(k); }));
-  const pc = (x, k) => { const line = (x.u.predLines || []).find(l => lineKey(l.l) === k); if (!line) return '<span class="muted">—</span>';
-    const info = predInfo(L, race, a, preds[x.p.uid], line), st = lineState(line, info);
-    return `<span class="${st}">${info.pick && info.pick !== '—' ? info.pick + ' ' : ''}${st === 'ko' || st === 'none' ? '✕' : '+' + fmtPts(line.m)}</span>`; };
-  const others = lg.list.filter(x => x !== me);
-  return `<div class="card duel"><div class="card-head"><h2>${picto('duo', { size: 22 })} Face-à-face</h2>
-      <div class="sel">${userAvatar(o.p, 22)}<select data-duel="${esc(race.id)}">${others.map(x => `<option value="${esc(x.p.uid)}" ${x === o ? 'selected' : ''}>${esc(x.p.name)}</option>`).join('')}</select>${icon("down", 14)}</div></div>
-    <div class="d-score"><div>${userAvatar(me.p, 44)}<b>Moi</b><strong>${fmtPts(me.general)}</strong></div><span class="vs">au général<br><b class="${me.general >= o.general ? 'pos' : 'neg'}">${fmtPts(me.general - o.general, true)}</b></span><div>${userAvatar(o.p, 44)}<b>${esc(o.p.name)}</b><strong>${fmtPts(o.general)}</strong></div></div>
-    <div class="d-bar"><span style="flex:${Math.max(1, me.general)}"></span><span style="flex:${Math.max(1, o.general)}"></span></div>
-    <div class="d-why"><span>Fantasy <b class="${me.fantasy >= o.fantasy ? 'pos' : 'neg'}">${fmtPts(me.fantasy - o.fantasy, true)}</b></span>${lg.w ? `<span>Pronos <b class="${me.money >= o.money ? 'pos' : 'neg'}">${fmtPts((me.money - o.money) * lg.w, true)}</b> <em>(${fmtM(me.money - o.money, true)})</em></span>` : ''}</div>
-    ${shared.length ? `<h3>En commun <span class="muted small">s'annulent</span></h3><div class="d-shared">${shared.map(x => `<span class="chip">${avatar(L.athletes[x.id], 20)} ${nm(x.id)} ${fmtPts(x.v, true)}</span>`).join('')}</div>` : ''}
-    <h3>La différence Fantasy <span class="muted small">${fmtPts(sum(onlyMe))} contre ${fmtPts(sum(onlyO))}</span></h3>
-    <div class="d-cols"><div>${side(onlyMe, 'mine')}<div class="d-tot">${fmtPts(sum(onlyMe))}</div></div><div>${side(onlyO, 'theirs')}<div class="d-tot">${fmtPts(sum(onlyO))}</div></div></div>
-    ${keys.length ? `<h3>Pronos <span class="muted small">${me.u.predicted ? fmtM(me.money, true) : '—'} contre ${o.u.predicted ? fmtM(o.money, true) : '—'}</span></h3>
-    <div class="d-pr">${keys.map(k => `<div class="d-pr-row"><span>${pc(me, k)}</span><em>${esc(lineLabel(k))}</em><span>${pc(o, k)}</span></div>`).join('')}</div>` : ''}
+        ${x.u.incomplete ? '<p class="muted small">Équipe incomplète au départ : 0 point.</p>' : ''}</div></details>`).join('')}
   </div>`;
 }
 
@@ -320,7 +231,7 @@ function detailView(L, race, params) {
   const a = analyze(race, result, L.athletes);
   const pts = score?.athletes || athletePoints(race, a, L.scoring);
   const lg = leagueOn(L, race);
-  const tab = ['ligue', 'pronos', 'course', 'duel'].includes(params[1]) ? params[1] : (lg ? 'ligue' : 'course');
+  const tab = ['ligue', 'pronos', 'course'].includes(params[1]) ? params[1] : (lg ? 'ligue' : 'course');
 
   const header = `<a class="back" href="#/resultats">${icon('back', 18)} Résultats</a>
     <section class="page-head"><div><p class="eyebrow">Résultat ${demoBadge(L)}</p><h1>${esc(raceTitle(race))}</h1><p class="muted">${raceWhere(race)} · ${esc(fmtDateTime(race.start))}</p></div></section>`;
@@ -331,24 +242,18 @@ function detailView(L, race, params) {
   if (!a.hasData) return header + empty('Pas encore de résultat', 'Les résultats de cette course n\'ont pas encore été saisis.');
 
   const base = `#/resultats/${encodeURIComponent(race.id)}`;
-  const tabs = lg ? `<div class="seg tabs res-tabs">${[['ligue', 'Ma ligue'], ['pronos', 'Pronos'], ['course', 'Course']].map(([k, l]) => `<a class="${k === tab || (tab === 'duel' && k === 'ligue') ? 'active' : ''}" href="${base}/${k}">${l}</a>`).join('')}</div>` : '';
+  const tabs = lg ? `<div class="seg tabs res-tabs">${[['ligue', 'Ma ligue'], ['pronos', 'Pronos'], ['course', 'Course']].map(([k, l]) => `<a class="${k === tab ? 'active' : ''}" href="${base}/${k}">${l}</a>`).join('')}</div>` : '';
 
   let body;
   if (!lg || tab === 'course') body = courseTab(L, race, a, pts, lg);
   else if (tab === 'pronos') body = pronosTab(L, race, a, lg);
-  else if (tab === 'duel') body = `<a class="back dark" href="${base}/ligue">${icon('back', 16)} La ligue sur cette course</a>` + duelView(L, race, lg, params[2]);
-  else body = heroMe(L, race, lg, pts) + insights(L, race, lg) + leagueRanking(L, race, lg);
+  else body = heroMe(L, race, lg, pts) + leagueRanking(L, race, lg);
   return header + tabs + hints + body;
 }
 
 let openRow = null;   // ligne de la ligue dépliée (gardée ouverte quand une réaction redessine la page)
 export default {
   actions: {
-    'wc-g': el => { wcG = el.dataset.v; const box = el.closest('.ls');
-      box.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b === el));
-      box.querySelectorAll('.ls-panel').forEach(p => { p.hidden = p.dataset.g !== wcG; }); },
-    'wc-more': el => { wcOpen = !wcOpen; el.closest('.ls').classList.toggle('open', wcOpen);
-      el.setAttribute('aria-expanded', wcOpen); el.firstElementChild.textContent = wcOpen ? 'Réduire' : 'Voir le top 30'; },
     'result-react': (el, c) => { openRow = el.dataset.uid; c.store.reactResult(el.dataset.race, el.dataset.uid, el.dataset.e).catch(e => c.toast(e.message, 'error')); },
   },
   render({ L }, params) {
@@ -362,8 +267,5 @@ export default {
   },
   mount(root) {
     root.querySelectorAll('details.lr[data-uid]').forEach(d => d.addEventListener('toggle', () => { if (d.open) openRow = d.dataset.uid; else if (openRow === d.dataset.uid) openRow = null; }));
-    root.querySelector('[data-duel]')?.addEventListener('change', e => {
-      location.hash = `#/resultats/${encodeURIComponent(e.target.dataset.duel)}/duel/${encodeURIComponent(e.target.value)}`;
-    });
   },
 };

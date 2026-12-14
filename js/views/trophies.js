@@ -53,13 +53,15 @@ export default {
 function recordsHtml(L) {
   const userPerfs = [];
   for (const r of L.validatedRaces) for (const p of L.participants) { const u = L.scores[r.id]?.users?.[p.uid]; if (u) userPerfs.push({ p, v: u.fantasy, r }); }
-  userPerfs.sort((a, b) => b.v - a.v);
+  userPerfs.sort((a, b) => b.v - a.v || a.r.start - b.r.start);
   const topAth = L.athleteList.map(a => ({ a, s: L.stats[a.id] })).filter(x => x.s?.points).sort((x, y) => y.s.points - x.s.points).slice(0, 5);
   if (!topAth.length && !userPerfs.length) return '';
   return `<div class="grid-2">
       <div class="card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
-        ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-      <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">participants</span></div>
-        ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
+        ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow rec-ath">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
+      <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">points Fantasy</span></div>
+        ${userPerfs.length ? `<ol class="rec-list">${userPerfs.slice(0, 5).map((x, i) => `<li class="${x.p.uid === L.me?.uid ? 'me' : ''}">${rankBadge(i + 1)}${userAvatar(x.p, 30)}
+          <span class="rec-who"><b>${esc(x.p.name)}</b><small>${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</small></span>
+          <span class="rec-pts"><b>${fmtPts(x.v)}</b><small>pts</small></span></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
     </div>`;
 }
