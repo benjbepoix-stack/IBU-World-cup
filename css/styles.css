@@ -1450,7 +1450,7 @@ body[data-route="mercato"] .refresh-hint { bottom: calc(var(--nav-h) + var(--saf
 .hm-top { display: flex; align-items: center; gap: 12px; }
 .hm-k { display: block; font-size: 12.5px; color: rgba(255,255,255,.7); font-weight: 600; }
 .hm-name { font-size: 18px; letter-spacing: -.01em; }
-.hm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 6px; }
+.hm-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 16px 0 6px; }
 .hm-kpis div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 10px 9px; display: grid; gap: 1px; }
 .hm-kpis span { font-size: 11.5px; color: rgba(255,255,255,.8); font-weight: 600; }
 .hm-kpis b { font-family: var(--display); font-size: 27px; font-weight: 600; line-height: 1.05; }
@@ -2608,7 +2608,7 @@ html[data-theme="dark"] .gage-line .gl-eyebrow { color: #ff7d8d; }
 .mp-hero-t p { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, .9); }
 .mp-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 700; font-size: 13px; }
 .mp-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .3); }
-.mp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mp-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .mp-tiles > div { background: #fff; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; box-shadow: 0 1px 0 rgba(12, 22, 32, .04); }
 .mp-tiles small { color: #6c7e8f; font-size: 12px; font-weight: 600; }
 .mp-tiles b { font-size: 20px; white-space: nowrap; color: #0c1620; }
@@ -2619,12 +2619,14 @@ html[data-theme="dark"] .gage-line .gl-eyebrow { color: #ff7d8d; }
 .mp-move .grow { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .mp-move small { color: #6c7e8f; font-size: 12px; }
 .mp-delta { font-weight: 800; }
+.mp-moves-h { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: #6c7e8f; text-align: left; }
+.mp-rk { width: 16px; flex: none; font-weight: 700; color: #6c7e8f; text-align: center; }
 .mp-delta.pos { color: #0f9470; } .mp-delta.neg { color: #d33a4b; }
 .mp-go { display: flex; justify-content: center; align-items: center; gap: 6px; height: 50px; border-radius: 16px; background: #fff; color: #0c1620; border: 1.5px solid #dbe3ea; font-weight: 700; }
 html[data-theme="dark"] .sty-mercato { background: radial-gradient(110% 50% at 50% 14%, #173a33 0%, rgba(23, 58, 51, 0) 70%), linear-gradient(180deg, #0f1f2e, #0a1622); }
 html[data-theme="dark"] .mp-tiles > div, html[data-theme="dark"] .mp-moves { background: var(--surface); }
 html[data-theme="dark"] .mp-tiles b, html[data-theme="dark"] .mp-move { color: var(--text); }
-html[data-theme="dark"] .mp-tiles small, html[data-theme="dark"] .mp-move small { color: var(--muted); }
+html[data-theme="dark"] .mp-tiles small, html[data-theme="dark"] .mp-move small, html[data-theme="dark"] .mp-moves-h, html[data-theme="dark"] .mp-rk { color: var(--muted); }
 html[data-theme="dark"] .mp-move + .mp-move { border-top-color: var(--line); }
 html[data-theme="dark"] .mp-delta.pos { color: var(--green); } html[data-theme="dark"] .mp-delta.neg { color: var(--red); }
 html[data-theme="dark"] .mp-go { background: var(--surface); color: var(--text); border-color: var(--line); }
@@ -2690,21 +2692,24 @@ body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo
 .stats-grid.team-duo .stat-value { font-size: 21px; }
 .stats-grid.team-duo .stat-label { font-size: 12px; }
 .stats-grid.team-duo .stat-sub { font-size: 11px; }
-/* Trophées : meilleurs scores d'une course, joueur et course alignés, score à droite */
+/* Trophées : records de la saison (biathlètes les plus rentables, meilleurs scores d'une course).
+   Même ligne pour les deux cadres : rang, photo, nom + détail sur une ligne chacun, score aligné à droite. */
+.rec-card .card-head { flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 6px; }
 .rec-list { list-style: none; margin: 0; padding: 0; }
-.rec-list li { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--line); }
+.rec-list li { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--line); }
 .rec-list li:first-child { border-top: 0; }
-.rec-list li.me { background: var(--accent-soft, var(--ice)); border-radius: 14px; border-top-color: transparent; }
+.rec-list li.me { background: var(--accent-soft, var(--ice)); border-radius: 14px; border-top-color: transparent; padding-inline: 8px; }
 .rec-list li.me + li { border-top-color: transparent; }
 .rec-list .rank, .rec-list .rank-pk { flex: none; }
+.rec-list .rank { min-width: 26px; height: 26px; font-size: 12px; }
+.rec-list .avatar { flex: none; }
 .rec-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.rec-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rec-who b { font-size: 15px; font-weight: 650; }
-.rec-who small { font-size: 12.5px; color: var(--muted); }
-.rec-pts { flex: none; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; min-width: 72px; justify-content: flex-end; }
-.rec-pts b { font-family: var(--display); font-size: 19px; font-weight: 650; color: var(--ink); }
-.rec-pts small { font-size: 12px; color: var(--muted); }
-.rec-ath { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rec-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 650; color: var(--ink); }
+.rec-who small { display: flex; gap: 4px; min-width: 0; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.rec-what { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rec-date { flex: none; }
+.rec-pts { flex: none; font-variant-numeric: tabular-nums; text-align: right; }
+.rec-pts b { font-family: var(--display); font-size: 18px; font-weight: 650; color: var(--ink); }
 
 /* En-têtes de page : seul le grand titre reste (Mes pronostics, Courses terminées…), le petit libellé au-dessus est masqué.
    Il garde sa place (invisible) pour que le titre et le premier cadre ne bougent pas et que la photo de fond reste visible.
