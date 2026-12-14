@@ -360,7 +360,7 @@ export default {
     </details>`).join('') : empty('Pas encore d\'historique', 'Vos gains apparaîtront après la validation des premiers résultats.');
 
     return `
-    <section class="page-head"><div><p class="eyebrow">Pronostics ${demoBadge(L)}</p><h1>Mes pronostics</h1></div>
+    <section class="page-head"><div><p class="eyebrow">Pronostics ${demoBadge(L)}</p></div>
       <div class="pill-stat"><span class="muted small">Gains cumulés</span><b class="pos">${fmtM(me?.predMoney || 0, true)}</b></div></section>
     ${worldsCard(L, uid)}
     ${globesCard(L, uid)}

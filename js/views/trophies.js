@@ -38,7 +38,7 @@ export default {
     const final = !!L.seasonOver;
     const list = trophies(L);
     return `
-    <section class="page-head"><div><p class="eyebrow">Saison ${demoBadge(L)}</p><h1>Trophées</h1></div></section>
+    <section class="page-head"><div><p class="eyebrow">Saison ${demoBadge(L)}</p></div></section>
     <p class="hint">${final ? 'Saison terminée : palmarès définitif. Bravo à tous !' : 'Classement provisoire : les trophées seront remis en fin de saison.'}</p>
     ${list.length ? `<div class="trophy-grid">${list.map(t => `<div class="card trophy ${t.last ? 'last' : ''} ${t.who?.uid === state.user?.uid ? 'me' : ''}">
       ${picto(t.pk, { size: 34, chip: true })}

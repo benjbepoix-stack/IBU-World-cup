@@ -30,7 +30,7 @@ export default {
   render({ L, state }) {
     const list = L.chat.slice().reverse();
     return `
-    <section class="page-head"><div><p class="eyebrow">Ligue ${demoBadge(L)}</p><h1>Discussion</h1></div></section>
+    <section class="page-head"><div><p class="eyebrow">Ligue ${demoBadge(L)}</p></div></section>
     ${L.chatError ? `<p class="hint warn">${icon('info', 15)} La discussion n'est pas encore disponible : l'administrateur doit mettre à jour les règles Firebase.</p>` : ''}
     <form class="card chat-form" data-submit="chat-post">
       <textarea name="text" rows="2" maxlength="500" placeholder="Un mot pour la ligue…" required></textarea>
