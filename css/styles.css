@@ -2686,13 +2686,11 @@ body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo
 .rec-pts small { font-size: 12px; color: var(--muted); }
 .rec-ath { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
-/* En-têtes de page sans grand titre : le petit libellé (Pronostics, Mon équipe…) se cale juste sous « Le Petit Globe ».
-   Le grand titre reste en place mais invisible : l'en-tête garde sa hauteur et le premier cadre ne bouge pas,
-   pour laisser voir la photo de fond. Le détail d'une course et les écrans d'arrivée gardent leur titre. */
-.page-head { align-items: flex-start; align-content: flex-start; padding-top: 0; padding-bottom: 14px; }
-.page-head:not(.show-title) h1 { visibility: hidden; }
-.onboard .page-head { align-items: flex-end; padding-top: 6px; padding-bottom: 8px; }
-.onboard .page-head h1 { visibility: visible; }
+/* En-têtes de page : seul le grand titre reste (Mes pronostics, Courses terminées…), le petit libellé au-dessus est masqué.
+   Il garde sa place (invisible) pour que le titre et le premier cadre ne bougent pas et que la photo de fond reste visible.
+   Les écrans d'arrivée dans la ligue gardent leur libellé (étape 1 sur 2…). */
+.page-head .eyebrow { visibility: hidden; }
+.onboard .page-head .eyebrow { visibility: visible; }
 /* Valeur et Budget (Mon équipe) : même verre dépoli que « Gains cumulés » (Pronos), posés sur la photo */
 .head-stats { display: flex; gap: 10px; width: 100%; max-width: 460px; margin-inline: auto; }
 .head-stats .pill-stat { flex: 1; min-width: 0; align-items: flex-start; gap: 0; padding: 8px 14px 9px; line-height: 1.25; }
