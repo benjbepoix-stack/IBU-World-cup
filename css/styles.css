@@ -1733,11 +1733,14 @@ details.lr[open] > summary .ico { transform: rotate(180deg); }
 .sw-card { display: block; }
 .sw-card .card-head { margin-bottom: 4px; }
 .sw-card > p { margin: 0 0 10px; }
-.sw-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sw-picks label, .sw-picks > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
-.sw-picks span { font-size: 12px; font-weight: 600; color: var(--muted); }
-.sw-picks select { min-height: 40px; padding-block: 6px; font-size: 15px; text-overflow: ellipsis; }
-.sw-picks > div b { font-size: 14.5px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-card > p:last-child { margin-bottom: 0; }
+.sw-card.picking { border: 1.5px solid #f5c451; box-shadow: 0 0 0 4px rgba(245, 196, 81, .18); }
+.sw-card [data-action="sw-mode"].nudge { animation: sw-nudge .4s; }
+@keyframes sw-nudge { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+/* Mode sélection des stage winners : le reste de l'app est estompé et inactif */
+body.sw-picking .tabbar > *, body.sw-picking .topbar > *, body.sw-picking #main > :not(.sw-zone):not(.page-head) { opacity: .35; filter: saturate(.4); transition: opacity .2s; }
+.roster-card.pickable { border-color: var(--line); }
+.roster-card.pickable.chosen { border-color: #f5c451; background: color-mix(in srgb, #f5c451 12%, var(--surface-2)); }
 .sw-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 /* Équipe : deux cadres seulement (valeur, budget), centrés */
 .stats-grid.team-duo { grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 460px; margin-inline: auto; }
