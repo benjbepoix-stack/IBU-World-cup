@@ -145,7 +145,7 @@ export default {
     const chart = progressChart(L, top);
 
     return `
-    <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p></div></section>
+    <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
     <div class="seg tabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${globesLiveHtml(L)}
     <div class="card">${body}</div>

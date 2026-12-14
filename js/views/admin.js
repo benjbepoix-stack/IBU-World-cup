@@ -601,7 +601,7 @@ const parseGender = s => { const k = normName(s); return /^(h|m|hommes?|men)$/.t
 export default {
   render({ L, state }) {
     const body = { ligue: tabLigue, activite: tabActivite, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
-    return `<section class="page-head"><div><p class="eyebrow">${icon('shield', 14)} Administration · espace ${esc(DATASETS[state.ds])} ${demoBadge(L)}</p></div></section>
+    return `<section class="page-head"><div><p class="eyebrow">${icon('shield', 14)} Administration · espace ${esc(DATASETS[state.ds])} ${demoBadge(L)}</p><h1>Administration</h1></div></section>
       <div class="seg tabs scroll">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="adm-tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`;
   },
