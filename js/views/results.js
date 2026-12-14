@@ -72,7 +72,7 @@ function listView(L) {
   }
 
   return `
-    <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p></div></section>
+    <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
     ${mine}
     ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}`;
 }
@@ -234,7 +234,7 @@ function detailView(L, race, params) {
   const tab = ['ligue', 'pronos', 'course'].includes(params[1]) ? params[1] : (lg ? 'ligue' : 'course');
 
   const header = `<a class="back" href="#/resultats">${icon('back', 18)} Résultats</a>
-    <section class="page-head"><div><p class="eyebrow">Résultat ${demoBadge(L)}</p><h1>${esc(raceTitle(race))}</h1><p class="muted">${raceWhere(race)} · ${esc(fmtDateTime(race.start))}</p></div></section>`;
+    <section class="page-head show-title"><div><p class="eyebrow">Résultat ${demoBadge(L)}</p><h1>${esc(raceTitle(race))}</h1><p class="muted">${raceWhere(race)} · ${esc(fmtDateTime(race.start))}</p></div></section>`;
   const hints = `${race.provisional ? `<p class="hint warn">${icon('info', 15)} Résultats non encore officialisés par l'IBU : les points se mettront à jour automatiquement en cas de changement.</p>` : ''}
     ${result && result.source !== 'ibu' && result.source !== 'demo' && L.feed ? `<p class="hint">${icon('edit', 15)} Résultat saisi ou corrigé manuellement par l'administrateur.</p>` : ''}
     ${result?.source === 'demo' ? `<p class="hint">${icon('info', 15)} Résultat <b>fictif</b> (données de démonstration).</p>` : ''}

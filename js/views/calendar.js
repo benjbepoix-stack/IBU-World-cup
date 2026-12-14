@@ -26,7 +26,7 @@ export default {
       `${s.country ? `${flag(s.country)} ${esc(NATIONS[s.country] || s.country)} · ` : ''}${esc(fmtDate(s.first, { day: 'numeric', month: 'long' }))} → ${esc(fmtDate(s.last, { day: 'numeric', month: 'long', year: 'numeric' }))}`,
       s.list, s)).join('') + (orphan.length ? block('Courses hors étape', '', orphan) : '');
     return `
-    <section class="page-head"><div><p class="eyebrow">Calendrier ${demoBadge(L)}</p></div></section>
+    <section class="page-head"><div><p class="eyebrow">Calendrier ${demoBadge(L)}</p><h1>Coupe du monde ${esc(L.settings.season)}</h1></div></section>
     <div class="row wrap gap-s toolbar">
       <div class="seg sm">${[['upcoming', 'À venir'], ['all', 'Toute la saison']].map(([v, l]) => `<button class="${F.show === v ? 'active' : ''}" data-action="cal-show" data-v="${v}">${l}</button>`).join('')}</div>
       <div class="seg sm">${[['', 'Tous'], ['M', 'Hommes'], ['F', 'Femmes'], ['X', 'Mixte']].map(([v, l]) => `<button class="${F.gender === v ? 'active' : ''}" data-action="cal-g" data-v="${v}">${l}</button>`).join('')}</div>
