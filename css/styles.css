@@ -2570,11 +2570,31 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .globe-line > svg:last-child { color: var(--muted); flex: none; }
 .pg-fold .acc-head .right { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--muted); }
 /* Classement : gage du dernier sur une ligne, détail dans une feuille */
-.gage-line { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; color: var(--text); text-align: left; cursor: pointer; padding: 14px 16px; }
-.gage-line .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.gage-line b { font-size: 16px; }
-.gage-line small { color: var(--muted); font-size: 13px; }
-.gage-line > svg:last-child { color: var(--muted); flex: none; }
+.gage-line { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; border: 0; font: inherit; color: var(--text); text-align: left; cursor: pointer; padding: 16px; background: linear-gradient(120deg, color-mix(in srgb, #e5484d 7%, var(--surface)) 0%, var(--surface) 55%); transition: transform .12s ease-out; }
+.gage-line:active { transform: scale(.985); }
+.gage-line::after { content: ""; position: absolute; right: -40px; top: 50%; width: 150px; height: 150px; transform: translateY(-50%); border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 14px, color-mix(in srgb, #e5484d 7%, transparent) 14px 16px); pointer-events: none; }
+.gage-line .gl-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, #e5484d 12%, var(--surface)); color: #c4343a; box-shadow: inset 0 0 0 1px color-mix(in srgb, #e5484d 18%, transparent); }
+.gage-line .grow { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gage-line .gl-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #c4343a; }
+.gage-line .gl-eyebrow .badge { text-transform: none; letter-spacing: 0; }
+.gage-line .gl-tag { text-transform: none; letter-spacing: 0; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.gage-line .gl-title { font-size: 17px; line-height: 1.25; letter-spacing: -.015em; font-weight: 650; }
+.gage-line .gl-last { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.gage-line .gl-last b { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.gage-line .gl-last > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gage-line > svg:last-child { position: relative; z-index: 1; color: var(--muted); flex: none; }
+html[data-theme="dark"] .gage-line { background: linear-gradient(120deg, color-mix(in srgb, #ff7d8d 9%, var(--surface)) 0%, var(--surface) 55%); }
+html[data-theme="dark"] .gage-line .gl-ico { background: color-mix(in srgb, #ff7d8d 14%, var(--surface)); color: #ff7d8d; }
+html[data-theme="dark"] .gage-line .gl-eyebrow { color: #ff7d8d; }
+/* Classement : tous les onglets tiennent sur la largeur de l'écran (pas de défilement, pas de texte coupé) */
+.seg.tabs.fit { overflow: hidden; }
+.seg.tabs.fit button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; }
+.seg.tabs.fit:has(> button:nth-child(5)) button { font-size: 13px; padding-left: 3px; padding-right: 3px; }
+.seg.tabs .t-short { display: none; }
+@media (max-width: 600px) {
+  .seg.tabs .t-full { display: none; }
+  .seg.tabs .t-short { display: inline; }
+}
 .gage-sheet { padding-top: 4px; }
 /* Pop-up de lancement : page « Mercato ouvert » */
 .sty-mercato { background: radial-gradient(110% 55% at 50% 12%, #d6f1e6 0%, rgba(214, 241, 230, 0) 70%), linear-gradient(180deg, #f6faf8, #eef3f1); }

@@ -7,8 +7,10 @@ import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoB
 let tab = 'general';
 
 const TABS = [
-  ['general', 'Général'], ['pred', 'Pronostics'],
+  ['general', 'Général'], ['pred', 'Pronostics', 'Pronos'],
 ];
+// Libellé court sur téléphone pour que tous les onglets tiennent sur la largeur de l'écran
+const tabLabel = (l, short) => short ? `<span class="t-full">${l}</span><span class="t-short">${short}</span>` : l;
 
 const KEY = { general: 'general', fantasy: 'fantasy', pred: 'predMoney', budget: 'budget' };
 const LISTS = { general: 'byGeneral', fantasy: 'byFantasy', pred: 'byPred', budget: 'byBudget' };
@@ -42,9 +44,12 @@ function gageLine(L) {
   const g = L.gage;
   const last = L.byGeneral.length > 1 ? L.byGeneral[L.byGeneral.length - 1] : null;
   const mine = gageText(L.me?.gage);
-  const title = g.final ? esc(g.final) : mine ? esc(mine) : (L.me ? 'Proposer ou voter' : 'Propositions');
-  return `<button type="button" class="card gage-line" data-action="gage-open">${picto('aim', { size: 22 })}
-    <span class="grow"><b>Gage du dernier · ${title}</b>${last ? `<small>Lanterne rouge actuelle : ${esc(last.name)}</small>` : ''}</span>${icon('chevron', 18)}</button>`;
+  const title = g.final ? esc(g.final) : mine ? esc(mine) : (L.me ? 'Proposer ou voter pour un gage' : 'Voir les propositions');
+  const tag = g.final ? '<span class="badge gold">Choix final</span>' : mine ? '<span class="gl-tag">Mon vote</span>' : '';
+  return `<button type="button" class="card gage-line" data-action="gage-open">
+    <span class="gl-ico">${picto('aim', { size: 24 })}</span>
+    <span class="grow"><small class="gl-eyebrow">Gage du dernier ${tag}</small><b class="gl-title">${title}</b>
+      ${last ? `<span class="gl-last">${userAvatar(last, 20)}<span>Lanterne rouge : <b>${esc(last.name)}</b></span></span>` : ''}</span>${icon('chevron', 18)}</button>`;
 }
 function gageCard(L) {
   const g = L.gage;
@@ -123,7 +128,7 @@ export default {
     </ol>` : empty('Aucun participant');
     const gap = k => (a, p) => '−' + fmtPts(Math.round((a[k] - p[k]) * 10) / 10);
 
-    const tabs = [...TABS, ...(L.championshipRaces.length ? [['worlds', 'Mondiaux']] : []), ['wc', 'Coupe du monde'], ...(L.summer.stages.length ? [['summer', 'Été ☀️']] : [])];
+    const tabs = [...TABS, ...(L.championshipRaces.length ? [['worlds', 'Mondiaux']] : []), ['wc', 'Coupe du monde', 'CdM'], ...(L.summer.stages.length ? [['summer', 'Été ☀️']] : [])];
     if (!tabs.some(([k]) => k === tab)) tab = 'general';
     let body = '';
     if (tab === 'worlds') {
@@ -141,16 +146,14 @@ export default {
     if (tab === 'wc') body = wcBody(L);
     if (tab === 'pred') body = table(L.byPred, [['Gains', p => `<b class="pos">${fmtM(p.predMoney, true)}</b>`, 'rank_predMoney'], ['bons pronos', p => p.predHits], ['courses', p => p.predCount]]);
 
-    const top = L.byGeneral.slice(0, 5);
-    const chart = progressChart(L, top);
 
     return `
     <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
-    <div class="seg tabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="seg tabs fit">${tabs.map(([k, l, short]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${tabLabel(l, short)}</button>`).join('')}</div>
     ${globesLiveHtml(L)}
     <div class="card">${body}</div>
-    ${gageLine(L)}
-    <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
+    ${tab === 'general' ? `${gageLine(L)}
+    <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${progressChart(L, L.byGeneral.slice(0, 5))}</div>` : ''}
 `;
   },
   actions: {
