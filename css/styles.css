@@ -2587,12 +2587,14 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .mp-move .grow { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .mp-move small { color: #6c7e8f; font-size: 12px; }
 .mp-delta { font-weight: 800; }
+.mp-moves-h { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: #6c7e8f; text-align: left; }
+.mp-rk { width: 16px; flex: none; font-weight: 700; color: #6c7e8f; text-align: center; }
 .mp-delta.pos { color: #0f9470; } .mp-delta.neg { color: #d33a4b; }
 .mp-go { display: flex; justify-content: center; align-items: center; gap: 6px; height: 50px; border-radius: 16px; background: #fff; color: #0c1620; border: 1.5px solid #dbe3ea; font-weight: 700; }
 html[data-theme="dark"] .sty-mercato { background: radial-gradient(110% 50% at 50% 14%, #173a33 0%, rgba(23, 58, 51, 0) 70%), linear-gradient(180deg, #0f1f2e, #0a1622); }
 html[data-theme="dark"] .mp-tiles > div, html[data-theme="dark"] .mp-moves { background: var(--surface); }
 html[data-theme="dark"] .mp-tiles b, html[data-theme="dark"] .mp-move { color: var(--text); }
-html[data-theme="dark"] .mp-tiles small, html[data-theme="dark"] .mp-move small { color: var(--muted); }
+html[data-theme="dark"] .mp-tiles small, html[data-theme="dark"] .mp-move small, html[data-theme="dark"] .mp-moves-h, html[data-theme="dark"] .mp-rk { color: var(--muted); }
 html[data-theme="dark"] .mp-move + .mp-move { border-top-color: var(--line); }
 html[data-theme="dark"] .mp-delta.pos { color: var(--green); } html[data-theme="dark"] .mp-delta.neg { color: var(--red); }
 html[data-theme="dark"] .mp-go { background: var(--surface); color: var(--text); border-color: var(--line); }
