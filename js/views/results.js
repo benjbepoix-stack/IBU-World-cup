@@ -31,6 +31,25 @@ const ownedList = x => Object.entries(x?.u?.owned || {}).map(([id, v]) => ({ id,
 
 /* ------------------------------------------------------------------ Liste */
 
+// Classement général de la Coupe du monde (points), en bas de la liste : top 10, top 30 en dépliant.
+let wcG = 'M', wcOpen = false;
+function wcCard(L) {
+  const st = L.wcStandings;
+  const tabs = ['M', 'F'].filter(g => st?.[g]?.length);
+  if (!tabs.length) return '';
+  const cur = tabs.includes(wcG) ? wcG : tabs[0];
+  const pts = st.pts || {};
+  const panel = g => { const list = st[g], lead = pts[list[0]] || 0;
+    return `<ol class="ls-list ls-panel" data-g="${g}" ${g === cur ? '' : 'hidden'}>${list.slice(0, 30).map((id, i) => { const a = L.athletes[id];
+      return `<li class="ls-row${i >= 10 ? ' ls-x' : ''}"><span class="ls-rank">${i + 1}</span><span class="ls-name">${a?.nation ? flag(a.nation) + ' ' : ''}${athleteName(L, id)}</span>${pts[id] != null ? `<span class="ls-pts"><b>${fmtPts(pts[id])}<i> pts</i></b>${i && lead ? `<small>−${fmtPts(lead - pts[id])}</small>` : ''}</span>` : ''}</li>`; }).join('')}</ol>`; };
+  const long = tabs.some(g => st[g].length > 10);
+  return `<div class="card wc-card"><div class="card-head"><h2>${icon('trophy')} Classement général de la Coupe du monde</h2></div>
+    <div class="ls ${wcOpen ? 'open' : ''}">${tabs.length > 1 ? `<div class="ls-head"><div class="seg sm">${tabs.map(g => `<button type="button" class="${g === cur ? 'active' : ''}" data-action="wc-g" data-v="${g}">${g === 'M' ? 'Hommes' : 'Femmes'}</button>`).join('')}</div></div>` : ''}
+    ${tabs.map(panel).join('')}
+    ${long ? `<button type="button" class="ls-more" data-action="wc-more" aria-expanded="${wcOpen}"><span>${wcOpen ? 'Réduire' : 'Voir le top 30'}</span>${icon('down', 14)}</button>` : ''}</div>
+    <p class="muted small">${st.final ? 'Classement final' : 'Classement provisoire'} · mis à jour après chaque course.</p></div>`;
+}
+
 function listView(L) {
   const stages = L.stageList.map(s => ({ ...s, done: s.races.filter(r => r.hasResult) })).filter(s => s.done.length).reverse();
   const orphan = L.raceList.filter(r => !r.stage && r.hasResult).reverse();
@@ -74,7 +93,8 @@ function listView(L) {
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
     ${mine}
-    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}`;
+    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}
+    ${wcCard(L)}`;
 }
 
 /* ------------------------------------------------------------- Pronostics */
@@ -324,6 +344,11 @@ function detailView(L, race, params) {
 let openRow = null;   // ligne de la ligue dépliée (gardée ouverte quand une réaction redessine la page)
 export default {
   actions: {
+    'wc-g': el => { wcG = el.dataset.v; const box = el.closest('.ls');
+      box.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b === el));
+      box.querySelectorAll('.ls-panel').forEach(p => { p.hidden = p.dataset.g !== wcG; }); },
+    'wc-more': el => { wcOpen = !wcOpen; el.closest('.ls').classList.toggle('open', wcOpen);
+      el.setAttribute('aria-expanded', wcOpen); el.firstElementChild.textContent = wcOpen ? 'Réduire' : 'Voir le top 30'; },
     'result-react': (el, c) => { openRow = el.dataset.uid; c.store.reactResult(el.dataset.race, el.dataset.uid, el.dataset.e).catch(e => c.toast(e.message, 'error')); },
   },
   render({ L }, params) {
