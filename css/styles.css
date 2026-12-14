@@ -2548,3 +2548,35 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .lr-compact .lr.me .lr-top::after { content: ''; flex: none; width: 16px; }
 /* Très petits écrans : la pastille « Hors ligne » se réduit à son point orange pour ne pas toucher le titre */
 @media (max-width: 359px) { .offline-dot { font-size: 0; gap: 0; padding: 6px; } }
+/* Pronos › Gros globe : classement général provisoire (top 3, top 10 en dépliant ; mes choix repérés) */
+.ls { margin: 4px 0 10px; }
+.ls-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.ls-head h3 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+.ls-head .seg.sm button { padding: 5px 11px; font-size: 13px; }
+.ls-list { list-style: none; margin: 0; padding: 0; }
+.ls-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 15px; }
+.ls-list .ls-row:first-child { border-top: 0; }
+.ls-rank { flex: none; width: 22px; text-align: center; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ls-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-row.mine .ls-name { font-weight: 650; }
+/* Ma place pronostiquée sur la ligne du biathlète */
+.ls-row .gp-chip { height: 22px; padding: 0 8px; font-size: 11px; }
+.ls-row .gp-chip.out { background: var(--surface-3); color: var(--muted); }
+.ls-row.me { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; padding-left: 6px; padding-right: 6px; }
+.ls-row.me + .ls-row { border-top-color: transparent; }
+.ls-row .avatar { vertical-align: middle; margin-right: 4px; }
+.ls-hits { flex: none; font-size: 12px; color: var(--muted); }
+.ls-note { font-weight: 500; }
+.ls-pts { flex: none; display: grid; justify-items: end; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ls-pts b { font-size: 15px; }
+.ls-pts small { font-size: 11px; color: var(--muted); }
+.ls-sub { margin: 10px 2px 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ls:not(.open) .ls-x { display: none; }
+.ls-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 6px 2px; border: 0; background: none; color: var(--accent, var(--petrol)); font: 600 14px var(--font); cursor: pointer; }
+.ls-more svg { transition: transform .2s; }
+.ls.open .ls-more svg { transform: rotate(180deg); }
+.ls-pts b i { font-style: normal; font-size: 12px; font-weight: 500; color: var(--muted); }
+/* Onglets Hommes / Femmes / Ligue centrés sur toute la largeur, sous le titre */
+.ls-head { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 6px; }
+.ls-head .seg { display: flex; width: 100%; }
+.ls-head .seg button { flex: 1; text-align: center; }
