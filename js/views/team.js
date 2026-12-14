@@ -85,7 +85,7 @@ export default {
       return cards.join('') + (g === 'M' ? missing.join('') : '');
     };
     return `
-    <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div></section>
+    <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>Mon équipe</h1></div></section>
       <div class="head-stats">
         <div class="pill-stat"><span class="muted small">Valeur</span><b>${fmtM(me.teamValue)}</b><span class="ps-sub">${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes</span></div>
         <div class="pill-stat"><span class="muted small">Budget</span><b class="${me.budget < 0 ? 'neg' : ''}"><span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span></b><span class="ps-sub">disponible</span></div>
