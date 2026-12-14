@@ -2548,7 +2548,14 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .ls-rank { flex: none; width: 22px; text-align: center; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ls-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ls-row.mine .ls-name { font-weight: 650; }
-.ls-pick { display: inline-flex; vertical-align: -2px; margin-left: 5px; color: var(--green); }
+/* Ma place pronostiquée sur la ligne du biathlète */
+.ls-row .gp-chip { height: 22px; padding: 0 8px; font-size: 11px; }
+.ls-row .gp-chip.out { background: var(--surface-3); color: var(--muted); }
+.ls-row.me { background: var(--accent-soft); border-radius: 12px; border-top-color: transparent; padding-left: 6px; padding-right: 6px; }
+.ls-row.me + .ls-row { border-top-color: transparent; }
+.ls-row .avatar { vertical-align: middle; margin-right: 4px; }
+.ls-hits { flex: none; font-size: 12px; color: var(--muted); }
+.ls-note { font-weight: 500; }
 .ls-pts { flex: none; display: grid; justify-items: end; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .ls-pts b { font-size: 15px; }
 .ls-pts small { font-size: 11px; color: var(--muted); }

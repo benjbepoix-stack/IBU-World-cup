@@ -146,7 +146,7 @@ function subscribeDataset(ds) {
   if (state.isAdmin) {
     sub('ds:all', `datasets/${ds}`, v => {
       const d = v || {};
-      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; state.offlineAt = null; emit(); mirrorRaces();
+      state.data = d; state.predictions = d.predictions || {}; state.dataLoaded = true; state.offlineAt = null; emit(); mirrorRaces(); syncGlobesLive();
     });
     return;
   }
@@ -322,7 +322,7 @@ async function loadFeed() {
   if (best) {
     const changed = best.meta.generatedAt !== state.ibu?.meta?.generatedAt;
     state.ibu = best; state.ibuError = null;
-    if (changed) { emit(); mirrorRaces(); }
+    if (changed) { emit(); mirrorRaces(); syncGlobesLive(); }
   } else if (!state.ibu) { state.ibuError = lastErr?.message || 'indisponible'; emit(); }
 }
 
@@ -381,6 +381,31 @@ async function mirrorRaces() {
 }
 
 /* ------------------------------------------------- Pronostic des globes de cristal */
+// Points provisoires de la ligue sur le pronostic des globes (classement général du moment).
+// Les pronostics des autres restent cachés jusqu'à la fin de saison : seul un administrateur peut les lire,
+// son navigateur publie donc les points (et rien d'autre) dans meta/globesLive, lisible par tous.
+export function globesLeague(preds, standings, scoring) {
+  const rows = {};
+  if (!standings) return rows;
+  for (const [uid, p] of Object.entries(preds || {})) {
+    if (!p || ['M', 'F'].some(g => (p[g] || []).filter(Boolean).length < 10)) continue;
+    const ev = evaluateGlobes(p, standings, scoring);
+    rows[uid] = { pts: ev.pts, hits: ev.hits };
+  }
+  return rows;
+}
+let globesSyncing = false;
+async function syncGlobesLive() {
+  if (!state.isAdmin || !state.dataLoaded || !state.ds || globesSyncing) return;
+  const d = state.data || {};
+  const st = state.ds === 'official' ? state.ibu?.standings : d.standings;
+  if (!st) return;
+  const rows = globesLeague(state.predictions[GLOBES_ID], st, mergeScoring(d.scoring));
+  if (JSON.stringify(rows) === JSON.stringify(d.meta?.globesLive?.rows || {})) return;
+  globesSyncing = true;
+  try { await backend.db.set(`datasets/${state.ds}/meta/globesLive`, { rows, at: now() }); } catch (e) { reportError('globesLive', e); } finally { globesSyncing = false; }
+}
+
 // Fait en rejoignant la ligue, définitif pour la saison. Possible jusqu'au départ de la dernière course.
 
 export const GLOBES_ID = 'globes';
@@ -586,6 +611,12 @@ export function league() {
   const participants = [];
   entries(state.members).forEach(([uid, m]) => { if (!m.disabled) participants.push({ uid, name: m.name || 'Participant', photo: m.photo || null, isBot: false, isAdmin: !!state.admins[uid], gage: m.gage || null }); });
   entries(d.bots).forEach(([uid, b]) => participants.push({ uid, name: b.name, isBot: true }));
+  // Points provisoires de la ligue sur les globes : calculés ici si on voit tous les pronostics, sinon publiés par un administrateur
+  if (globes?.standings) {
+    const rows = state.isAdmin || globes.locked ? globesLeague(globes.preds, standings, scoringIn) : d.meta?.globesLive?.rows || {};
+    globes.league = participants.filter(p => rows[p.uid]).map(p => ({ uid: p.uid, name: p.name, photo: p.photo || null, ...rows[p.uid] }))
+      .sort((a, b) => b.pts - a.pts || b.hits - a.hits || a.name.localeCompare(b.name, 'fr'));
+  }
 
   // Record de la saison au tir du jour (meilleur chrono sur un 5/5) : bonus attribué en fin de saison
   const realRaces = winterList.filter(r => isRealRace(r.id, r) && r.status !== 'cancelled');
