@@ -233,7 +233,6 @@ function pageAlerts(L) {
     <div class="sty-center">
       ${picto('flag', { size: 56, chip: true, cls: 'tuto-pk' })}
       <h1>${n === 1 ? 'Une chose à faire' : `${n} choses à faire`}</h1>
-      <p class="sty-lead">Touche une ligne pour t'en occuper.</p>
       <div class="sty-alerts">${team}${pred}${swHtml}</div>
     </div>` };
 }
@@ -253,7 +252,6 @@ function pageRecap(L, { force = false } = {}) {
     const podDelay = [m * gap + 900, m * gap + 450, m * gap];   // 1re, 2e, 3e marche
     const step = (x, i) => x ? `<div class="p p${i + 1}${x.uid === L.me?.uid ? ' me' : ''}" style="--d:${Math.round(podDelay[i])}ms">${i === 0 && x.pts > 0 ? '<span class="crown">👑</span>' : ''}${userAvatar(x, i === 0 ? 62 : 50)}<span class="nm">${esc(x.name)}</span><div class="step"><span class="rk">${i + 1}</span><span class="pt">${fmtPts(x.pts)} pts</span></div></div>` : '<div></div>';
     body += `<h1>Bilan de ${esc(stageTitle(ls.stage))}</h1>
-      <p class="sty-lead">${ls.races} course${ls.races > 1 ? 's' : ''}.${R[0]?.pts ? ` Meilleur joueur : <b>${esc(R[0].name)}</b>, ${fmtPts(R[0].pts)} points.` : ''}</p>
       ${top.length >= 2 ? `<div class="sty-podium reveal">${step(top[1], 1)}${step(top[0], 0)}${step(top[2], 2)}</div>` : ''}
       <ol class="sty-rest reveal">${R.slice(top.length >= 2 ? 3 : 0).map((x, k) => { const i = k + (top.length >= 2 ? 3 : 0); return `<li class="${x.uid === L.me?.uid ? 'me' : ''}" style="--d:${Math.round((m - 1 - k) * gap)}ms"><span class="rk">${rankBadge(i + 1)}</span>${userAvatar(x, 28)}<span class="grow">${esc(x.name)}</span><b>${fmtPts(x.pts)} pts</b></li>`; }).join('')}</ol>`;
   }

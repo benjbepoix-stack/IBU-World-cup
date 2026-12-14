@@ -2576,7 +2576,7 @@ html:not([data-theme="dark"]) .main > .hint:not(.warn) { background: color-mix(i
 .mp-hero-t p { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, .9); }
 .mp-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 700; font-size: 13px; }
 .mp-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .3); }
-.mp-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mp-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .mp-tiles > div { background: #fff; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; box-shadow: 0 1px 0 rgba(12, 22, 32, .04); }
 .mp-tiles small { color: #6c7e8f; font-size: 12px; font-weight: 600; }
 .mp-tiles b { font-size: 20px; white-space: nowrap; color: #0c1620; }
