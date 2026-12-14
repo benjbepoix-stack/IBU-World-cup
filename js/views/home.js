@@ -1,10 +1,9 @@
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage, round1 } from '../core/utils.js';
-import { countKey } from '../core/fx.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, homeStage } from '../core/utils.js';
 import { wrappedReady } from './wrapped.js';
 
 // Nom de l'étape toujours sur une ligne : la taille du texte s'adapte à sa longueur (34 px au plus)
 const pillFit = name => `white-space:nowrap;font-size:min(34px, calc((100vw - 150px) / ${(0.6 * Math.max(6, String(name).length)).toFixed(1)}))`;
-import { icon, hostLabel, raceTitle, countdownEl, rankBadge, empty, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, userAvatar, teamAlertBanner, badgesHtml, eventIcon } from '../ui.js';
+import { icon, hostLabel, raceTitle, countdownEl, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, teamAlertBanner, badgesHtml, eventIcon } from '../ui.js';
 import { isRelay } from '../core/scoring.js';
 import { weeklyCardHtml } from './minigame.js';
 import { BADGES } from '../core/league-extras.js';
@@ -56,7 +55,6 @@ export default {
           : '<p>L\'administrateur n\'a pas encore saisi les biathlètes et le calendrier de la saison. Revenez bientôt !</p>'}
       </div>` : '';
 
-    const top = L.byGeneral.slice(0, 5);
     return `
     <section class="home-hero">
       ${timeline}
@@ -86,10 +84,6 @@ export default {
         <div class="card-head"><h2>${icon('news')} Dernières actualités</h2></div>
         ${news.length ? `<ul class="news">${news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><div><b>${n.link ? `<a href="${n.link}">${esc(n.title)}</a>` : esc(n.title)}</b><p>${n.html}</p></div></li>`).join('')}</ul>` : ''}
       </div>` : ''}
-      <div class="card">
-        <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
-        ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b ${countKey('home-g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}
-      </div>
       ${me ? badgesCard(me) : ''}
     </section>`;
   },

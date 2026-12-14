@@ -1,6 +1,6 @@
-import { esc, fmtM, fmtPts, fmtDateTime, round1 } from '../core/utils.js';
+import { esc, fmtM, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
-import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml, foldBtn } from '../ui.js';
+import { swBadge, stageTitle, countdownEl, icon, avatar, flag, stat, empty, demoBadge, picto, stageHistoryHtml } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
 
 // Stage winners : un homme et une femme de son équipe, points multipliés sur l'étape.
@@ -28,9 +28,6 @@ export function stageWinnerCard(L) {
     <p class="muted small keep">${icon('lock', 14)} Bloqué pendant l'étape. Le choix pour l'étape suivante rouvre avec le mercato.</p></div>`;
 }
 
-// Transactions repliées par défaut (chevron) ; l'historique par étape reste visible, étape la plus récente ouverte
-let txOpen = false;
-
 export default {
   render({ L }) {
     const me = L.me;
@@ -52,13 +49,11 @@ export default {
       for (let i = list.length; i < max; i++) cards.push(`<a class="roster-card empty-slot" href="#/mercato?g=${g}"><span class="avatar dashed" style="--s:46px">${icon('plus', 18)}</span><div class="grow"><b>Place libre</b><span class="muted small">${L.mercato.open ? `Ajouter ${g === 'M' ? 'un biathlète' : 'une biathlète'}` : 'Mercato fermé'}</span></div>${icon('plus', 20)}</a>`);
       return cards.join('') + (g === 'M' ? missing.join('') : '');
     };
-    const txs = (me.history || []).slice().reverse().slice(0, 15);   // hors constitution de l'équipe au premier mercato
     return `
     <section class="page-head"><div><p class="eyebrow">Mon équipe ${demoBadge(L)}</p><h1>${esc(me.name)}</h1></div></section>
-    <div class="stats-grid three">
-      ${stat('Points', `<span ${countKey('team-pts', round1(me.fantasy))}>${fmtPts(me.fantasy)}</span>`, `${me.rank_fantasy}e Fantasy`, 'red')}
+    <div class="stats-grid team-duo">
       ${stat('Valeur', fmtM(me.teamValue), `${me.roster.length}/${L.settings.maxMen + L.settings.maxWomen} biathlètes`)}
-      ${stat('Budget', `<span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span>`, '', 'blue')}
+      ${stat('Budget', `<span ${countKey('team-budget', round1(me.budget), 1, '\u00a0M')}>${fmtM(me.budget)}</span>`, 'disponible', 'blue')}
     </div>
     ${stageWinnerCard(L)}
     ${!L.mercato.open ? `<p class="hint">${icon('lock', 15)} Mercato fermé : votre effectif est figé jusqu'à la prochaine ouverture.</p>` : ''}
@@ -66,17 +61,10 @@ export default {
       <div class="card"><div class="card-head"><h2>Hommes <span class="muted">${me.men}/${L.settings.maxMen}</span></h2></div><div class="roster">${slot('M', L.settings.maxMen)}</div></div>
       <div class="card"><div class="card-head"><h2>Femmes <span class="muted">${me.women}/${L.settings.maxWomen}</span></h2></div><div class="roster">${slot('F', L.settings.maxWomen)}</div></div>
     </div>
-    <div class="card"><div class="card-head"><h2>${picto('flag', { size: 22 })} Mon équipe étape par étape</h2></div>${stageHistoryHtml(L, me)}</div>
-    <div class="card"><div class="card-head fold-head" data-action="tx-toggle"><h2>${icon('wallet')} Transactions${txs.length ? ` <span class="muted">${txs.length}</span>` : ''}</h2>${foldBtn(txOpen, 'tx-toggle', 'les transactions')}</div>
-      ${txOpen ? `${txs.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Opération</th><th>Biathlète</th><th class="num">Montant</th></tr></thead><tbody>
-        ${txs.map(t => `<tr><td class="small">${esc(fmtDateTime(t.at))}</td><td>${t.type === 'buy' ? '<span class="badge">Achat</span>' : '<span class="badge ok">Vente</span>'}</td><td>${esc(L.athletes[t.athleteId]?.name || t.athleteId)}</td><td class="num ${t.type === 'buy' ? 'neg' : 'pos'}">${t.type === 'buy' ? '−' : '+'}${fmtM(t.price)}</td></tr>`).join('')}
-      </tbody></table></div>` : empty('Aucun transfert', 'Les achats et ventes apparaîtront ici après la constitution de votre équipe.')}
-      ${me.predMoney ? `<p class="muted small keep">Gains de pronostics cumulés : <b class="pos">${fmtM(me.predMoney, true)}</b></p>` : ''}` : ''}
-    </div>`;
+    <div class="card"><div class="card-head"><h2>${picto('flag', { size: 22 })} Mon équipe étape par étape</h2></div>${stageHistoryHtml(L, me)}</div>`;
   },
   actions: {
     ...tradeActions(),
-    'tx-toggle': (el, c) => { txOpen = !txOpen; c.rerender(); },
   },
   submits: {
     'stage-winner': (f, fd, btn, c) => c.run(() => c.store.saveStageWinner(fd.get('stageId'), { M: fd.get('M') || '', F: fd.get('F') || '' }), 'Stage winners enregistrés.', btn),
