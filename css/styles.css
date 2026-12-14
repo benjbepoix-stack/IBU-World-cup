@@ -2670,21 +2670,24 @@ body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo
 .stats-grid.team-duo .stat-value { font-size: 21px; }
 .stats-grid.team-duo .stat-label { font-size: 12px; }
 .stats-grid.team-duo .stat-sub { font-size: 11px; }
-/* Trophées : meilleurs scores d'une course, joueur et course alignés, score à droite */
+/* Trophées : records de la saison (biathlètes les plus rentables, meilleurs scores d'une course).
+   Même ligne pour les deux cadres : rang, photo, nom + détail sur une ligne chacun, score aligné à droite. */
+.rec-card .card-head { flex-direction: column; align-items: flex-start; gap: 2px; margin-bottom: 6px; }
 .rec-list { list-style: none; margin: 0; padding: 0; }
-.rec-list li { display: flex; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--line); }
+.rec-list li { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--line); }
 .rec-list li:first-child { border-top: 0; }
-.rec-list li.me { background: var(--accent-soft, var(--ice)); border-radius: 14px; border-top-color: transparent; }
+.rec-list li.me { background: var(--accent-soft, var(--ice)); border-radius: 14px; border-top-color: transparent; padding-inline: 8px; }
 .rec-list li.me + li { border-top-color: transparent; }
 .rec-list .rank, .rec-list .rank-pk { flex: none; }
+.rec-list .rank { min-width: 26px; height: 26px; font-size: 12px; }
+.rec-list .avatar { flex: none; }
 .rec-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.rec-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rec-who b { font-size: 15px; font-weight: 650; }
-.rec-who small { font-size: 12.5px; color: var(--muted); }
-.rec-pts { flex: none; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; min-width: 72px; justify-content: flex-end; }
-.rec-pts b { font-family: var(--display); font-size: 19px; font-weight: 650; color: var(--ink); }
-.rec-pts small { font-size: 12px; color: var(--muted); }
-.rec-ath { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rec-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 650; color: var(--ink); }
+.rec-who small { display: flex; gap: 4px; min-width: 0; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.rec-what { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rec-date { flex: none; }
+.rec-pts { flex: none; font-variant-numeric: tabular-nums; text-align: right; }
+.rec-pts b { font-family: var(--display); font-size: 18px; font-weight: 650; color: var(--ink); }
 
 /* En-têtes de page : seul le grand titre reste (Mes pronostics, Courses terminées…), le petit libellé au-dessus est masqué.
    Il garde sa place (invisible) pour que le titre et le premier cadre ne bougent pas et que la photo de fond reste visible.
