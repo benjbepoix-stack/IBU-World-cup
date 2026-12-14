@@ -1729,6 +1729,19 @@ details.lr[open] > summary .ico { transform: rotate(180deg); }
 .stats-grid.three .stat-value { font-size: 20px; }
 .stats-grid.three .stat-label { font-size: 12px; }
 .stats-grid.three .stat-sub { font-size: 11px; }
+/* Équipe : cadre Stage winners compact (bouton dans l'en-tête, homme et femme côte à côte) */
+.sw-card { display: block; }
+.sw-card .card-head { margin-bottom: 4px; }
+.sw-card > p { margin: 0 0 10px; }
+.sw-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sw-picks label, .sw-picks > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
+.sw-picks span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.sw-picks select { min-height: 40px; padding-block: 6px; font-size: 15px; text-overflow: ellipsis; }
+.sw-picks > div b { font-size: 14.5px; padding: 9px 12px; border-radius: 12px; background: var(--surface-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+/* Équipe : deux cadres seulement (valeur, budget), centrés */
+.stats-grid.team-duo { grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 460px; margin-inline: auto; }
+.stats-grid.team-duo .stat { align-items: center; text-align: center; padding: 12px; }
 .roster-card { gap: 10px; padding: 8px 10px; }
 .roster-card .grow { min-width: 0; }
 .roster-card .grow > b { font-size: 14px; font-weight: 650; }
@@ -1966,16 +1979,6 @@ html[data-theme="dark"] .pf-loser label > span, html[data-theme="dark"] .pf-lose
 
 /* Story page 1 : duel + tendance */
 /* Duel */
-.sty-duel { background: linear-gradient(135deg, #0c2033, #17406a); color: #fff; border-radius: 22px; padding: 16px 16px 14px; box-shadow: 0 12px 28px rgba(12, 32, 51, .25); }
-.sty-duel-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
-.sty-duel .who { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-.sty-duel .who b { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sty-duel .who small { font-size: 12px; opacity: .7; }
-.sty-duel .who.me .avatar { box-shadow: 0 0 0 3px #ffd23f; }
-.sty-duel .vs { font: 700 28px/1 var(--display); color: #ffd23f; text-align: center; font-variant-numeric: tabular-nums; }
-.sty-duel .vs small { display: block; font-size: 12px; color: rgba(255, 255, 255, .7); margin-top: 4px; }
-.sty-duel p { margin: 12px 0 0; text-align: center; font-size: 14.5px; color: rgba(255, 255, 255, .85); }
-.sty-duel p b { color: #fff; }
 /* Tendance (story, duel) */
 .sty-trend { background: #fff; border-radius: 18px; padding: 12px 14px 6px; box-shadow: 0 0 0 1px rgba(12, 32, 51, .05), 0 6px 18px rgba(12, 32, 51, .06); }
 .sty-trend-h { display: flex; align-items: center; gap: 8px; color: #0c1620; }
@@ -1990,11 +1993,19 @@ html[data-theme="dark"] .pf-loser label > span, html[data-theme="dark"] .pf-lose
 .sty-trend li small i.pod { background: #ffd23f; color: #0c1620; }
 .sty-mine { margin-left: 2px; padding: 2px 7px; border-radius: 99px; background: #e8f1fb; color: var(--accent); font-weight: 600; font-size: 11px; }
 .sty-trend .tr { flex: none; font-size: 15px; font-weight: 700; } .tr.up { color: #1a9e5c; } .tr.down { color: #d6334a; } .tr.eq { color: #8a9aab; }
+/* Pop-up page 1 : classement général de la ligue (ma ligne en avant) */
+.sty-gen li .sty-gen-rk { flex: none; width: 30px; font: 700 15px/1 var(--display); color: #0c1620; text-align: center; font-variant-numeric: tabular-nums; }
+.sty-gen li.me { margin: 0 -8px; padding: 8px; border-radius: 12px; background: #fff6d6; box-shadow: inset 0 0 0 1.5px #ffd23f; }
+.sty-gen li.me + li, .sty-gen li + li.me { border-top-color: transparent; }
+.sty-gen li.me .avatar { box-shadow: 0 0 0 2px #ffd23f; }
+.sty-gen li.sty-gen-cut { justify-content: center; padding: 0; color: #8a9aab; letter-spacing: 3px; font-weight: 700; line-height: 1; }
+.sty-gen li.sty-gen-cut + li { border-top: 0; }
+html[data-theme="dark"] .sty-gen li .sty-gen-rk { color: var(--text); }
+html[data-theme="dark"] .sty-gen li.me { background: rgba(255, 210, 63, .12); }
 .sty-start { flex: none; font: 700 22px/1 var(--display); color: #0c1620; } .sty-start sup { font-size: 11px; }
 .v-duel .sty-banner { aspect-ratio: 1 / .72; max-height: 36vh; }
 .v-duel .sty-race h1 { font-size: 32px; margin: 6px 0 6px; }
 .v-duel .sty-count { margin-top: 10px; }
-.sty-duel { padding: 12px 14px 12px; } .sty-duel p { margin-top: 8px; }
 .sty-mine { margin-left: 6px; }
 .sty-hint { margin: 4px 0 0; font-size: 12.5px; color: #6c7e8f; }
 .sty-start.sm { font-size: 19px; text-align: right; } .sty-start.sm small { display: block; font: 500 10.5px/1.2 var(--font); color: #6c7e8f; }
@@ -2485,8 +2496,6 @@ html[data-theme="dark"] { background: var(--bg); }
   body[data-route="accueil"] .sheet { max-width: var(--desk-w); }
   /* Rail des courses de l'accueil : aligné sur la colonne, barre de défilement visible à la souris */
   .race-rail { --rail-x: max(16px, calc((100vw - var(--desk-w)) / 2 + 24px)); padding: 0 var(--rail-x) 10px; scroll-padding: 0 var(--rail-x); }   /* + marge intérieure de la feuille : les cartes s'alignent sur les blocs du dessous */
-  /* Stage winners : deux listes côte à côte, sans troisième colonne vide */
-  .sw-card .form-grid { grid-template-columns: 1fr 1fr; }
   /* Trophées : grille régulière (4 par ligne) */
   .trophy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

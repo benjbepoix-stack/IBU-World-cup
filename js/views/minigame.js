@@ -145,7 +145,7 @@ function runGame(root, onEnd, w) {
   return () => { over = true; cancelAnimationFrame(raf); document.removeEventListener('click', swallow, true); document.removeEventListener('visibilitychange', hidden); };
 }
 
-// Résumé du lundi : la semaine écoulée en quatre lignes
+// Résumé du lundi : la semaine écoulée en trois lignes
 export function weeklyCardHtml(L) {
   const w = L.weekly;
   if (!w) return '';
@@ -154,7 +154,6 @@ export function weeklyCardHtml(L) {
   const items = [
     w.player && row('crown', 'Joueur de la semaine', `${esc(w.player.name)} · ${fmtPts(w.player.pts)} pts${w.podium[1] ? ` <span class="muted">devant ${esc(w.podium[1].name)}</span>` : ''}`),
     w.pred && row('aim', 'Meilleur pronostic', `${esc(w.pred.name)} · +${String(w.pred.money).replace('.', ',')} M sur ${esc(raceTitle(w.pred.race))}`),
-    w.transfer && row('swap', 'Plus gros transfert', `${esc(w.transfer.name)} recrute ${esc(w.transfer.athlete)} pour ${String(w.transfer.price).replace('.', ',')} M`),
     w.tir && row('tir', 'Tir le plus rapide', `${esc(w.tir.name)} · 5/5 en ${fmtChrono(w.tir.ms)}`),
   ].filter(Boolean).join('');
   return `<div class="card weekly-card"><div class="row between"><b class="pk-title">${picto('flag', { size: 20 })} La semaine en bref</b><span class="badge">${d(w.from)} – ${d(w.to - 1)}</span></div>

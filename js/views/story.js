@@ -5,7 +5,7 @@
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart, photoStage } from '../core/utils.js';
-import { FORMATS, NATIONS, IBU_POINTS, HOST_NATION_FROM, HOME_NATION } from '../core/defaults.js';
+import { FORMATS, NATIONS, HOST_NATION_FROM, HOME_NATION } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
@@ -108,7 +108,7 @@ function pageRace(L, isAdmin) {
       <div><b>${fmtPts(me.general)}</b><small>points</small></div>
       <div><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></div>
     </div>` : '';
-  // Page 1 : photo + duel avec le joueur juste devant + tendance de la course
+  // Page 1 : photo + classement général de la ligue
   if (me && r) return pageRaceDuel(L, { ls, edit, head, rank, r });
   return { key: 'course', label: 'Le Petit Globe', html: `
     <div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}
@@ -116,86 +116,35 @@ function pageRace(L, isAdmin) {
     <div class="sty-sheet">${stats}${rows}</div>` };
 }
 
-// Tendance avant la course : en poursuite, les mieux placés au départ (ordre du sprint) ; sinon les biathlètes en forme
-// (moyenne de points sur leurs 3 dernières courses, flèche selon la dernière place comparée à la précédente).
-function trendCard(L, r) {
-  const mineIds = new Set((L.me?.roster || []).map(x => x.id));
-  const okG = a => a && (r.gender === 'M' || r.gender === 'F' ? a.gender === r.gender : true);
-  const mineTag = id => mineIds.has(id) ? '<span class="sty-mine">ton équipe</span>' : '';
-  const row = (a, right, sub) => `<li>${avatar(a, 32)}<span class="grow"><b>${esc(a.name)} ${flag(a.nation)}</b><small>${sub}${mineTag(a.id)}</small></span>${right}</li>`;
-  if (r.format === 'pursuit' && r.startRanks) {
-    const order = Object.entries(r.startRanks).sort((x, y) => x[1] - y[1]).map(([id, rk]) => ({ a: L.athletes[id] ? { id, ...L.athletes[id] } : null, rk })).filter(x => x.a);
-    const top = order.slice(0, 3);
-    const myBest = order.find(x => mineIds.has(x.a.id) && !top.includes(x));
-    const list = [...top, ...(myBest ? [myBest] : [])];
-    return `<div class="sty-trend"><div class="sty-trend-h">${picto('flag', { size: 18 })}<b>Bien placés au départ</b><small>ordre du sprint</small></div>
-      <ol>${list.map(x => row(x.a, `<span class="sty-start">${x.rk}<sup>${x.rk === 1 ? 'er' : 'e'}</sup></span>`, x.rk === 1 ? 'Part en tête' : 'Au départ de la poursuite')).join('')}</ol></div>`;
-  }
-  const done = (L.raceList || []).filter(x => x.hasResult && x.start < r.start && x.status !== 'cancelled');
-  // Relais : nations en forme sur tous les relais déjà courus (mixte, mixte simple, hommes, femmes)
-  if (FORMATS[r.format]?.relay) {
-    const byNat = {};
-    for (const x of done.filter(x => FORMATS[x.format]?.relay).sort((p, q) => q.start - p.start))
-      for (const row of normalizeRows(x, L.results[x.id])) if (row.nation && row.rank) (byNat[row.nation] ||= []).push({ rank: row.rank, f: x.format, g: x.gender });
-    const SH = { relay: 'R', mixedRelay: 'RM', singleMixed: 'RMS' };
-    const nats = Object.entries(byNat).filter(([, l]) => l.length >= 2).map(([n, l]) => ({ n, l: l.slice(0, 4), avg: l.slice(0, 4).reduce((s, x) => s + x.rank, 0) / Math.min(4, l.length) })).sort((x, y) => x.avg - y.avg).slice(0, 3);
-    if (!nats.length) return '';
-    const mineN = n => (L.me?.roster || []).filter(x => x.athlete?.nation === n).length;
-    return `<div class="sty-trend"><div class="sty-trend-h">${picto('flag', { size: 18 })}<b>Nations en forme</b><small>tous les relais</small></div>
-      <ol>${nats.map(x => `<li><span class="sty-flag">${flag(x.n)}</span><span class="grow"><b>${esc(NATIONS[x.n] || x.n)}</b><small>${x.l.map(k => `<i class="${k.rank <= 3 ? 'pod' : ''}">${k.rank}<em>${SH[k.f] || ''}${k.f === 'relay' ? (k.g === 'F' ? 'F' : 'H') : ''}</em></i>`).join('')}${mineN(x.n) ? `<span class="sty-mine">${mineN(x.n)} de ton équipe</span>` : ''}</small></span><span class="sty-start sm">${String(Math.round(x.avg * 10) / 10).replace('.', ',')}<small>place moy.</small></span></li>`).join('')}</ol></div>`;
-  }
-  // Mass-start : seuls les 30 qualifiés prennent le départ (25 premiers de la Coupe du monde + 5 meilleurs de l'étape hors top 25)
-  let massIn = null, wcRank = {};
-  if (r.format === 'mass') {
-    const wc = {}, stg = {};
-    for (const x of done.filter(x => !FORMATS[x.format]?.relay && x.gender === r.gender))
-      for (const row of normalizeRows(x, L.results[x.id])) if (row.athleteId && row.rank && row.rank <= IBU_POINTS.length) {
-        const pts = IBU_POINTS[row.rank - 1]; wc[row.athleteId] = (wc[row.athleteId] || 0) + pts;
-        if (x.stageId === r.stageId) stg[row.athleteId] = (stg[row.athleteId] || 0) + pts;
-      }
-    const order = Object.keys(wc).sort((p, q) => wc[q] - wc[p]); order.forEach((id, i) => { wcRank[id] = i + 1; });
-    massIn = new Set(order.slice(0, 25));
-    Object.keys(stg).filter(id => !massIn.has(id)).sort((p, q) => stg[q] - stg[p]).slice(0, 5).forEach(id => massIn.add(id));
-  }
-  // Autres formats : focus sur les biathlètes de mon équipe au départ, avec leur forme et l'indicateur qui compte pour ce format
-  const shoot = r.format === 'individual' || r.format === 'shortIndividual';
-  const HINT = { sprint: 'Course courte : chaque faute coûte un tour de pénalité', individual: 'Chaque faute coûte 1 minute : le tir décide', shortIndividual: 'Chaque faute coûte 45 secondes : le tir décide', mass: 'Seuls les 30 qualifiés prennent le départ', relay: 'Tes biathlètes courent pour leur nation', mixedRelay: 'Tes biathlètes courent pour leur nation', singleMixed: 'Tes biathlètes courent pour leur nation' };
-  const team = (L.me?.roster || []).map(x => x.athlete ? { id: x.id, ...x.athlete } : null).filter(okG);
-  const out = massIn ? team.filter(a => !massIn.has(a.id)).length : 0;
-  const form = team.filter(a => !massIn || massIn.has(a.id)).map(a => {
-    const st = L.stats[a.id] || {}, last = (st.last || []).filter(x => x.rank);
-    const l3 = last.slice(0, 3), avg = l3.length ? l3.reduce((n, x) => n + (x.pts || 0), 0) / l3.length : 0;
-    return { a, avg, miss: st.avgMisses, ranks: l3.map(x => x.rank), d: last.length > 1 ? last[1].rank - last[0].rank : 0 };
-  }).sort((x, y) => shoot ? (x.miss ?? 99) - (y.miss ?? 99) : y.avg - x.avg).slice(0, 3);
-  if (!form.length && !massIn) return '';
-  const arrow = d => d > 0 ? '<span class="tr up">▲</span>' : d < 0 ? '<span class="tr down">▼</span>' : '<span class="tr eq">▶</span>';
-  const right = x => shoot ? `<span class="sty-start sm">${x.miss == null ? '–' : String(x.miss).replace('.', ',')}<small>faute${x.miss > 1 ? 's' : ''}/course</small></span>`
-    : massIn ? `<span class="sty-start sm">${wcRank[x.a.id] || '–'}<sup>e</sup><small>Coupe du monde</small></span>` : arrow(x.d);
-  const chips = x => x.ranks.length ? x.ranks.map(k => `<i class="${k <= 3 ? 'pod' : ''}">${k}</i>`).join('') : 'Pas encore couru';
-  return `<div class="sty-trend"><div class="sty-trend-h">${icon('bolt', 18)}<b>${massIn ? 'Tes qualifiés' : 'Ton équipe en forme'}</b><small>${esc(FORMATS[r.format]?.label || '')}</small></div>
-    <p class="sty-hint">${esc(HINT[r.format] || '')}</p>
-    <ol>${form.map(x => `<li>${avatar(x.a, 32)}<span class="grow"><b>${esc(x.a.name)} ${flag(x.a.nation)}</b><small>${chips(x)}</small></span>${right(x)}</li>`).join('')}</ol>
-    ${massIn && !form.length ? '<p class="sty-hint">Aucun de tes biathlètes n\'est qualifié pour cette mass-start.</p>' : ''}
-    ${out ? `<p class="sty-out">${out} de tes biathlètes ne ${out > 1 ? 'sont' : 'est'} pas qualifié${out > 1 ? 's' : ''}</p>` : ''}</div>`;
-}
-
-// Duel avec le joueur juste devant (ou le 2e si je suis 1er), puis la tendance de la course
-function pageRaceDuel(L, { ls, edit, head, rank, r, live = false }) {
+// Classement général de la ligue : le podium, puis ma place entourée de mes voisins si je suis plus loin
+function standingsCard(L) {
   const me = L.me;
   const sorted = [...(L.participants || [])].sort((a, b) => (b.general || 0) - (a.general || 0));
-  const i = sorted.findIndex(p => p.uid === me.uid), rival = i > 0 ? sorted[i - 1] : sorted[1];
-  const banner = `<div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}<div class="sty-race">${head}</div></div>`;
-  const gap = rival ? Math.round(Math.abs((me.general || 0) - (rival.general || 0)) * 10) / 10 : 0;
-  const ahead = rank === 1;
-  const duel = rival ? `<div class="sty-duel">
-    <div class="sty-duel-row"><span class="who me">${userAvatar(me, 44)}<b>Toi</b><small>${rank}<sup>${rank === 1 ? 'er' : 'e'}</sup></small></span>
-      <span class="vs">${ahead ? '+' : '−'}${fmtPts(gap)}<small>pts</small></span>
-      <span class="who">${userAvatar(rival, 44)}<b>${esc(rival.name)}</b><small>${rival.rank_general}<sup>${rival.rank_general === 1 ? 'er' : 'e'}</sup></small></span></div>
-    <p>${ahead ? `Garde ta couronne : <b>${esc(rival.name)}</b> est à ${fmtPts(gap)} pts.` : `Il te manque <b>${fmtPts(gap)} pts</b> pour passer ${esc(rival.name)}.`}</p></div>` : '';
-  return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${live ? liveCard(L, r) + duel : duel + trendCard(L, r)}</div>` };
+  if (!sorted.length) return '';
+  const i = Math.max(0, sorted.findIndex(p => p.uid === me.uid));
+  const TOP = 3;
+  const keep = new Set(sorted.slice(0, TOP).map((_, k) => k));
+  if (i >= TOP) [i - 1, i, i + 1].filter(k => k >= TOP && k < sorted.length).forEach(k => keep.add(k));
+  const idx = [...keep].sort((a, b) => a - b);
+  const sup = k => `<sup>${k === 1 ? 'er' : 'e'}</sup>`;
+  const rows = idx.map((k, j) => {
+    const p = sorted[k], rk = p.rank_general || k + 1, mine = p.uid === me.uid;
+    const d = Math.round(((p.general || 0) - (me.general || 0)) * 10) / 10;
+    const gap = mine ? 'Toi' : d ? `${fmtPts(Math.abs(d))} pts ${d > 0 ? 'devant' : 'derrière'} toi` : 'à égalité avec toi';
+    const cut = j > 0 && k - idx[j - 1] > 1 ? '<li class="sty-gen-cut" aria-hidden="true">···</li>' : '';
+    return `${cut}<li class="${mine ? 'me' : ''}"><span class="sty-gen-rk">${rk}${sup(rk)}</span>${userAvatar(p, 32)}<span class="grow"><b>${esc(p.name)}</b><small>${gap}</small></span><span class="sty-start sm">${fmtPts(p.general || 0)}<small>pts</small></span></li>`;
+  });
+  return `<div class="sty-trend sty-gen"><div class="sty-trend-h">${picto('flag', { size: 18 })}<b>Classement général</b><small>${sorted.length} joueur${sorted.length > 1 ? 's' : ''}</small></div>
+    <ol>${rows.join('')}</ol></div>`;
 }
 
-// Page 1 pendant une course : bandeau « En direct », mes biathlètes en piste, puis le duel
+// Page 1 : bandeau de la course, puis le classement général (en direct : mes biathlètes en piste avant)
+function pageRaceDuel(L, { ls, edit, head, r, live = false }) {
+  const banner = `<div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}<div class="sty-race">${head}</div></div>`;
+  return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${live ? liveCard(L, r) : ''}${standingsCard(L)}</div>` };
+}
+
+// Page 1 pendant une course : bandeau « En direct », mes biathlètes en piste, puis le classement général
 function pageLive(L, r) {
   const st = r.stage;
   const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
