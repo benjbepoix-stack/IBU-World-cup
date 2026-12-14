@@ -195,6 +195,7 @@ export function globesForm(L, uid) {
 export const globesIncomplete = p => !!p && ['M', 'F'].some(g => (p[g] || []).filter(Boolean).length < GLOBE_N);
 
 let globesOpen = false;
+const openStages = new Set();   // étapes suivantes dépliées à la main (Pronos)
 
 // Mondiaux : pronostic du tableau des médailles (3 nations dans l'ordre du total de médailles)
 function worldsCard(L, uid) {
@@ -248,6 +249,11 @@ function globesCard(L, uid) {
   } else if (!g.locked) body = `<p class="muted small keep">Pronostiquez le top 10 final du classement général de la Coupe du monde. Attention : votre choix est définitif pour la saison.</p>${globesForm(L, uid)}`;
   else body = '<p class="muted">Pronostic fermé pour cette saison.</p>';
   const done = mine && !globesIncomplete(mine);
+  // Pronostic fait : la carte tient sur une ligne, le détail s'ouvre d'un appui
+  if (done && !globesOpen) {
+    const hits = st ? ['M', 'F'].reduce((n, gd) => n + mine[gd].filter(id => (st[gd] || []).slice(0, GLOBE_N).includes(id)).length, 0) : null;
+    return `<button type="button" class="card globes-card globe-line" data-action="globes-toggle" aria-expanded="false">${icon('trophy')}<b class="grow">Gros globe de cristal</b><span class="badge ok">${icon('lock', 13)} Définitif</span>${hits !== null ? `<span class="gl-score">${hits}/${GLOBE_N * 2}</span>` : ''}${icon('down', 16)}</button>`;
+  }
   return `<div class="card globes-card"><div class="card-head"><h2>${icon('trophy')} Gros globe de cristal</h2>${done ? `<span class="row gap-s"><span class="badge ok">${icon('lock', 13)} Définitif</span>${foldBtn(globesOpen, 'globes-toggle', 'le détail des globes')}</span>` : !g.locked ? '<span class="badge warn">À faire</span>' : ''}</div>${body}</div>`;
 }
 
@@ -288,9 +294,15 @@ export default {
     // Courses groupées par étape : lieu, dates et bonus de finale écrits une seule fois
     const groups = [];
     for (const r of upcoming) { const k = r.stageId || r.id; let g = groups[groups.length - 1]; if (!g || g.k !== k) groups.push(g = { k, st: r.stage, races: [] }); g.races.push(r); }
+    // Seule la première étape est dépliée : les suivantes tiennent sur une ligne tant qu'on ne les ouvre pas
+    const folded = g => g !== groups[0] && !openStages.has(g.k) && !g.races.some(r => r.id === openId);
     const upHtml = upcoming.length ? groups.map(g => `<div class="pg-group">
       <div class="pg-head"><b>${g.st ? `${esc(stageTitle(g.st))}${g.st.country ? ' ' + flag(g.st.country) : ''}` : 'Hors étape'}</b>${g.races[0].summer ? '<span class="badge gold-b">Été · ski-roues</span>' : ''}${g.races[0].finale ? `<span class="badge gold">Finale · gains ×${esc(L.settings.finalePredCoef)}</span>` : ''}${g.races[0].championship ? `<span class="badge gold">Mondiaux · gains ×${esc(L.settings.championshipPredCoef)}</span>` : ''}</div>
-      ${g.races.map(r => {
+      ${folded(g) ? (() => { const left = g.races.filter(r => !mine(r.id)).length;
+        return `<div class="acc pg-acc pg-fold"><button class="acc-head" data-action="stage-unfold" data-k="${esc(g.k)}" aria-expanded="false">
+          <span class="grow"><b>${g.races.length} course${g.races.length > 1 ? 's' : ''}</b><span class="muted small">à partir du ${esc(fmtDate(g.races[0].start, { weekday: 'short', day: 'numeric', month: 'short' }))}</span></span>
+          <span class="right">${left ? `<span class="badge warn">${left} à faire</span>` : `<span class="badge ok">${icon('check', 13)} Tout est fait</span>`}${icon('down', 16)}</span>
+        </button></div>`; })() : g.races.map(r => {
         const p = mine(r.id);
         const open = openId === r.id;
         return `<div class="acc pg-acc ${open ? 'open' : ''} ${p ? 'done' : ''}">
@@ -330,6 +342,7 @@ export default {
   actions: {
     toggle: (el, c) => { openId = openId === el.dataset.id ? '' : el.dataset.id; c.rerender(); },
     'globes-toggle': (el, c) => { globesOpen = !globesOpen; c.rerender(); },
+    'stage-unfold': (el, c) => { openStages.add(el.dataset.k); c.rerender(); },
     rules: (el, c) => {
       const R = c.L.rewards;
       c.openModal(`<h2>Barème des gains (millions)</h2><table class="table"><tbody>

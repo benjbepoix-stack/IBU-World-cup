@@ -28,12 +28,8 @@ export default {
     const upcoming = L.upcoming.slice(0, 8);
     const myPred = rid => L.predictions[rid]?.[state.user.uid];
 
-    const autoNews = L.validatedRaces.slice(-3).reverse().map(r => {
-      const s = L.scores[r.id]?.summary || {};
-      const w = s.winnerId ? (isRelay(r) ? teamName(s.winnerId) : athleteName(L, s.winnerId)) : '—';
-      return { at: L.scores[r.id]?.computedAt || r.start, title: `Résultats : ${raceTitle(r)}`, html: `Victoire de ${w}. Points Fantasy et gains distribués.`, link: `#/resultats/${r.id}` };
-    });
-    const news = [...L.news.map(n => ({ at: n.at, title: n.title, html: esc(n.body || '') })), ...autoNews].sort((a, b) => b.at - a.at).slice(0, 3);
+    // Seulement les annonces récentes de l'administrateur (14 jours) : les résultats sont dans l'onglet Résultats
+    const news = L.news.filter(n => t - (n.at || 0) < 14 * 86400e3).map(n => ({ at: n.at, title: n.title, html: esc(n.body || '') })).sort((a, b) => b.at - a.at).slice(0, 3);
 
     const timeline = stages.length ? `<div class="timeline" id="timeline">
       ${stages.map((s, i) => `<a class="tl-item ${s === current ? 'active' : ''} ${s.last && s.last < t && s !== current ? 'past' : ''}" href="#/calendrier" ${s === current ? 'data-current' : ''}>
@@ -76,20 +72,20 @@ export default {
 
     <section class="sheet">
       ${onboarding}
+      ${todoCard(L, t, myPred)}
       <a class="mercato-banner ${L.mercato.open ? 'open' : 'closed'}" href="#/mercato">
         <span class="dot"></span>
         <span class="grow"><b>Mercato ${L.mercato.open ? 'ouvert' : 'fermé'}</b><small>${mercatoSub(L)}</small></span>
         ${icon('arrow', 20)}
       </a>
       ${weeklyCardHtml(L)}
-      ${todoCard(L, t, myPred)}
       ${(() => { const s = L.stageList.find(x => x.championship && eventAnnounced(x, t, L.stageList)); return !s ? '' : `<a class="feature-banner gold" href="#/calendrier"><span class="fb-ico ev-wrap">${eventIcon('worlds', s)}</span><span class="grow"><b>Championnats du monde · ${esc(stageTitle(s))}</b><small>Points Fantasy ×${esc(L.settings.championshipCoef)}, gains de pronostics ×${esc(L.settings.championshipPredCoef)} et un titre de champion du monde de la ligue</small></span>${icon('arrow', 20)}</a>`; })()}
       ${eventBanners(L, t)}
 
-      <div class="card">
+      ${news.length ? `<div class="card">
         <div class="card-head"><h2>${icon('news')} Dernières actualités</h2></div>
-        ${news.length ? `<ul class="news">${news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><div><b>${n.link ? `<a href="${n.link}">${esc(n.title)}</a>` : esc(n.title)}</b><p>${n.html}</p></div></li>`).join('')}</ul>` : empty('Pas encore d\'actualité')}
-      </div>
+        ${news.length ? `<ul class="news">${news.map(n => `<li><span class="muted small">${esc(fmtDate(n.at, { day: 'numeric', month: 'short' }))}</span><div><b>${n.link ? `<a href="${n.link}">${esc(n.title)}</a>` : esc(n.title)}</b><p>${n.html}</p></div></li>`).join('')}</ul>` : ''}
+      </div>` : ''}
       <div class="card">
         <div class="card-head"><h2>${icon('trophy')} Classement provisoire</h2><a href="#/classement" class="link">Tout voir</a></div>
         ${top.length ? `<ol class="leader">${top.map(p => `<li class="${p.uid === me?.uid ? 'me' : ''}">${rankBadge(p.rank_general, 'season')}${userAvatar(p, 28)}<span class="grow">${esc(p.name)}</span><b ${countKey('home-g-' + p.uid, round1(p.general))}>${fmtPts(p.general)}</b><span class="muted small">pts</span></li>`).join('')}</ol>` : empty('Aucun participant')}

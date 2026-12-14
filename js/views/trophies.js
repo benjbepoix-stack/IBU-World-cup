@@ -1,6 +1,6 @@
 // Trophées de la saison : les titres de la ligue, provisoires pendant la saison, définitifs à la fin.
-import { esc, fmtM, fmtPts } from '../core/utils.js';
-import { picto, userAvatar, demoBadge, empty } from '../ui.js';
+import { esc, fmtM, fmtPts, fmtDate } from '../core/utils.js';
+import { picto, userAvatar, demoBadge, empty, rankBadge, avatar, flag, raceTitle } from '../ui.js';
 import { fmtChrono } from './minigame.js';
 
 const best = (list, score, min = 0) => {
@@ -44,6 +44,22 @@ export default {
       ${picto(t.pk, { size: 34, chip: true })}
       <span class="muted small">${t.title}</span>
       ${t.who ? `<div class="trophy-who">${userAvatar(t.who, 30)}<b>${esc(t.who.name)}</b></div><small>${t.value(t.who)}</small>` : '<b class="muted">À décerner</b>'}
-    </div>`).join('')}</div>` : empty('Pas encore de joueur', '')}`;
+    </div>`).join('')}</div>` : empty('Pas encore de joueur', '')}
+    ${recordsHtml(L)}`;
   },
 };
+
+// Records de la saison (déplacés depuis la page Classement) : biathlètes les plus rentables et meilleurs scores d'une course
+function recordsHtml(L) {
+  const userPerfs = [];
+  for (const r of L.validatedRaces) for (const p of L.participants) { const u = L.scores[r.id]?.users?.[p.uid]; if (u) userPerfs.push({ p, v: u.fantasy, r }); }
+  userPerfs.sort((a, b) => b.v - a.v);
+  const topAth = L.athleteList.map(a => ({ a, s: L.stats[a.id] })).filter(x => x.s?.points).sort((x, y) => y.s.points - x.s.points).slice(0, 5);
+  if (!topAth.length && !userPerfs.length) return '';
+  return `<div class="grid-2">
+      <div class="card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
+        ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
+      <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">participants</span></div>
+        ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
+    </div>`;
+}

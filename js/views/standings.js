@@ -36,6 +36,16 @@ function moves(L) {
 const moveHtml = (d, uid) => !d ? '' : `<span class="st-mv ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}" data-pop="mv-${esc(uid)}" data-v="${d}">${d > 0 ? '▲' + d : d < 0 ? '▼' + (-d) : ''}</span>`;
 
 // Gage du dernier : propositions des joueurs (classées par votes) puis choix final après le Grand-Bornand
+const gageSubmit = (f, fd, btn, c) => c.run(() => c.store.saveGage(gageFromForm(fd)), 'Proposition de gage enregistrée.', btn).then(() => { if (!f.dataset.dirty && f.closest('.modal')) c.closeModal(); });
+// Gage du dernier : une ligne sur la page, le détail (propositions, vote) dans une feuille
+function gageLine(L) {
+  const g = L.gage;
+  const last = L.byGeneral.length > 1 ? L.byGeneral[L.byGeneral.length - 1] : null;
+  const mine = gageText(L.me?.gage);
+  const title = g.final ? esc(g.final) : mine ? esc(mine) : (L.me ? 'Proposer ou voter' : 'Propositions');
+  return `<button type="button" class="card gage-line" data-action="gage-open">${picto('aim', { size: 22 })}
+    <span class="grow"><b>Gage du dernier · ${title}</b>${last ? `<small>Lanterne rouge actuelle : ${esc(last.name)}</small>` : ''}</span>${icon('chevron', 18)}</button>`;
+}
 function gageCard(L) {
   const g = L.gage;
   const last = L.byGeneral.length > 1 ? L.byGeneral[L.byGeneral.length - 1] : null;
@@ -115,29 +125,18 @@ export default {
     const top = L.byGeneral.slice(0, 5);
     const chart = progressChart(L, top);
 
-    // Meilleures équipes (valeur) et meilleures performances individuelles
-    // Meilleurs scores d'une course et biathlètes les plus rentables
-    const userPerfs = [];
-    for (const r of L.validatedRaces) for (const p of L.participants) { const u = L.scores[r.id]?.users?.[p.uid]; if (u) userPerfs.push({ p, v: u.fantasy, r }); }
-    userPerfs.sort((a, b) => b.v - a.v);
-    const topAth = L.athleteList.map(a => ({ a, s: L.stats[a.id] })).filter(x => x.s?.points).sort((x, y) => y.s.points - x.s.points).slice(0, 5);
-
     return `
     <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
     <div class="seg tabs">${tabs.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${globesLiveHtml(L)}
     <div class="card">${body}</div>
-    ${gageCard(L)}
+    ${gageLine(L)}
     <div class="card"><div class="card-head"><h2>${icon('bolt')} Progression du top 5</h2></div>${chart}</div>
-    <div class="grid-2">
-      <div class="card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
-        ${topAth.length ? `<ol class="leader">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 28)}<span class="grow">${esc(x.a.name)} ${flag(x.a.nation)}</span><b>${fmtPts(x.s.points)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-      <div class="card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">participants</span></div>
-        ${userPerfs.length ? `<ol class="leader">${userPerfs.slice(0, 5).map((x, i) => `<li>${rankBadge(i + 1)}${userAvatar(x.p, 28)}<span class="grow">${esc(x.p.name)}<br><span class="muted small">${esc(raceTitle(x.r))} · ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></span><b>${fmtPts(x.v)}</b></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-    </div>`;
+`;
   },
   actions: {
     tab: (el, c) => { tab = el.dataset.v; c.rerender(); },
+    'gage-open': (el, c) => c.openModal(gageCard(c.L).replace('class="card gage-card"', 'class="gage-card gage-sheet"'), { submits: { gage: gageSubmit } }, { sheet: true }),
     'see-team': (el, c) => {
       const L = c.L, p = L.participants.find(x => x.uid === el.dataset.uid);
       if (!p) return;
@@ -152,6 +151,6 @@ export default {
     },
   },
   submits: {
-    gage: (f, fd, btn, c) => c.run(() => c.store.saveGage(gageFromForm(fd)), 'Proposition de gage enregistrée.', btn),
+    gage: (...a) => gageSubmit(...a),
   },
 };
