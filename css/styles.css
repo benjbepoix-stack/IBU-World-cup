@@ -962,7 +962,8 @@ body.worlds .feature-banner.gold { box-shadow: 0 0 0 1.5px #e7c46a inset; }
 .pp-prev span.pp-see { right: 8px; top: 7px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; background: rgba(255, 255, 255, .92); color: #111; padding: 3px 9px; border-radius: 999px; }
 .preview-strip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 9px 14px; border: 0; border-radius: 999px; background: #ffd43b; color: #1a1a1a; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, .3); }
 /* Aperçu : la page telle que la voit un joueur (aucun bouton d'administration) */
-body.photo-preview .topbar [data-nav="admin"], body.photo-preview .dh-edit { display: none !important; }
+body.photo-preview .dh-edit { display: none !important; }
+body.photo-preview .topbar [data-nav="admin"] { visibility: hidden !important; }
 .preview-strip[hidden] { display: none; }
 .ps-stage { margin-top: 14px; }
 .ps-head { margin: 0 0 8px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -2719,7 +2720,14 @@ label.pl-btn { flex-direction: row; margin: 0; }
 .pl-tools .pl-btn { flex: 1 1 auto; }
 .pl-end { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
 /* Pendant le réglage : la page telle que la voit un joueur */
-body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo-live .preview-strip, body.photo-live .refresh-hint, body.photo-live .modal-close { display: none !important; }
+body.photo-live .dh-edit, body.photo-live .preview-strip, body.photo-live .refresh-hint, body.photo-live .modal-close { display: none !important; }
+/* Roue de l'administration masquée sans changer la hauteur de l'en-tête : la page reste au pixel près comme pour les joueurs */
+body.photo-live .topbar [data-nav="admin"] { visibility: hidden !important; }
+/* Repère de l'autre format (ordinateur / téléphone) : cadre pointillé, le reste un peu assombri */
+.pl-guide { position: absolute; overflow: hidden; pointer-events: none; }
+.pl-guide[hidden] { display: none; }
+.pl-guide i { position: absolute; border: 2px dashed rgba(255, 255, 255, .92); border-radius: 2px; box-shadow: 0 0 0 9999px rgba(6, 12, 20, .38), inset 0 0 0 1px rgba(0, 0, 0, .25); }
+.pl-guide b { position: absolute; padding: 3px 9px; border-radius: 99px; background: rgba(6, 12, 20, .72); color: #fff; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 
 /* Gros globe : noms des biathlètes sur une ligne (abrégés en « J. NOM » par fitNames si la place manque) */
 .gp-name b, .gp-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
