@@ -44,27 +44,30 @@ export default {
       ${picto(t.pk, { size: 34, chip: true })}
       <span class="muted small">${t.title}</span>
       ${t.who ? `<div class="trophy-who">${userAvatar(t.who, 30)}<b>${esc(t.who.name)}</b></div><small>${t.value(t.who)}</small>` : '<b class="muted">À décerner</b>'}
-    </div>`).join('')}</div>` : empty('Pas encore de joueur', '')}
-    ${recordsHtml(L)}`;
+    </div>`).join('')}</div>` : empty('Pas encore de joueur', '')}`;
   },
 };
 
-// Records de la saison (déplacés depuis la page Classement) : biathlètes les plus rentables et meilleurs scores d'une course
-function recordsHtml(L) {
+// Records de la saison : biathlètes les plus rentables (en bas de Mon équipe)
+// et meilleurs scores d'une course (en bas de Résultats).
+const nOf = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
+
+export function topAthletesCard(L) {
+  const topAth = L.athleteList.map(a => ({ a, s: L.stats[a.id] })).filter(x => x.s?.points).sort((x, y) => y.s.points - x.s.points).slice(0, 5);
+  if (!topAth.length) return '';
+  return `<div class="card rec-card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
+        <ol class="rec-list">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 32)}
+          <span class="rec-who"><b>${esc(x.a.name)}</b><small><span class="rec-what">${flag(x.a.nation)} ${esc(x.a.nation || '')} · ${nOf(x.s.races, 'course')}</span></small></span>
+          <span class="rec-pts"><b>${fmtPts(x.s.points)}</b></span></li>`).join('')}</ol></div>`;
+}
+
+export function bestRaceScoresCard(L) {
   const userPerfs = [];
   for (const r of L.validatedRaces) for (const p of L.participants) { const u = L.scores[r.id]?.users?.[p.uid]; if (u) userPerfs.push({ p, v: u.fantasy, r }); }
   userPerfs.sort((a, b) => b.v - a.v || a.r.start - b.r.start);
-  const topAth = L.athleteList.map(a => ({ a, s: L.stats[a.id] })).filter(x => x.s?.points).sort((x, y) => y.s.points - x.s.points).slice(0, 5);
-  if (!topAth.length && !userPerfs.length) return '';
-  const n = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
-  return `<div class="grid-2">
-      <div class="card rec-card"><div class="card-head"><h2>Biathlètes les plus rentables</h2><span class="muted small">points saison</span></div>
-        ${topAth.length ? `<ol class="rec-list">${topAth.map((x, i) => `<li>${rankBadge(i + 1)}${avatar(x.a, 32)}
-          <span class="rec-who"><b>${esc(x.a.name)}</b><small><span class="rec-what">${flag(x.a.nation)} ${esc(x.a.nation || '')} · ${n(x.s.races, 'course')}</span></small></span>
-          <span class="rec-pts"><b>${fmtPts(x.s.points)}</b></span></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-      <div class="card rec-card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">points Fantasy</span></div>
-        ${userPerfs.length ? `<ol class="rec-list">${userPerfs.slice(0, 5).map((x, i) => `<li class="${x.p.uid === L.me?.uid ? 'me' : ''}">${rankBadge(i + 1)}${userAvatar(x.p, 32)}
+  if (!userPerfs.length) return '';
+  return `<div class="card rec-card"><div class="card-head"><h2>Meilleurs scores d'une course</h2><span class="muted small">points Fantasy</span></div>
+        <ol class="rec-list">${userPerfs.slice(0, 5).map((x, i) => `<li class="${x.p.uid === L.me?.uid ? 'me' : ''}">${rankBadge(i + 1)}${userAvatar(x.p, 32)}
           <span class="rec-who"><b>${esc(x.p.name)}</b><small><span class="rec-what">${esc(raceTitle(x.r))}</span><span class="rec-date">· ${esc(fmtDate(x.r.start, { day: 'numeric', month: 'short' }))}</span></small></span>
-          <span class="rec-pts"><b>${fmtPts(x.v)}</b></span></li>`).join('')}</ol>` : empty('Aucune course validée')}</div>
-    </div>`;
+          <span class="rec-pts"><b>${fmtPts(x.v)}</b></span></li>`).join('')}</ol></div>`;
 }

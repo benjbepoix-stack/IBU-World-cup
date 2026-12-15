@@ -1,8 +1,9 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, hostLabel, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto } from '../ui.js';
+import { icon, hostLabel, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto, foldBtn } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 import { RESULT_REACTIONS } from '../core/store.js';
+import { bestRaceScoresCard } from './trophies.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
 // Mes résultats passent toujours en premier.
@@ -42,8 +43,22 @@ function listView(L) {
     const top = m.generalRank === 1;
     return `<span class="my-chips"><span class="mc f">${fmtPts(m.fantasy)} pts</span><span class="mc p ${m.money ? '' : 'zero'}">${m.u.predicted ? fmtM(m.money, true) : 'pas de prono'}</span><span class="mc r ${top ? 'top' : ''}">${top ? picto('crown', { size: 14 }) : ''}${ord(m.generalRank)}/${lg.list.length}</span></span>`;
   };
-  const card = (title, sub, list, st = null) => `<div class="card stage ${st?.championship ? 'champ' : ''}"><div class="stage-head"><div>${st ? `<p class="stage-kind">${stageKind(st)}</p>` : ''}<h2>${title}</h2><p class="muted small">${sub}</p></div></div>
-    <div class="race-list">${list.slice().reverse().map(r => {
+  // Totaux de l'étape par joueur (Fantasy, pronos, général) et mon rang sur l'étape
+  const stageTotals = list => {
+    const tot = {};
+    for (const r of list) { const lg = leagueOn(L, r); if (!lg) continue; for (const x of lg.list) { const t = tot[x.p.uid] ||= { f: 0, m: 0, g: 0, pr: false }; t.f += x.fantasy; t.m += x.money; t.g += x.general; t.pr ||= !!x.u.predicted; } }
+    const me = L.me && tot[L.me.uid];
+    return me ? { ...me, rank: 1 + Object.values(tot).filter(t => t.g > me.g).length, n: Object.keys(tot).length } : null;
+  };
+  // À l'arrivée sur la page, seule la dernière étape est développée
+  const keyOf = st => st?.id || 'hors-etape';
+  if (!openStages) openStages = new Set(stages[0] ? [keyOf(stages[0])] : []);
+  const card = (title, sub, list, st = null) => {
+    const k = keyOf(st), open = openStages.has(k);
+    const t = stageTotals(list);
+    const sum = !open && t ? `<span class="my-chips st-sum"><span class="mc f">${fmtPts(t.f)} pts</span><span class="mc p ${t.m ? '' : 'zero'}">${t.pr ? fmtM(t.m, true) + ' pronos' : 'pas de prono'}</span><span class="mc r ${t.rank === 1 ? 'top' : ''}">${t.rank === 1 ? picto('crown', { size: 14 }) : ''}${ord(t.rank)}/${t.n}</span></span>` : '';
+    return `<div class="card stage ${st?.championship ? 'champ' : ''} ${open ? '' : 'folded'}"><div class="stage-head" data-action="stage-toggle" data-stage="${esc(k)}"><div class="grow">${st ? `<p class="stage-kind">${stageKind(st)}</p>` : ''}<h2>${title}</h2><p class="muted small">${sub}</p>${sum}</div>${foldBtn(open, 'stage-toggle', 'l\'étape')}</div>
+    ${open ? `<div class="race-list">${list.slice().reverse().map(r => {
       const s = L.scores[r.id]?.summary;
       const a = s ? null : analyze(r, L.results[r.id], L.athletes);
       const w = s?.winnerId || a?.winnerId;
@@ -54,7 +69,8 @@ function listView(L) {
         <div class="grow"><b>${esc(raceTitle(r))}</b><span class="muted small">${esc(fmtDate(r.start, { day: 'numeric', month: 'short' }))} · ${winner}</span></div>
         ${m ? `<span class="rr-me my-chips"><span class="mc f">${fmtPts(m.fantasy)} pts</span><span class="mc p ${m.money ? '' : 'zero'}">${m.u.predicted ? fmtM(m.money, true) : 'pas de prono'}</span></span>` : ''}
         ${icon('chevron', 16)}</a>`;
-    }).join('')}</div></div>`;
+    }).join('')}</div>` : ''}</div>`;
+  };
   const html = stages.map(s => card(esc(stageTitle(s)), `${s.country ? flag(s.country) + ' ' + esc(NATIONS[s.country] || s.country) + ' · ' : ''}${s.done.length === s.races.length ? pl(s.races.length, 'course terminée', 'courses terminées') : `${s.done.length} sur ${pl(s.races.length, 'course')} ${s.done.length > 1 ? 'terminées' : 'terminée'}`}`, s.done, s)).join('')
     + (orphan.length ? card('Courses hors étape', '', orphan) : '');
 
@@ -74,7 +90,8 @@ function listView(L) {
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
     ${mine}
-    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}`;
+    ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}
+    ${bestRaceScoresCard(L)}`;
 }
 
 /* ------------------------------------------------------------- Pronostics */
@@ -249,11 +266,15 @@ function detailView(L, race, params) {
   return header + tabs + hints + body;
 }
 
+let openStages = null; // étapes développées (remis à zéro à chaque arrivée sur la page)
 let openRow = null;   // ligne de la ligue dépliée (gardée ouverte quand une réaction redessine la page)
 export default {
   actions: {
+    'stage-toggle': (el, c) => { const k = el.dataset.stage || el.closest('[data-stage]')?.dataset.stage; if (!k || !openStages) return; openStages.has(k) ? openStages.delete(k) : openStages.add(k); c.rerender(); },
     'result-react': (el, c) => { openRow = el.dataset.uid; c.store.reactResult(el.dataset.race, el.dataset.uid, el.dataset.e).catch(e => c.toast(e.message, 'error')); },
   },
+  // Arrivée depuis une autre page : seule la dernière étape est développée ; retour depuis une course : on garde l'état
+  enter() { if (!/^#\/resultats\//.test(document.getElementById('main')?.dataset.route || '')) openStages = null; },
   render({ L }, params) {
     const id = params[0];
     if (id) {
