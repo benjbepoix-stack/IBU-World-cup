@@ -4,7 +4,7 @@
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
-import { esc, fmtPts, fmtM, fmtDate, fmtHour, eventAnnounced, parisDayStart, parisMonday } from '../core/utils.js';
+import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart, parisMonday } from '../core/utils.js';
 import { FORMATS, NATIONS } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
@@ -202,26 +202,16 @@ function pageRecap(L, { force = false } = {}) {
     const step = (x, i) => x ? `<div class="p p${i + 1}${x.uid === meId ? ' me' : ''}" style="--d:${Math.round(podDelay[i])}ms">${i === 0 && x.pts > 0 ? '<span class="crown">👑</span>' : ''}${userAvatar(x, i === 0 ? 58 : 46)}<span class="nm">${esc(x.name)}</span><div class="step"><span class="rk">${i + 1}</span><span class="pt">${fmtPts(x.pts)} pts</span></div></div>` : '<div></div>';
     const dates = st.first && st.last ? (parisDayStart(st.first) === parisDayStart(st.last) ? fmtDate(st.first, { day: 'numeric', month: 'long' })
       : `${fmtDate(st.first, { day: 'numeric' })} – ${fmtDate(st.last, { day: 'numeric', month: 'long' })}`) : '';
-    // Mon étape : place, points, gains de pronos et écart avec le vainqueur
-    const mi = R.findIndex(x => x.uid === meId), mine = R[mi];
-    const meCard = mine ? `<div class="rc-me">
-        <div class="rc-me-rk"><b>${mi + 1}<sup>${mi ? 'e' : 'er'}</sup></b><small>sur ${R.length}</small></div>
-        <div class="rc-me-st">
-          <div><b>${fmtPts(mine.pts)}</b><small>points</small></div>
-          <div><b>${mine.pred > 0 ? '+' : ''}${fmtM(mine.pred)}</b><small>pronos</small></div>
-          <div><b>${mi ? '−' + fmtPts(Math.round((R[0].pts - mine.pts) * 10) / 10) : mi === 0 && R[1] ? '+' + fmtPts(Math.round((mine.pts - R[1].pts) * 10) / 10) : '—'}</b><small>${mi ? 'du 1er' : 'd\'avance'}</small></div>
-        </div></div>` : '';
     // Biathlète de l'étape : le plus de points Fantasy cumulés sur les courses de l'étape
     const tot = {};
     (st.races || []).forEach(r => Object.entries(L.scores?.[r.id]?.athletes || {}).forEach(([id, v]) => { tot[id] = (tot[id] || 0) + (Number(v?.total) || 0); }));
-    const [mvpId, mvpPts] = Object.entries(tot).sort((x, y) => y[1] - x[1])[0] || [];
-    const mvp = mvpId && L.athletes[mvpId] ? { id: mvpId, ...L.athletes[mvpId] } : null;
-    const mvpMine = mvp && (L.me?.roster || []).some(x => x.id === mvp.id);
-    const mvpHtml = mvp && mvpPts > 0 ? `<div class="rc-mvp">${avatar(mvp, 44)}<span class="grow"><small class="rc-k">Biathlète de l'étape</small><b>${esc(mvp.name)} ${flag(mvp.nation)}</b>${mvpMine ? '<span class="rc-tag">Dans ton équipe</span>' : ''}</span><span class="rc-mvp-pt"><b>${fmtPts(Math.round(mvpPts * 10) / 10)}</b><small>pts</small></span></div>` : '';
+    const mine = new Set((L.me?.roster || []).map(x => x.id));
+    const mvpOf = g => { const [id, pts] = Object.entries(tot).filter(([i]) => L.athletes[i]?.gender === g).sort((x, y) => y[1] - x[1])[0] || []; return id && pts > 0 ? { a: { id, ...L.athletes[id] }, pts } : null; };
+    const mvpRow = (v, lbl) => v ? `<div class="rc-mvp">${avatar(v.a, 44)}<span class="grow"><small class="rc-k">${lbl}</small><b>${esc(v.a.name)} ${flag(v.a.nation)}</b>${mine.has(v.a.id) ? '<span class="rc-tag">Dans ton équipe</span>' : ''}</span><span class="rc-mvp-pt"><b>${fmtPts(Math.round(v.pts * 10) / 10)}</b><small>pts</small></span></div>` : '';
+    const mvpHtml = mvpRow(mvpOf('M'), 'Homme de l\'étape') + mvpRow(mvpOf('F'), 'Femme de l\'étape');
     body += `<div class="rc-head"><p class="sty-eyebrow">Étape terminée · ${ls.races} course${ls.races > 1 ? 's' : ''}</p>
         <h1>Bilan de ${esc(stageTitle(st))}</h1>
         ${dates ? `<p class="rc-dates">${st.country ? flag(st.country) + ' ' : ''}${esc(dates)}</p>` : ''}</div>
-      ${meCard}
       <div class="rc-board"><p class="rc-k">Classement de l'étape</p>
         ${top.length >= 2 ? `<div class="sty-podium reveal">${step(top[1], 1)}${step(top[0], 0)}${step(top[2], 2)}</div>` : ''}
         ${R.length > (top.length >= 2 ? 3 : 0) ? `<ol class="sty-rest reveal">${R.slice(top.length >= 2 ? 3 : 0).map((x, k) => { const i = k + (top.length >= 2 ? 3 : 0); return `<li class="${x.uid === meId ? 'me' : ''}" style="--d:${Math.round((m - 1 - k) * gap)}ms"><span class="rk">${i + 1}</span>${userAvatar(x, 28)}<span class="grow">${esc(x.name)}</span><b>${fmtPts(x.pts)} pts</b></li>`; }).join('')}</ol>` : ''}
