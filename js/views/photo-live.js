@@ -3,7 +3,7 @@
 // Bandeau d'un onglet et accueil d'un stade : la page elle-même. Pop-up d'un stade : la vraie pop-up, 1re page.
 import { esc } from '../core/utils.js';
 import { PHOTOS } from '../config/photos.js';
-import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, POPUP_SUFFIX } from '../core/photo-frame.js';
+import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, visibleRegion, refFrames, POPUP_SUFFIX } from '../core/photo-frame.js';
 import { icon } from '../ui.js';
 import { openStory } from './story.js';
 
@@ -33,22 +33,44 @@ function paint() {
   if (t?.img && t.img.getAttribute('style') !== ls.img) t.img.setAttribute('style', ls.img);
   if (t?.bg && t.bg.getAttribute('style') !== ls.bg) t.bg.setAttribute('style', ls.bg);
   const ui = live.ui; if (!ui) return;
+  guide(t);
   ui.querySelector('#pl-range').value = Math.round(live.z * 100);
   ui.querySelector('#pl-zv').textContent = `${Math.round(live.z * 100)} %`;
   ui.querySelector('#pl-orig').hidden = !live.src;
+}
+
+// Bandeau d'une page : l'autre format (ordinateur vu d'un téléphone, téléphone vu d'un ordinateur) a une autre
+// proportion et montre donc une autre partie de la photo. Un cadre pointillé l'indique, assombri autour.
+const wide = () => window.innerWidth >= 900;
+function guide(t) {
+  const el = live.ui.querySelector('.pl-guide'), box = el.querySelector('i');
+  const r = t?.box.getBoundingClientRect();
+  if (live.popup || !live.nat || !r?.width || live.z < 1) { el.hidden = true; return; }
+  const refs = refFrames(live.route === 'accueil', r.height), o = wide() ? refs.phone : refs.pc;
+  const { w, h } = live.nat, cur = visibleRegion(w, h, r.width, r.height, live.x, live.y, live.z), oth = visibleRegion(w, h, o.W, o.H, live.x, live.y, live.z);
+  const L = cur.l + oth.x0 * cur.S, T = cur.t + oth.y0 * cur.S, R = cur.l + oth.x1 * cur.S, B = cur.t + oth.y1 * cur.S;
+  // L'autre format montre au moins tout ce qui est à l'écran : rien à signaler
+  if (L <= 1 && T <= 1 && R >= r.width - 1 && B >= r.height - 1) { el.hidden = true; return; }
+  el.hidden = false;
+  el.setAttribute('style', `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`);
+  box.setAttribute('style', `left:${L}px;top:${T}px;width:${R - L}px;height:${B - T}px`);
+  const lb = el.querySelector('b');
+  lb.textContent = `Visible sur ${o.label}`;
+  lb.setAttribute('style', `left:${Math.max(8, Math.min(L + 8, r.width - 150))}px;top:${Math.max(8, Math.min(T + 8, r.height - 30))}px`);
 }
 
 // Taille réelle de l'image : le déplacement suit le doigt au pixel près
 function loadNat() {
   live.nat = null;
   const f = photoFrame(live.c.store.league().settings, live.k, { draft: live }); if (!f.src) return;
-  const i = new Image(), cur = live; i.onload = () => { if (live === cur) live.nat = { w: i.naturalWidth, h: i.naturalHeight }; }; i.src = f.src;
+  const i = new Image(), cur = live; i.onload = () => { if (live === cur) { live.nat = { w: i.naturalWidth, h: i.naturalHeight }; paint(); } }; i.src = f.src;
 }
 
 function barHtml() {
   const stage = live.k.startsWith('stage:');
   const what = live.popup ? 'photo de la pop-up' : stage ? 'photo de l\'accueil' : 'bandeau de la page';
-  return `<div class="pl-touch" aria-label="Zone de réglage de la photo"></div>
+  return `<div class="pl-guide" hidden aria-hidden="true"><i></i><b></b></div>
+  <div class="pl-touch" aria-label="Zone de réglage de la photo"></div>
   <div class="pl-bar" role="dialog" aria-label="Régler la photo">
     <p class="pl-title"><b>${esc(live.label)}</b> · ${what}<br><span>Glissez n'importe où · pincez pour zoomer</span></p>
     <div class="pl-zoom"><button type="button" class="pl-btn round" data-pl="z" data-d="-1" aria-label="Élargir">−</button>
@@ -126,8 +148,8 @@ async function save(btn) {
   const ok = await c.run(async () => {
     // Nouvelle photo d'accueil : on n'enregistre que la partie cadrée, en haute définition
     if (L.fresh && src) {
-      const r = target().box.getBoundingClientRect();
-      if (z >= 1) ({ custom: src, pos, zoom } = await bakeFrame(src, { W: r.width, H: r.height, x, y, z }));
+      const r = target().box.getBoundingClientRect(), refs = refFrames(true, r.height);
+      if (z >= 1) ({ custom: src, pos, zoom } = await bakeFrame(src, { W: r.width, H: r.height, x, y, z }, { others: [refs.phone, refs.pc] }));
       else src = await recompress(src);
     }
     if (stageKey) await c.store.admin.saveStagePhoto(stageKey, src ? { pos, zoom, custom: src } : null);
