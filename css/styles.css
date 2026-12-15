@@ -2726,3 +2726,12 @@ body.photo-live .topbar [data-nav="admin"], body.photo-live .dh-edit, body.photo
 
 /* Accueil : le même écart entre tous les cadres */
 section.sheet > * { margin-top: 0; margin-bottom: 0; }
+
+/* Stage winner : le compte à rebours de verrouillage sur sa propre ligne */
+.sw-lockline { display: block; margin-top: 2px; }
+
+/* Résultats : étapes repliables (seule la dernière est développée à l'arrivée) */
+.card.stage .stage-head { cursor: pointer; gap: 10px; align-items: center; -webkit-tap-highlight-color: transparent; }
+.card.stage .stage-head .fold-btn { align-self: center; }
+.card.stage.folded .stage-head { padding-bottom: 16px; }
+.st-sum { margin-top: 9px; }

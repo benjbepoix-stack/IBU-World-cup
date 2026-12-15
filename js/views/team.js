@@ -2,6 +2,7 @@ import { esc, fmtM, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
 import { swBadge, stageTitle, countdownEl, icon, avatar, flag, empty, demoBadge, picto, stageHistoryHtml } from '../ui.js';
 import { tradeActions } from './athlete-modal.js';
+import { topAthletesCard } from './trophies.js';
 
 // Stage winners : un homme et une femme de son équipe, points multipliés sur l'étape.
 // Un seul bouton : il fait passer la liste des joueurs en mode sélection (on touche un homme et une femme),
@@ -26,7 +27,7 @@ export function stageWinnerCard(L) {
     const missing = picking ? [!swDraft.M && 'un homme', !swDraft.F && 'une femme'].filter(Boolean) : [];
     const line = picking
       ? (missing.length ? `Touche ${missing.join(' et ')} dans ta liste ci-dessous.` : 'Choix complet : appuie sur Valider pour enregistrer.')
-      : `<b>${esc(stageTitle(next.stage))}</b> · points ×${esc(k)} · verrouillage dans ${countdownEl(next.stage.first, L.now)}`;
+      : `<b>${esc(stageTitle(next.stage))}</b> · points ×${esc(k)}<span class="sw-lockline">Verrouillage dans ${countdownEl(next.stage.first, L.now)}</span>`;
     const label = picking ? 'Valider' : has.M || has.F ? 'Modifier' : 'Choisir';
     return `<div class="card sw-card ${picking ? 'picking' : ''}">
       <div class="card-head"><h2>${icon('bolt')} Stage winners</h2><button type="button" class="btn sm ${picking || !(has.M && has.F) ? 'primary' : ''}" data-action="sw-mode">${label}</button></div>
@@ -96,7 +97,8 @@ export default {
       <div class="card"><div class="card-head"><h2>Hommes <span class="muted">${me.men}/${L.settings.maxMen}</span></h2></div><div class="roster">${slot('M', L.settings.maxMen)}</div></div>
       <div class="card"><div class="card-head"><h2>Femmes <span class="muted">${me.women}/${L.settings.maxWomen}</span></h2></div><div class="roster">${slot('F', L.settings.maxWomen)}</div></div>
     </div>
-    <div class="card"><div class="card-head"><h2>${picto('flag', { size: 22 })} Mon équipe étape par étape</h2></div>${stageHistoryHtml(L, me)}</div>`;
+    <div class="card"><div class="card-head"><h2>${picto('flag', { size: 22 })} Mon équipe étape par étape</h2></div>${stageHistoryHtml(L, me)}</div>
+    ${topAthletesCard(L)}`;
   },
   enter(c) { swCtx = c; if (swDraft) swStop(); },
   actions: {

@@ -148,7 +148,7 @@ export default {
 
 
     return `
-    <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>${esc(L.settings.leagueName)}</h1></div></section>
+    <section class="page-head"><div><p class="eyebrow">Classements ${demoBadge(L)}</p><h1>Classement</h1></div></section>
     <div class="seg tabs fit">${tabs.map(([k, l, short]) => `<button class="${tab === k ? 'active' : ''}" data-action="tab" data-v="${k}">${tabLabel(l, short)}</button>`).join('')}</div>
     ${globesLiveHtml(L)}
     <div class="card">${body}</div>
