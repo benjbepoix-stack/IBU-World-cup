@@ -63,6 +63,24 @@ window.addEventListener('hashchange', e => {
   swBlocked();
 }, true);
 
+// Équipe d'un autre joueur (fiche ouverte depuis Classement) : mêmes cartes que Mon équipe, sans vente ni sélection
+export function rosterViewHtml(L, p) {
+  const wr = id => L.wcRank?.[id] || Infinity;
+  const col = (g, max, label) => {
+    const list = p.roster.filter(x => x.athlete?.gender === g).sort((a, b) => wr(a.id) - wr(b.id) || (b.athlete.price || 0) - (a.athlete.price || 0));
+    const cards = list.map(x => {
+      const a = x.athlete, diff = (a.price || 0) - (x.boughtPrice || 0);
+      return `<div class="roster-card" data-action="open-athlete" data-id="${esc(x.id)}">
+        ${avatar(a, 38)}
+        <div class="grow"><b>${esc(a.name)}</b>${swBadge(L, p.uid, x.id)}<span class="muted small">${flag(a.nation)} ${esc(a.nation)} · <span class="${diff > 0 ? 'pos' : diff < 0 ? 'neg' : ''}">${fmtM(a.price)}</span></span></div>
+      </div>`;
+    });
+    for (let i = list.length; i < max; i++) cards.push(`<div class="roster-card empty-slot"><span class="avatar dashed" style="--s:46px">${icon('plus', 18)}</span><div class="grow"><b>Place libre</b></div></div>`);
+    return `<div class="card"><div class="card-head"><h2>${label} <span class="muted">${list.length}/${max}</span></h2></div><div class="roster">${cards.join('')}</div></div>`;
+  };
+  return `<div class="grid-2">${col('M', L.settings.maxMen, 'Hommes')}${col('F', L.settings.maxWomen, 'Femmes')}</div>`;
+}
+
 export default {
   render({ L }) {
     const me = L.me;

@@ -4,11 +4,11 @@
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
-import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart, photoStage } from '../core/utils.js';
-import { FORMATS, NATIONS, HOST_NATION_FROM, HOME_NATION } from '../core/defaults.js';
+import { esc, fmtPts, fmtM, fmtDate, fmtHour, eventAnnounced, parisDayStart, parisMonday } from '../core/utils.js';
+import { FORMATS, NATIONS } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
-import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, rankBadge, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
+import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
 import { globesLiveHtml } from './globes-live.js';
 import { pageMercato } from './mercato-popup.js';
 import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine, specialLine } from './minigame.js';
@@ -195,14 +195,38 @@ function pageRecap(L, { force = false } = {}) {
   if (!showRecap && !showWeekly) return null;
   let body = '';
   if (showRecap) {
-    const R = ls.ranking, top = R.slice(0, 3);
+    const R = ls.ranking, top = R.slice(0, 3), st = ls.stage, meId = L.me?.uid;
     // Dévoilement façon podium : la liste apparaît du dernier au 4e, puis la 3e, la 2e et enfin la 1re marche
     const m = Math.max(0, R.length - (top.length >= 2 ? 3 : 0)), gap = Math.min(140, 900 / Math.max(1, m));
     const podDelay = [m * gap + 900, m * gap + 450, m * gap];   // 1re, 2e, 3e marche
-    const step = (x, i) => x ? `<div class="p p${i + 1}${x.uid === L.me?.uid ? ' me' : ''}" style="--d:${Math.round(podDelay[i])}ms">${i === 0 && x.pts > 0 ? '<span class="crown">👑</span>' : ''}${userAvatar(x, i === 0 ? 62 : 50)}<span class="nm">${esc(x.name)}</span><div class="step"><span class="rk">${i + 1}</span><span class="pt">${fmtPts(x.pts)} pts</span></div></div>` : '<div></div>';
-    body += `<h1>Bilan de ${esc(stageTitle(ls.stage))}</h1>
-      ${top.length >= 2 ? `<div class="sty-podium reveal">${step(top[1], 1)}${step(top[0], 0)}${step(top[2], 2)}</div>` : ''}
-      <ol class="sty-rest reveal">${R.slice(top.length >= 2 ? 3 : 0).map((x, k) => { const i = k + (top.length >= 2 ? 3 : 0); return `<li class="${x.uid === L.me?.uid ? 'me' : ''}" style="--d:${Math.round((m - 1 - k) * gap)}ms"><span class="rk">${rankBadge(i + 1)}</span>${userAvatar(x, 28)}<span class="grow">${esc(x.name)}</span><b>${fmtPts(x.pts)} pts</b></li>`; }).join('')}</ol>`;
+    const step = (x, i) => x ? `<div class="p p${i + 1}${x.uid === meId ? ' me' : ''}" style="--d:${Math.round(podDelay[i])}ms">${i === 0 && x.pts > 0 ? '<span class="crown">👑</span>' : ''}${userAvatar(x, i === 0 ? 58 : 46)}<span class="nm">${esc(x.name)}</span><div class="step"><span class="rk">${i + 1}</span><span class="pt">${fmtPts(x.pts)} pts</span></div></div>` : '<div></div>';
+    const dates = st.first && st.last ? (parisDayStart(st.first) === parisDayStart(st.last) ? fmtDate(st.first, { day: 'numeric', month: 'long' })
+      : `${fmtDate(st.first, { day: 'numeric' })} – ${fmtDate(st.last, { day: 'numeric', month: 'long' })}`) : '';
+    // Mon étape : place, points, gains de pronos et écart avec le vainqueur
+    const mi = R.findIndex(x => x.uid === meId), mine = R[mi];
+    const meCard = mine ? `<div class="rc-me">
+        <div class="rc-me-rk"><b>${mi + 1}<sup>${mi ? 'e' : 'er'}</sup></b><small>sur ${R.length}</small></div>
+        <div class="rc-me-st">
+          <div><b>${fmtPts(mine.pts)}</b><small>points</small></div>
+          <div><b>${mine.pred > 0 ? '+' : ''}${fmtM(mine.pred)}</b><small>pronos</small></div>
+          <div><b>${mi ? '−' + fmtPts(Math.round((R[0].pts - mine.pts) * 10) / 10) : mi === 0 && R[1] ? '+' + fmtPts(Math.round((mine.pts - R[1].pts) * 10) / 10) : '—'}</b><small>${mi ? 'du 1er' : 'd\'avance'}</small></div>
+        </div></div>` : '';
+    // Biathlète de l'étape : le plus de points Fantasy cumulés sur les courses de l'étape
+    const tot = {};
+    (st.races || []).forEach(r => Object.entries(L.scores?.[r.id]?.athletes || {}).forEach(([id, v]) => { tot[id] = (tot[id] || 0) + (Number(v?.total) || 0); }));
+    const [mvpId, mvpPts] = Object.entries(tot).sort((x, y) => y[1] - x[1])[0] || [];
+    const mvp = mvpId && L.athletes[mvpId] ? { id: mvpId, ...L.athletes[mvpId] } : null;
+    const mvpMine = mvp && (L.me?.roster || []).some(x => x.id === mvp.id);
+    const mvpHtml = mvp && mvpPts > 0 ? `<div class="rc-mvp">${avatar(mvp, 44)}<span class="grow"><small class="rc-k">Biathlète de l'étape</small><b>${esc(mvp.name)} ${flag(mvp.nation)}</b>${mvpMine ? '<span class="rc-tag">Dans ton équipe</span>' : ''}</span><span class="rc-mvp-pt"><b>${fmtPts(Math.round(mvpPts * 10) / 10)}</b><small>pts</small></span></div>` : '';
+    body += `<div class="rc-head"><p class="sty-eyebrow">Étape terminée · ${ls.races} course${ls.races > 1 ? 's' : ''}</p>
+        <h1>Bilan de ${esc(stageTitle(st))}</h1>
+        ${dates ? `<p class="rc-dates">${st.country ? flag(st.country) + ' ' : ''}${esc(dates)}</p>` : ''}</div>
+      ${meCard}
+      <div class="rc-board"><p class="rc-k">Classement de l'étape</p>
+        ${top.length >= 2 ? `<div class="sty-podium reveal">${step(top[1], 1)}${step(top[0], 0)}${step(top[2], 2)}</div>` : ''}
+        ${R.length > (top.length >= 2 ? 3 : 0) ? `<ol class="sty-rest reveal">${R.slice(top.length >= 2 ? 3 : 0).map((x, k) => { const i = k + (top.length >= 2 ? 3 : 0); return `<li class="${x.uid === meId ? 'me' : ''}" style="--d:${Math.round((m - 1 - k) * gap)}ms"><span class="rk">${i + 1}</span>${userAvatar(x, 28)}<span class="grow">${esc(x.name)}</span><b>${fmtPts(x.pts)} pts</b></li>`; }).join('')}</ol>` : ''}
+      </div>
+      ${mvpHtml}`;
   }
   if (showWeekly) body += `<div class="sty-weekly">${weeklyCardHtml(L)}</div>`;
   return { key: 'bilan', label: showRecap ? `${picto('trophy', { size: 18 })} Étape précédente` : `${picto('star', { size: 18 })} La semaine`, html: `<div class="sty-center top">${body}</div>`,
@@ -260,49 +284,75 @@ export function pageGlobes(L, { force = false } = {}) {
 
 // « Sortez les calculettes » : les subtilités du barème, présentées par Anne-Sophie.
 // Affichée à chaque ouverture de la pop-up (demande de Benjamin du 11/12/2026).
+// Depuis le 15/12/2026 : seulement les spécificités de l'étape du week-end qui arrive.
 // Les valeurs viennent des barèmes en vigueur (administration), pas de chiffres écrits en dur.
 const fr = v => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
 const sgn = v => (Number(v) < 0 ? '−' : '+') + fr(Math.abs(Number(v)));
-// Règle de la semaine : mise en avant en tête de la rubrique pendant la semaine où elle s'applique
-// (même calendrier que les annonces d'événements : à partir du lundi de la semaine de l'étape).
+// Étape du week-end qui arrive : bascule le lundi (0 h, Paris) qui suit la fin d'une étape.
+// Avant la 1re étape, la 1re ; après la dernière étape de la saison, plus rien.
 const aLieu = l => /^Le /.test(l) ? 'au ' + l.slice(3) : /^Les /.test(l) ? 'aux ' + l.slice(4) : 'à ' + l;
-function weekRule(L) {
+const mondayAfter = t => parisDayStart(parisMonday(t) + 7.5 * 86400e3);
+export function weekendStage(L) {
+  return (L.stageList || []).find(s => !s.summer && s.first && s.last && L.now < mondayAfter(s.last)) || null;
+}
+const dayOf = t => fmtDate(t, { weekday: 'short', day: 'numeric' }).replace('.', '');
+const listFr = l => l.length < 2 ? (l[0] || '') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`;
+// Règle phare de l'étape (carte dorée) : Français au Grand-Bornand, Mondiaux, finale ou nation hôte
+function stageRule(L, st) {
   const S = L.scoring || {}, T = L.settings || {};
   const kSW = Number(S.stageWinnerCoef) || 1, kHome = Number(T.homeStageCoef) || 1;
-  const e = upcomingEvent(L);
-  if (e?.cls === 'home') return { id: e.id, v: `×${fr(kHome)}`, title: `Français ×${fr(kHome)} ${esc(aLieu(e.stage.location || 'Le Grand-Bornand'))}`,
+  const where = esc(aLieu(st.location || stageTitle(st)));
+  if (st.home) return { v: `×${fr(kHome)}`, title: `Français ×${fr(kHome)} ${where}`,
     text: `Sur toute l'étape, chaque biathlète français rapporte ${fr(kHome)} fois ses points Fantasy. En stage winner, un Français vaut même ×${fr(kHome * kSW)}.` };
-  if (e?.cls === 'worlds') return { id: e.id, v: `×${fr(T.championshipCoef)}`, title: `Mondiaux : points ×${fr(T.championshipCoef)}`,
+  if (st.championship) return { v: `×${fr(T.championshipCoef)}`, title: `Mondiaux : points ×${fr(T.championshipCoef)}`,
     text: `Tous les points Fantasy sont multipliés par ${fr(T.championshipCoef)} et les gains de pronostics par ${fr(T.championshipPredCoef)}. Un prono à 1 M en vaut ${fr(T.championshipPredCoef)}, soit ${fr(T.championshipPredCoef * (Number(T.generalPredictionWeight) || 0))} points au général.` };
-  if (e?.cls === 'finale') return { id: e.id, v: `×${fr(T.finalePredCoef)}`, title: `Finale : pronostics ×${fr(T.finalePredCoef)}`,
+  if (st.finale) return { v: `×${fr(T.finalePredCoef)}`, title: `Finale : pronostics ×${fr(T.finalePredCoef)}`,
     text: `Sur la dernière étape, chaque gain de pronostic compte double. C'est le moment de rattraper ton retard au général.` };
-  // Sinon : nation hôte de l'étape de la semaine (règle en vigueur depuis le 8 décembre)
-  const st = photoStage(L.stageList || [], L.now), k = Number(T.hostNationCoef) || 1;
-  if (st?.country && k !== 1 && st.last > L.now && st.first >= HOST_NATION_FROM && st.country !== HOME_NATION)
-    return { id: 'hote-' + st.id, v: `×${fr(k)}`, title: `${esc(NATIONS[st.country] || st.country)} ×${fr(k)} ${esc(aLieu(st.location || stageTitle(st)))}`,
-      text: `Pays hôte de l'étape : ses biathlètes rapportent ${fr(k)} fois leurs points Fantasy cette semaine.` };
+  if (st.host && st.country) return { v: `×${fr(st.host)}`, title: `${esc(NATIONS[st.country] || st.country)} ×${fr(st.host)} ${where}`,
+    text: `Pays hôte de l'étape : ses biathlètes rapportent ${fr(st.host)} fois leurs points Fantasy ce week-end.` };
   return null;
 }
-export function pageCalc(L) {
-  const wk = weekRule(L);
+// Ce qui compte pour les courses de l'étape, format par format (valeurs lues dans les barèmes en vigueur)
+function stageRules(L, st) {
   const S = L.scoring || {}, T = L.settings || {}, C = S.coef || {};
-  const kSW = Number(S.stageWinnerCoef) || 1, kHome = Number(T.homeStageCoef) || 1, W = Number(T.generalPredictionWeight) || 0;
-  const rules = [
-    [sgn(S.bonusWin), 'Les paliers ne s\'additionnent pas', `Victoire ${sgn(S.bonusWin)}, podium ${sgn(S.bonusPodium)}, top 10 ${sgn(S.bonusTop10)}, top 20 ${sgn(S.bonusTop20)} : seul le plus haut compte, en plus des points de la place.`],
-    [`${sgn(S.bonusClean)} / ${sgn(S.penaltyMiss)}`, 'Le tir pèse lourd', `Un sans-faute rapporte ${sgn(S.bonusClean)}, chaque balle manquée coûte ${fr(Math.abs(S.penaltyMiss))}, un abandon ${fr(Math.abs(S.penaltyDNF))}.`],
-    [sgn(S.bonusWinClean), 'Les exploits', `Victoire sans faute, meilleur skieur et meilleur tireur à la fois, remontée d'au moins ${fr(S.pursuitGainThreshold)} places en poursuite : ${sgn(S.bonusWinClean)} chacun.`],
-    [`×${fr(C.individual)}`, 'Tous les formats ne se valent pas', `Individuel et mass-start ×${fr(C.individual)}, relais ×${fr(C.relay)}, relais mixte simple ×${fr(C.singleMixed)}. Sprint et poursuite ×1.`],
-    ['½ + ½', 'Relais : moitié-moitié', 'La moitié des points vient du classement de l\'équipe, l\'autre moitié du relais de ton biathlète (son temps et son tir).'],
-    [`×${fr(kSW * kHome)}`, 'Les multiplicateurs se cumulent', `Stage winner ×${fr(kSW)}, nation hôte ×${fr(T.hostNationCoef)}, Français ×${fr(kHome)} au Grand-Bornand, Mondiaux ×${fr(T.championshipCoef)}. Un Français stage winner au Grand-Bornand vaut ×${fr(kSW * kHome)}.`],
-    ['0', 'Équipe incomplète, zéro point', `Sans tes ${T.maxMen} hommes et ${T.maxWomen} femmes au départ, aucun point Fantasy sur la course. Les gains de pronos restent acquis.`],
-    [`×${fr(W)}`, `1 M de prono = ${fr(W)} points`, `Les gains de pronostics remplissent ton budget et comptent ×${fr(W)} au général. Ils sont doublés aux Mondiaux (×${fr(T.championshipPredCoef)}) et à la finale (×${fr(T.finalePredCoef)}).`],
-  ];
+  const kSW = Number(S.stageWinnerCoef) || 1;
+  const races = (st.races || []).filter(r => r.status !== 'cancelled' && r.start);
+  const byF = {};
+  races.forEach(r => (byF[r.format] ||= []).push(r));
+  const days = f => { const d = [...new Set(byF[f].map(r => dayOf(r.start)))]; return listFr(d); };
+  const k = f => `×${fr(C[f] ?? 1)}`;
+  const out = [];
+  const nxt = st.first > L.now;
+  out.push([`×${fr(kSW)}`, 'Tes stage winners', nxt
+    ? `Un homme et une femme de ton équipe, points ×${fr(kSW)} sur tout le week-end. À choisir dans Équipe avant le premier départ (${dayOf(st.first)} ${fmtHour(st.first)}).`
+    : `Ton homme et ta femme choisis rapportent ×${fr(kSW)} sur tout le week-end.`]);
+  if (byF.sprint) out.push([sgn(S.bonusClean), `Sprint · ${days('sprint')}`, `Deux tirs seulement : chaque balle manquée coûte ${fr(Math.abs(S.penaltyMiss))} et un sans-faute rapporte ${sgn(S.bonusClean)}. Le classement donne aussi l'ordre de départ de la poursuite.`]);
+  if (byF.pursuit) out.push([sgn(S.bonusWinClean), `Poursuite · ${days('pursuit')}`, `Remonter d'au moins ${fr(S.pursuitGainThreshold)} places depuis sa place de départ rapporte ${sgn(S.bonusWinClean)}. Un biathlète parti loin peut rapporter gros.`]);
+  if (byF.individual) out.push([k('individual'), `Individuel · ${days('individual')}`, `Points ×${fr(C.individual)}. Quatre tirs, vingt balles : chaque faute coûte ${fr(Math.abs(S.penaltyMiss))}, le sans-faute vaut de l'or.`]);
+  if (byF.shortIndividual) out.push([k('shortIndividual'), `Individuel court · ${days('shortIndividual')}`, `Quatre tirs sur une course courte : chaque faute coûte ${fr(Math.abs(S.penaltyMiss))}.`]);
+  if (byF.mass) out.push([k('mass'), `Mass-start · ${days('mass')}`, `Points ×${fr(C.mass)}, mais seulement 30 partants : un biathlète qui n'est pas au départ ne rapporte rien.`]);
+  const rel = ['relay', 'mixedRelay', 'singleMixed'].filter(f => byF[f]);
+  if (rel.length) {
+    const lbl = rel.map(f => FORMATS[f].label).join(', ');
+    const coefs = [...new Set(rel.map(f => fr(C[f] ?? 1)))];
+    out.push([`×${coefs.join('/')}`, `${lbl} · ${listFr([...new Set(rel.flatMap(f => byF[f].map(r => dayOf(r.start))))])}`, `Points ×${coefs.join(' ou ×')}. Moitié classement de l'équipe, moitié relais de ton biathlète (son temps et son tir).`]);
+  }
+  const sp = Object.entries(L.minigame?.specialDays || {}).find(([d]) => races.some(r => new Date(r.start).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }) === d));
+  if (sp) out.push(['×2', 'Tir du jour spécial', `Le ${fmtDate(Date.parse(sp[0] + 'T12:00:00Z'), { weekday: 'long', day: 'numeric', month: 'long' })} : cibles plus petites, points ×2.`]);
+  return out;
+}
+export function pageCalc(L) {
+  const st = weekendStage(L);
+  if (!st) return null;
+  const wk = stageRule(L, st), rules = stageRules(L, st);
+  const dates = st.first && st.last ? (parisDayStart(st.first) === parisDayStart(st.last) ? fmtDate(st.first, { day: 'numeric', month: 'long' })
+    : `${fmtDate(st.first, { day: 'numeric' })} – ${fmtDate(st.last, { day: 'numeric', month: 'long' })}`) : '';
   return { key: 'calc', label: `${icon('target', 18)} Sortez les calculettes`, html: `
     <div class="sty-center top">
       <div class="calc-hero"><img src="assets/photos/anne-sophie.webp" alt="Anne-Sophie" loading="lazy" decoding="async">
         <div class="calc-hero-t"><p class="sty-eyebrow">La rubrique d'Anne-Sophie</p><h1>Sortez les calculettes</h1></div></div>
-      <p class="sty-lead">Les petites règles qui font les grosses différences au classement.</p>
-      ${wk ? `<div class="calc-week"><span class="calc-v">${wk.v}</span><span class="grow"><small class="calc-week-k">Cette semaine</small><b>${wk.title}</b><small>${esc(wk.text)}</small></span></div>` : ''}
+      <p class="calc-stage"><b>${st.country ? flag(st.country) + ' ' : ''}Ce week-end ${esc(aLieu(st.location || stageTitle(st)))}</b>${dates ? `<small>${esc(dates)}</small>` : ''}</p>
+      ${wk ? `<div class="calc-week"><span class="calc-v">${wk.v}</span><span class="grow"><small class="calc-week-k">La règle de l'étape</small><b>${wk.title}</b><small>${esc(wk.text)}</small></span></div>` : ''}
       <ul class="calc-rules">${rules.map(([v, b, s]) => `<li><span class="calc-v">${v}</span><span class="grow"><b>${esc(b)}</b><small>${esc(s)}</small></span></li>`).join('')}</ul>
     </div>`, };
 }

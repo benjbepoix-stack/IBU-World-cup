@@ -2,6 +2,8 @@ import { gageText } from '../core/defaults.js';
 import { esc, fmtM, fmtPts, fmtDate, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
 import { globesLiveHtml } from './globes-live.js';
+import { rosterViewHtml } from './team.js';
+import { tradeActions } from './athlete-modal.js';
 import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, fitName, fitNames, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
@@ -167,14 +169,11 @@ export default {
     'see-team': (el, c) => {
       const L = c.L, p = L.participants.find(x => x.uid === el.dataset.uid);
       if (!p) return;
-      const row = x => { const a = L.athletes[x.id] ? { id: x.id, ...L.athletes[x.id] } : null; return `<li class="tm-row">${avatar(a, 34)}<span class="grow"><b>${esc(a?.name || x.id)}</b>${swBadge(L, p.uid, x.id)}<br><span class="muted small">${flag(a?.nation)} ${esc(a?.nation || '')} · ${fmtPts(p.athletePts[x.id] || 0)} pts pour ${esc(p.name)}</span></span><b>${fmtM(a?.price)}</b></li>`; };
-      const by = g => p.roster.filter(x => L.athletes[x.id]?.gender === g);
-      const sec = (g, l) => `<h3>${l} <span class="muted small">${by(g).length}/${g === 'M' ? L.settings.maxMen : L.settings.maxWomen}</span></h3>${by(g).length ? `<ol class="leader">${by(g).map(row).join('')}</ol>` : '<p class="muted">Aucun biathlète.</p>'}`;
-      c.openModal(`<h2 class="who-av">${userAvatar(p, 40)}<span>Équipe de ${esc(p.name)}</span></h2>
+      c.openModal(`<h2 class="who-av">${userAvatar(p, 40)}<span>${esc(p.name)}</span></h2>
         <div class="pred-summary"><div><span class="muted small">Classement</span><b>${p.rank_general}e · ${fmtPts(p.general)} pts</b></div><div><span class="muted small">Valeur de l'équipe</span><b>${fmtM(p.teamValue)}</b></div></div>
+        <h3>Équipe</h3>${rosterViewHtml(L, p)}
         ${Object.keys(p.badges || {}).length ? `<h3>Badges</h3>${badgesHtml(p, { all: false })}` : ''}
-        ${sec('M', 'Hommes')}${sec('F', 'Femmes')}
-        <h3>Étape par étape</h3>${stageHistoryHtml(L, p)}`);
+        <h3>Étape par étape</h3>${stageHistoryHtml(L, p)}`, { actions: tradeActions() });
     },
   },
   mount(root) { fitNames(root.querySelector('.wc-ls')); },
