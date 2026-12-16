@@ -526,7 +526,6 @@ function toolsCard() {
     <p class="muted small keep">Visibles par vous seul, sur cet appareil. Rien n'est enregistré et aucun point n'est gagné.</p>
     <ul class="adm-tools">
       ${row('Tir du jour', 'Jouer le mini-jeu autant de fois que vous voulez.', '<button class="btn sm" data-action="tir-practice-open">Tester</button>')}
-      ${row('Boucle du jour (ski) <span class="badge">Démo</span>', 'Mini-jeu de ski de fond, pas encore proposé aux joueurs.', '<button class="btn sm" data-action="ski-demo-open">Tester</button>')}
       ${row('Thème Championnats du monde', 'Or et noir, automatique pendant l\'étape des Mondiaux.', `<button class="btn sm" data-action="theme-worlds">${on('mpb-theme-worlds') ? 'Arrêter' : 'Voir'}</button>`)}
       ${row('Résumé du lundi', '« La semaine en bref », affiché le lundi.', `<button class="btn sm" data-action="weekly-preview">${on('lpg-weekly-preview') ? 'Arrêter' : 'Voir'}</button>`)}
       ${row('Récap de fin de saison', '« Ta saison en résumé », avec vos chiffres actuels.', '<button class="btn sm" data-action="wrapped-preview">Voir</button>')}
