@@ -1,14 +1,14 @@
-// Quiz de Noël (25 décembre → 1er janvier) : 5 questions à choix multiple par jour, 10 secondes chacune.
+// Quiz de Noël : un seul quiz de 10 questions à choix multiple, 10 secondes chacune, à faire entre le 25 décembre et le 1er janvier.
 // Uniquement dans la pop-up de lancement ; les résultats de la ligue sont dans l'onglet Résultats.
-// Anti-triche : lancer le quiz compte comme la tentative du jour ; quitter l'app, changer d'appli ou fermer
+// Anti-triche : lancer le quiz compte comme l'unique tentative ; quitter l'app, changer d'appli ou fermer
 // la fenêtre pendant le quiz l'annule (0 bonne réponse). Chaque joueur reçoit ses propres questions.
-import { esc, fmtPts, fmtM, fmtDate } from '../core/utils.js';
+import { esc, fmtPts, fmtM } from '../core/utils.js';
 import { NATIONS, FORMATS } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
-import { QUIZ_BANK, QUIZ_QUESTIONS, QUIZ_SECONDS, QUIZ_FROM, bankQuestion, shuffled, quizIndex, quizDays, isQuizDay } from '../core/quiz.js';
+import { QUIZ_BANK, QUIZ_QUESTIONS, QUIZ_SECONDS, QUIZ_FROM, bankQuestion, shuffled } from '../core/quiz.js';
 import { raceTitle, stageTitle, userAvatar, picto } from '../ui.js';
 
-const GENERAL_PER_DAY = 3;   // + 2 questions sur les courses de la saison (s'il y en a assez)
+const SEASON_QS = 3;   // questions sur les courses de la saison (s'il y en a assez), le reste en culture biathlon
 const lieu = st => { const l = st?.location || stageTitle(st) || ''; return /^Le /.test(l) ? 'du ' + l.slice(3) : /^Les /.test(l) ? 'des ' + l.slice(4) : /^[AEIOUÉÈÖ]/i.test(l) ? 'd\'' + l : 'de ' + l; };
 const lastName = n => String(n || '').split(' ').slice(-1)[0];
 
@@ -66,18 +66,14 @@ export function questionFor(L, id, seed = '') {
   return { id, q, right, choices: shuffled([right, ...wrong], 'c' + seed + id) };
 }
 
-// Les 5 questions d'un joueur pour une journée : 3 de culture biathlon et 2 sur la saison, jamais deux fois la même pendant la trêve
-export function questionsOf(L, uid, day, practice = null) {
-  const seed = practice || uid + '-' + day.slice(0, 4);
-  const k = practice ? 0 : Math.max(0, quizIndex(day));
-  const gen = shuffled(QUIZ_BANK.map(x => x.id), 'g' + seed);
-  const sea = shuffled(seasonIds(L), 's' + seed);
-  const ids = [...gen.slice(k * GENERAL_PER_DAY, (k + 1) * GENERAL_PER_DAY), ...sea.slice(k * 2, k * 2 + 2)];
-  let extra = 8 * GENERAL_PER_DAY + k * 2;
-  while (ids.length < QUIZ_QUESTIONS && extra < gen.length) ids.push(gen[extra++]);
-  const qs = ids.map(id => questionFor(L, id, seed)).filter(Boolean);
-  return shuffled(qs, 'o' + seed + day);
+// Les 10 questions d'un joueur : 7 de culture biathlon et 3 sur les courses de la saison, tirées pour lui (chacun a les siennes)
+export function questionsOf(L, seed) {
+  const sea = shuffled(seasonIds(L), 's' + seed).slice(0, SEASON_QS);
+  const gen = shuffled(QUIZ_BANK.map(x => x.id), 'g' + seed).slice(0, QUIZ_QUESTIONS - sea.length);
+  const qs = [...gen, ...sea].map(id => questionFor(L, id, seed)).filter(Boolean);
+  return shuffled(qs, 'o' + seed);
 }
+const seedOf = (uid, key) => uid + '-' + key;
 
 const ptsFor = (Q, good) => good * Q.right + (good === QUIZ_QUESTIONS ? Q.perfect : 0);
 const gainLine = (Q, good) => `+${fmtPts(ptsFor(Q, good))} pts · ${fmtM(good * Q.money, true)}`;
@@ -86,16 +82,15 @@ const gainLine = (Q, good) => `+${fmtPts(ptsFor(Q, good))} pts · ${fmtM(good * 
 export function pageQuiz(L) {
   const Q = L.quiz;
   if (!L.me || !Q?.open || Q.mine) return null;
-  const k = quizIndex(Q.day);
   return { key: 'quiz', label: `${picto('star', { size: 18 })} Quiz de Noël`, html: `
     <div class="sty-center quiz-card">
-      <p class="sty-eyebrow">Trêve de Noël · jour ${k + 1} sur 8</p>
-      <h1>Le quiz du jour</h1>
+      <p class="sty-eyebrow">Trêve de Noël · jusqu'au 1er janvier</p>
+      <h1>Le quiz de Noël</h1>
       <p class="sty-lead">${QUIZ_QUESTIONS} questions sur le biathlon, ${QUIZ_SECONDS} secondes pour répondre à chacune.</p>
       <ul class="quiz-rules">
         <li><b>+${fmtPts(Q.right)} pts</b><small>et ${fmtM(Q.money)} de budget par bonne réponse</small></li>
-        <li><b>+${fmtPts(Q.perfect)} pts</b><small>de bonus pour un 5 sur 5</small></li>
-        <li><b>Un seul essai</b><small>quitter l'app pendant le quiz l'annule</small></li>
+        <li><b>+${fmtPts(Q.perfect)} pts</b><small>de bonus pour un ${QUIZ_QUESTIONS} sur ${QUIZ_QUESTIONS}</small></li>
+        <li><b>Un seul essai</b><small>pour toute la trêve. Quitter l'app pendant le quiz l'annule.</small></li>
       </ul>
       <button class="btn primary block quiz-go" data-action="quiz-start">Lancer le quiz</button>
     </div>` };
@@ -112,10 +107,10 @@ const qHtml = (q, i, n) => `<div class="quiz-run">
 function endHtml(Q, ans, { left = false, practice = false } = {}) {
   const good = left ? 0 : ans.filter(x => x.ok).length;
   const head = left
-    ? `<div class="quiz-big ko">0/${QUIZ_QUESTIONS}</div><b>Quiz annulé</b><p class="muted small">Tu as quitté l'app pendant le quiz : il ne compte pas aujourd'hui. Nouveau quiz demain.</p>`
+    ? `<div class="quiz-big ko">0/${QUIZ_QUESTIONS}</div><b>Quiz annulé</b><p class="muted small">Tu as quitté l'app pendant le quiz : il ne rapporte rien.</p>`
     : `<div class="quiz-big ${good === QUIZ_QUESTIONS ? 'ok' : ''}">${good}/${QUIZ_QUESTIONS}</div>
-       <b>${good ? (good === QUIZ_QUESTIONS ? 'Sans faute !' : good >= 3 ? 'Bien joué !' : 'Pas mal') : 'Raté pour aujourd\'hui'}</b>
-       <p class="muted small">${practice ? 'Essai sans points ni budget.' : good ? `${gainLine(Q, good)} de budget, déjà comptés.` : 'Pas de gain aujourd\'hui. Nouveau quiz demain.'}</p>`;
+       <b>${good === QUIZ_QUESTIONS ? 'Sans faute !' : good >= 7 ? 'Bien joué !' : good >= 4 ? 'Pas mal' : 'Ce sera mieux l\'an prochain'}</b>
+       <p class="muted small">${practice ? 'Essai sans points ni budget.' : good ? `${gainLine(Q, good)} de budget, déjà comptés.` : 'Pas de gain cette fois.'}</p>`;
   const recap = left ? '' : `<ol class="quiz-recap">${ans.map(x => `<li class="${x.ok ? 'ok' : 'ko'}"><span class="quiz-mark">${x.ok ? '✓' : '✗'}</span><span class="grow"><b>${esc(x.q)}</b><small>${x.ok ? esc(x.right) : `${x.pick ? `Ta réponse : ${esc(x.pick)} · ` : 'Temps écoulé · '}bonne réponse : ${esc(x.right)}`}</small></span></li>`).join('')}</ol>`;
   return `<div class="quiz-end">${head}${recap}${practice ? '<button class="btn block mt" data-action="quiz-practice-go">Recommencer</button>' : '<p class="muted small">Le classement du quiz est dans Résultats.</p>'}</div>`;
 }
@@ -168,22 +163,22 @@ export function quizHandlers(c) {
       'quiz-start': async el => {
         const card = el.closest('.quiz-card');
         const root = card.closest('.sty');
-        let day;
-        try { day = await c.store.startQuiz(); } catch (e) { c.toast(e.message, 'error'); return; }
+        let key;
+        try { key = await c.store.startQuiz(); } catch (e) { c.toast(e.message, 'error'); return; }
         const L = c.store.league(), Q = L.quiz;
-        const qs = questionsOf(L, L.me.uid, day);
+        const qs = questionsOf(L, seedOf(L.me.uid, key));
         root?.classList.add('locked');   // pas de navigation pendant le quiz
         stop = runQuiz(card, qs, async (ans, left) => {
           stop = null;
           card.innerHTML = endHtml(Q, ans, { left });
           root?.classList.remove('locked');
-          try { await c.store.finishQuiz(day, ans.map(({ id, ok, pick }) => ({ id, ok, pick })), left); } catch (e) { console.warn('quiz', e); }
+          try { await c.store.finishQuiz(key, ans.map(({ id, ok, pick }) => ({ id, ok, pick })), left); } catch (e) { console.warn('quiz', e); }
         });
       },
       'quiz-practice-go': el => {
         const card = el.closest('.quiz-card');
         const L = c.store.league();
-        const qs = questionsOf(L, 'essai', QUIZ_FROM, 'essai-' + Math.random());
+        const qs = questionsOf(L, 'essai-' + Math.random());
         stop = runQuiz(card, qs, (ans, left) => { stop = null; card.innerHTML = endHtml(L.quiz, ans, { left, practice: true }); });
       },
     },
@@ -200,34 +195,27 @@ export function quizPracticeHtml() {
 }
 
 /* ---------- Onglet Résultats ---------- */
-// Classement du quiz de la trêve et mes réponses jour par jour. Visible dès le 25 décembre.
+// Classement du quiz de la trêve et mes réponses. Visible dès le 25 décembre.
 export function quizResultsCard(L) {
   const Q = L.quiz;
-  if (!Q) return '';
-  const days = quizDays(isQuizDay(Q.day) ? Q.day : Q.day < QUIZ_FROM ? QUIZ_FROM : Q.day.slice(5) < '12-25' ? `${Number(Q.day.slice(0, 4)) - 1}-12-25` : Q.day);
-  if (Q.day < days[0]) return '';
-  const inWin = x => days.includes(x.day);
-  const rows = (L.participants || []).map(p => { const l = (p.quiz || []).filter(inWin); return { p, l, good: l.reduce((a, x) => a + x.good, 0), pts: l.reduce((a, x) => a + ptsFor(Q, x.good), 0) }; })
-    .filter(x => x.l.length).sort((a, b) => b.pts - a.pts || b.good - a.good || a.p.name.localeCompare(b.p.name, 'fr'));
-  const me = rows.find(x => x.p.uid === L.me?.uid);
-  const byDay = Object.fromEntries((me?.l || []).map(x => [x.day, x]));
-  const dots = days.map((d, k) => {
-    const x = byDay[d], future = d > Q.day;
-    const v = x ? (x.left ? '✗' : `${x.good}`) : future ? '' : '–';
-    return `<li class="${x ? (x.left ? 'ko' : x.good === QUIZ_QUESTIONS ? 'top' : 'ok') : future ? 'next' : 'miss'}${d === Q.day ? ' today' : ''}"><b>${v}</b><small>${esc(fmtDate(Date.parse(d + 'T12:00:00Z'), { day: 'numeric', month: 'short' }).replace('.', ''))}</small></li>`;
-  }).join('');
+  if (!Q || (Q.day < QUIZ_FROM)) return '';
+  const rows = (L.participants || []).map(p => ({ p, x: (p.quiz || []).find(x => x.key === Q.key) })).filter(r => r.x)
+    .map(r => ({ ...r, good: r.x.good, pts: ptsFor(Q, r.x.good) }))
+    .sort((a, b) => b.pts - a.pts || (a.x.at || 0) - (b.x.at || 0));
+  if (!rows.length && !Q.open) return '';
   const sup = k => `<sup>${k === 1 ? 'er' : 'e'}</sup>`;
   let rk = 0, prev = null;
-  const board = rows.map((x, i) => { if (!prev || prev.pts !== x.pts || prev.good !== x.good) rk = i + 1; prev = x;
-    return `<li class="${x.p.uid === L.me?.uid ? 'me' : ''}"><span class="qz-rk">${rk}${sup(rk)}</span>${userAvatar(x.p, 28)}<span class="grow"><b>${esc(x.p.name)}</b><small>${x.good} bonne${x.good > 1 ? 's' : ''} réponse${x.good > 1 ? 's' : ''} · ${x.l.length} quiz</small></span><span class="qz-gain">+${fmtPts(x.pts)} pts<small>${fmtM(x.good * Q.money, true)}</small></span></li>`; }).join('');
-  // Mes réponses : le dernier quiz terminé, déplié
-  const last = (me?.l || []).filter(x => x.ans && !x.left).sort((a, b) => b.day.localeCompare(a.day))[0];
-  const recap = last ? `<details class="qz-last"><summary>Mes réponses du ${esc(fmtDate(Date.parse(last.day + 'T12:00:00Z'), { weekday: 'long', day: 'numeric', month: 'long' }))}</summary><ol class="quiz-recap">${(Array.isArray(last.ans) ? last.ans : Object.values(last.ans)).map(a => {
-    const q = questionFor(L, a.id, L.me.uid + '-' + last.day.slice(0, 4));
+  const board = rows.map((r, i) => { if (!prev || prev.pts !== r.pts) rk = i + 1; prev = r;
+    return `<li class="${r.p.uid === L.me?.uid ? 'me' : ''}"><span class="qz-rk">${rk}${sup(rk)}</span>${userAvatar(r.p, 28)}<span class="grow"><b>${esc(r.p.name)}</b><small>${r.x.left ? 'Quiz quitté en cours' : `${r.good}/${QUIZ_QUESTIONS} bonne${r.good > 1 ? 's' : ''} réponse${r.good > 1 ? 's' : ''}`}</small></span><span class="qz-gain">+${fmtPts(r.pts)} pts<small>${fmtM(r.good * Q.money, true)}</small></span></li>`; }).join('');
+  const me = rows.find(r => r.p.uid === L.me?.uid);
+  const todo = L.me && !me && Q.open ? '<p class="qz-me">Ton quiz t\'attend à l\'ouverture de l\'app, jusqu\'au 1er janvier.</p>' : '';
+  const ans = me && !me.x.left && me.x.ans ? (Array.isArray(me.x.ans) ? me.x.ans : Object.values(me.x.ans)) : [];
+  const recap = ans.length ? `<details class="qz-last"><summary>Mes réponses</summary><ol class="quiz-recap">${ans.map(a => {
+    const q = questionFor(L, a.id, seedOf(L.me.uid, Q.key));
     return q ? `<li class="${a.ok ? 'ok' : 'ko'}"><span class="quiz-mark">${a.ok ? '✓' : '✗'}</span><span class="grow"><b>${esc(q.q)}</b><small>${a.ok ? esc(q.right) : `${a.pick ? `Ta réponse : ${esc(a.pick)} · ` : 'Temps écoulé · '}bonne réponse : ${esc(q.right)}`}</small></span></li>` : '';
   }).join('')}</ol></details>` : '';
-  return `<div class="card qz-res"><div class="card-head"><h2>${picto('star', { size: 18 })} Quiz de Noël</h2><span class="muted small">25 déc. – 1er janv.</span></div>
-    ${L.me ? `<ol class="qz-days" aria-label="Mes quiz">${dots}</ol>${me ? `<p class="qz-me">Toi : <b>${me.good} bonne${me.good > 1 ? 's' : ''} réponse${me.good > 1 ? 's' : ''}</b> · +${fmtPts(me.pts)} pts · ${fmtM(me.good * Q.money, true)} de budget</p>` : ''}` : ''}
+  return `<div class="card qz-res"><div class="card-head"><h2>${picto('star', { size: 18 })} Quiz de Noël</h2><span class="muted small">${Q.open ? 'jusqu\'au 1er janv.' : 'terminé'}</span></div>
+    ${todo}
     ${board ? `<ol class="qz-board">${board}</ol>` : '<p class="muted small">Personne n\'a encore fait le quiz.</p>'}
     ${recap}</div>`;
 }

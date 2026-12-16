@@ -1,10 +1,10 @@
-// Quiz de Noël : un quiz par jour pendant la trêve, du 25 décembre au 1er janvier (heure de Paris).
+// Quiz de Noël : un seul quiz pendant la trêve, à faire entre le 25 décembre et le 1er janvier (heure de Paris).
 // Demandé par Benjamin le 16/12/2026 : il rapporte des points Fantasy et du budget pour le mercato.
 // Anti-triche (ses règles) : lancer le quiz compte comme la tentative du jour, le quitter l'annule (0 bonne réponse),
 // réponses à choix multiple seulement, temps de réponse court.
 // Fonctions pures : la fenêtre, la banque de questions de culture biathlon et le tirage des questions.
 
-export const QUIZ_QUESTIONS = 5;          // questions par jour
+export const QUIZ_QUESTIONS = 10;         // questions du quiz (un seul quiz pour toute la trêve)
 export const QUIZ_SECONDS = 10;           // temps pour répondre à chaque question
 export const QUIZ_FROM = '2026-12-25';    // premier quiz : aucun score passé ne change
 
@@ -12,6 +12,8 @@ export const QUIZ_FROM = '2026-12-25';    // premier quiz : aucun score passé n
 export const quizDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 // Du 25 au 31 décembre, puis le 1er janvier
 export const isQuizDay = day => !!day && day >= QUIZ_FROM && (day.slice(5) >= '12-25' || day.slice(5) === '01-01');
+// Clé du quiz d'une trêve : l'année du 25 décembre (« 2026 » pour la trêve 2026-2027)
+export const quizKey = day => String(Number(day.slice(0, 4)) - (day.slice(5, 7) === '01' ? 1 : 0));
 // Rang du jour dans la trêve (0 = 25 décembre … 7 = 1er janvier)
 export function quizIndex(day) {
   if (!isQuizDay(day)) return -1;

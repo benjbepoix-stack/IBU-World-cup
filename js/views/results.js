@@ -5,6 +5,7 @@ import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.j
 import { RESULT_REACTIONS } from '../core/store.js';
 import { bestRaceScoresCard } from './trophies.js';
 import { quizResultsCard } from './quiz.js';
+import { yearEndResultsCard } from './yearend.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
 // Mes résultats passent toujours en premier.
@@ -89,7 +90,9 @@ function listView(L) {
   }
 
   // Quiz de Noël : en haut de la page pendant la trêve, puis en bas
-  const quiz = quizResultsCard(L), quizOnTop = !!L.quiz?.open;
+  // Pronos de fin d'année : en haut de la trêve à la fin janvier, puis en bas
+  const ye = L.yearEnd && L.now < L.yearEnd.to + 7 * 86400e3;
+  const quiz = quizResultsCard(L) + yearEndResultsCard(L), quizOnTop = !!L.quiz?.open || ye;
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
     ${quizOnTop ? quiz : ''}
