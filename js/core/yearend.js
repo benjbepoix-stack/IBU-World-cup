@@ -9,6 +9,9 @@
 import { FORMATS, DEFAULT_SCORING } from './defaults.js';
 import { normalizeRows } from './scoring.js';
 
+// Pas encore publié (Benjamin, 16/12/2026) : visible seulement par un administrateur en mode test (Admin › Outils).
+// Passer à true pour l'ouvrir à tous les joueurs.
+export const YEAR_END_PUBLIC = false;
 export const YEAR_ID = 'fin-annee';   // pseudo-course : verrouillage des pronos par la base au premier départ de l'année
 export const YEAR_END_FROM = Date.parse('2027-01-01T00:00:00+01:00');   // première année concernée (aucun score passé ne change)
 const parisJan1 = y => Date.parse(`${y}-01-01T00:00:00+01:00`);
