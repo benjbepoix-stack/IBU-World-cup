@@ -1,5 +1,5 @@
-// Pronos de fin d'année (choisis par Benjamin le 16/12/2026) : faits pendant la trêve de Noël, dans la pop-up,
-// verrouillés au premier départ de l'année. Les gains (budget, en millions) sont tous distribués fin janvier.
+// Pronos de fin d'année (choisis par Benjamin le 16/12/2026) : faits dans la pop-up du 16 au 31 décembre,
+// figés le 31 décembre à minuit. Les gains (budget, en millions) sont tous distribués fin janvier.
 //  1. Leaders du général IBU (homme et femme) après l'étape d'Antholz-Anterselva
 //  2. Premier Français ou première Française à gagner une course individuelle en 2027 (personne en janvier : rien)
 //  3. Nombre de podiums français en janvier (courses individuelles : un podium par biathlète)
@@ -13,20 +13,16 @@ export const YEAR_ID = 'fin-annee';   // pseudo-course : verrouillage des pronos
 export const YEAR_END_FROM = Date.parse('2027-01-01T00:00:00+01:00');   // première année concernée (aucun score passé ne change)
 const parisJan1 = y => Date.parse(`${y}-01-01T00:00:00+01:00`);
 const parisFeb1 = y => Date.parse(`${y}-02-01T00:00:00+01:00`);
-const parisMidnightAfter = t => { const d = new Date(t + 3600e3); return Date.parse(`${d.toISOString().slice(0, 10)}T00:00:00+01:00`) + 86400e3; };
 const isRelay = r => !!FORMATS[r.format]?.relay;
 const ANTHOLZ = /antholz|anterselva/i;
 
-// Fenêtre : de minuit après la dernière course de l'année jusqu'au premier départ de la nouvelle année
+// Fenêtre (décision de Benjamin du 16/12/2026) : ouverts dès le 16 décembre, figés le 31 décembre à minuit (heure de Paris)
 export function yearEndWindow(races, t) {
-  const list = races.filter(r => r.start && r.status !== 'cancelled');
   const y = new Date(t).getUTCFullYear() + (new Date(t).getUTCMonth() >= 6 ? 1 : 0);   // année de janvier visée
   const jan = parisJan1(y);
   if (jan < YEAR_END_FROM) return null;
-  const before = list.filter(r => r.start < jan), after = list.filter(r => r.start >= jan).sort((a, b) => a.start - b.start);
-  if (!after.length) return null;
-  const last = before.length ? Math.max(...before.map(r => r.start)) : jan - 7 * 86400e3;
-  return { year: y, opens: parisMidnightAfter(last), lock: after[0].start, from: jan, to: parisFeb1(y) };
+  if (!races.some(r => r.start && r.status !== 'cancelled' && r.start >= jan)) return null;
+  return { year: y, opens: Date.parse(`${y - 1}-12-16T00:00:00+01:00`), lock: jan, from: jan, to: parisFeb1(y) };
 }
 
 // Classement général IBU (points de la Coupe du monde, courses individuelles) avec les courses jusqu'à `until`

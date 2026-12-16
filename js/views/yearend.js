@@ -52,7 +52,7 @@ export function pageYearEnd(L, { force = false } = {}) {
   const R = L.rewards || {};
   return { key: 'yearend', label: `${picto('target', { size: 18 })} Pronos de fin d'année`, html: `
     <div class="sty-center top ye-card">
-      <p class="sty-eyebrow">Trêve de Noël · ${yearEndComplete(mine) ? 'tes pronos sont enregistrés' : `${YEAR_KEYS.length - 1} pronos à faire`}</p>
+      <p class="sty-eyebrow">Jusqu'au 31 décembre · ${yearEndComplete(mine) ? 'tes pronos sont enregistrés' : `${YEAR_KEYS.length - 1} pronos à faire`}</p>
       <h1>Les pronos de fin d'année</h1>
       <p class="sty-lead">Jusqu'à ${fmtM((Number(R.yeLeader) || 0) * 2 + (Number(R.yeFirstFr) || 0) + (Number(R.yePodiums) || 0) + (Number(R.yeNation) || 0) + (Number(R.yePlayer) || 0))} de budget, distribués fin janvier.</p>
       <span class="sty-count">Verrouillé dans ${countdownEl(Y.lock, L.now)}</span>
@@ -108,7 +108,7 @@ export function yearEndResultsCard(L) {
     board = rows.length ? `<p class="ye-k">La ligue</p><ol class="qz-board">${rows.map(r => `<li class="${r.p.uid === L.me?.uid ? 'me' : ''}">${userAvatar(r.p, 28)}<span class="grow"><b>${esc(r.p.name)}</b><small>${r.n} prono${r.n > 1 ? 's' : ''} juste${r.n > 1 ? 's' : ''}${Y.done ? '' : ' pour l\'instant'}</small></span>${Y.done ? `<span class="qz-gain">${fmtM(r.m, true)}</span>` : ''}</li>`).join('')}</ol>` : '';
   }
   return `<div class="card ye-res"><div class="card-head"><h2>${picto('target', { size: 18 })} Pronos de fin d'année</h2><span class="muted small">${esc(status)}</span></div>
-    ${lines ? `<ul class="ye-mine">${lines}</ul>` : `<p class="muted small">${Y.open ? 'Tu n\'as pas encore fait tes pronos : ils sont dans la pop-up d\'ouverture, jusqu\'au premier départ de l\'année.' : 'Tu n\'as pas fait de pronos de fin d\'année.'}</p>`}
+    ${lines ? `<ul class="ye-mine">${lines}</ul>` : `<p class="muted small">${Y.open ? 'Tu n\'as pas encore fait tes pronos : ils sont dans la pop-up d\'ouverture, jusqu\'au 31 décembre.' : 'Tu n\'as pas fait de pronos de fin d\'année.'}</p>`}
     ${Y.done ? '' : started ? '<p class="muted small ye-note">Gains distribués quand toutes les courses de janvier sont terminées.</p>' : ''}
     ${board}</div>`;
 }

@@ -406,7 +406,7 @@ async function mirrorRaces() {
   const allStages = { ...(state.ibu.stages || {}), ...(state.data.stages || {}) };
   const champ = Object.entries(allStages).find(([, st]) => isChampionship(st));
   if (champ && firstByStage[champ[0]] && db[WORLDS_ID]?.start !== firstByStage[champ[0]]) updates[`datasets/official/races/${WORLDS_ID}`] = { kind: 'worldsMedals', stageId: champ[0], start: firstByStage[champ[0]], status: 'scheduled', source: 'ibu' };
-  // Pseudo-course des pronos de fin d'année : verrouillée au premier départ de la nouvelle année
+  // Pseudo-course des pronos de fin d'année : figée le 31 décembre à minuit
   const yw = yearEndWindow(Object.entries({ ...(state.ibu.races || {}), ...db }).filter(([id, r]) => isRealRace(id, r) && !summerSt(r.stageId)).map(([, r]) => r), now());
   if (yw && (db[YEAR_ID]?.start !== yw.lock || db[YEAR_ID]?.opens !== yw.opens)) updates[`datasets/official/races/${YEAR_ID}`] = { kind: 'yearEnd', start: yw.lock, opens: yw.opens, status: 'scheduled', source: 'ibu' };
   if (!Object.keys(updates).length) return;
@@ -1194,7 +1194,7 @@ export async function savePrediction(raceId, pred) {
   if (raceId === YEAR_ID) {
     const y = league().yearEnd;
     if (!y || !y.ready) throw new Error('Les pronos de fin d\'année ne sont pas encore ouverts.');
-    if (now() < y.opens) throw new Error('Les pronos de fin d\'année ouvrent à la fin de la dernière course de l\'année.');
+    if (now() < y.opens) throw new Error('Les pronos de fin d\'année ne sont pas encore ouverts.');
     if (pred.player === state.user.uid) throw new Error('Choisis un autre joueur que toi.');
   }
   const r = league().races[raceId];
