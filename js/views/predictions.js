@@ -63,6 +63,8 @@ const PRED_OK = out => out === 'pending' ? PENDING_MSG : 'Pronostic enregistré.
 // Sélecteur de biathlète : bouton + panneau avec recherche « nom ou pays » (valeur dans un champ caché)
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const apRow = o => `${o.n !== undefined ? `<span class="ap-n">${o.n}</span>` : ''}${o.nation ? flag(o.nation) : ''}<span class="ap-name">${esc(o.name)}</span>${o.right ? `<span class="ap-r">${o.right}</span>` : ''}`;
+// Sélecteur de biathlète (nom sur une ligne + drapeau, recherche) : aussi utilisé par les pronos de fin d'année
+export function apSelect(name, opts, val, label) { return sel(name, opts, val, label); }
 function sel(name, opts, val, label) {
   // Un choix déjà enregistré reste visible même s'il n'est plus proposé (forfait, hors partants)
   const cur = val ? opts.find(o => o.v === val) || { v: val, name: String(val), nation: '', right: 'non partant' } : null;

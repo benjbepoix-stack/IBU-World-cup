@@ -390,6 +390,7 @@ function go(root, P, i) {
   root.closest('.modal')?.classList.toggle('sty-dark', page.classList.contains('dark'));
   root.querySelector('.sty-next').textContent = i === n - 1 ? 'C\'est parti' : 'Suivant';
   page.scrollTop = 0;
+  root.classList.remove('scrolled');
   try { P[i].onShow?.(); } catch (e) { console.warn(e); }
   return true;
 }
@@ -419,6 +420,8 @@ export function openStory(c, { manual = false, start = null } = {}) {
       root.classList.add('dark');
       go(root, P, Math.max(0, P.findIndex(p => p.key === start)));
       root.addEventListener('tir-end', () => root.classList.remove('locked'));
+      // Barre des pages figée en haut : fond dès que la page défile (le contenu ne passe plus dessous)
+      root.addEventListener('scroll', e => { if (e.target.classList?.contains('sty-page')) root.classList.toggle('scrolled', e.target.scrollTop > 4); }, { capture: true, passive: true });
       let x0 = null, y0 = 0;
       root.addEventListener('touchstart', e => { x0 = locked() || e.target.closest('.tir') ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
       root.addEventListener('touchend', e => {

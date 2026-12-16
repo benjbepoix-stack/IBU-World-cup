@@ -4,6 +4,7 @@ import { esc, fmtM, fmtDate, fmtHour } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
 import { YEAR_ID, YEAR_KEYS, yearEndComplete } from '../core/yearend.js';
 import { picto, userAvatar, countdownEl } from '../ui.js';
+import { apSelect } from './predictions.js';
 
 const sur = n => n.split(' ').slice(-1)[0];
 const athName = (L, id) => L.athletes[id]?.name || id || '—';
@@ -19,25 +20,23 @@ function options(L) {
   const players = L.participants.filter(p => p.uid !== L.me?.uid).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   return { M: byRank('M'), F: byRank('F'), fr, nat, players };
 }
-const opt = (v, label, cur) => `<option value="${esc(v)}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${esc(label)}</option>`;
-const rankLbl = (L, a) => `${a.name}${L.wcRank[a.id] ? ` · ${L.wcRank[a.id]}e` : ''}`;
-
+const rk = n => n ? `${n}<sup>e</sup>` : '';
 export function formHtml(L, mine = {}) {
   const O = options(L);
-  const sel = (k, list, ph) => `<select name="${k}" required><option value="">${ph}</option>${list}</select>`;
-  const row = (n, title, sub, field) => `<li><span class="ye-n">${n}</span><label class="grow"><b>${title}</b><small>${sub}</small>${field}</label></li>`;
+  const ath = (a, right) => ({ v: a.id, name: a.name, nation: a.nation, right });
+  const row = (n, title, sub, field) => `<li><span class="ye-n">${n}</span><div class="grow ye-f"><b>${title}</b><small>${sub}</small>${field}</div></li>`;
   return `<form class="ye-form" data-submit="ye">
     <ol class="ye-list">
       ${row(1, 'Leader du général après Antholz', 'Homme et femme en tête de la Coupe du monde à la fin de l\'étape d\'Antholz.',
-        `<div class="ye-two">${sel('leaderM', O.M.map(a => opt(a.id, rankLbl(L, a), mine.leaderM)).join(''), 'Homme…')}${sel('leaderF', O.F.map(a => opt(a.id, rankLbl(L, a), mine.leaderF)).join(''), 'Femme…')}</div>`)}
+        `<div class="ye-two">${apSelect('leaderM', O.M.map(a => ath(a, rk(L.wcRank[a.id]))), mine.leaderM || null, 'Homme')}${apSelect('leaderF', O.F.map(a => ath(a, rk(L.wcRank[a.id]))), mine.leaderF || null, 'Femme')}</div>`)}
       ${row(2, 'Premier Français vainqueur en 2027', 'Le premier ou la première à gagner une course individuelle. Personne en janvier : rien.',
-        sel('firstFr', O.fr.map(a => opt(a.id, `${a.name} (${a.gender === 'M' ? 'H' : 'F'})`, mine.firstFr)).join(''), 'Choisir…'))}
+        apSelect('firstFr', O.fr.map(a => ath(a, a.gender === 'M' ? 'H' : 'F')), mine.firstFr || null, ''))}
       ${row(3, 'Podiums français en janvier', 'Courses individuelles, hommes et femmes : un podium par biathlète.',
-        sel('podiums', Array.from({ length: 41 }, (_, i) => opt(i, `${i} podium${i > 1 ? 's' : ''}`, mine.podiums)).join(''), 'Combien ?'))}
+        apSelect('podiums', Array.from({ length: 41 }, (_, i) => ({ v: String(i), name: `${i} podium${i > 1 ? 's' : ''}`, nation: '' })), mine.podiums === undefined || mine.podiums === '' ? null : String(mine.podiums), ''))}
       ${row(4, 'La nation de janvier', 'Celle qui gagne le plus de courses en janvier, relais compris.',
-        sel('nation', O.nat.map(n => opt(n, natName(n), mine.nation)).join(''), 'Choisir…'))}
+        apSelect('nation', O.nat.map(n => ({ v: n, name: natName(n), nation: n })), mine.nation || null, ''))}
       ${row(5, 'En tête du Petit Globe fin janvier', 'Le joueur de la ligue premier au général le 31 janvier (pas toi).',
-        sel('player', O.players.map(p => opt(p.uid, p.name, mine.player)).join(''), 'Choisir…'))}
+        apSelect('player', O.players.map(p => ({ v: p.uid, name: p.name, nation: '' })), mine.player || null, ''))}
     </ol>
     <button class="btn primary block ye-save" type="submit">${yearEndComplete(mine) ? 'Modifier mes pronos' : 'Valider mes pronos'}</button>
   </form>`;

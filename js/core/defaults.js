@@ -111,7 +111,7 @@ export const DEFAULT_SCORING = {
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   minigameRecord: 200,  // Tir du jour : meilleur chrono de la saison sur un 5/5, attribué en fin de saison
-  quizRight: 3,         // Quiz de Noël (un quiz, du 25/12 au 01/01) : points par bonne réponse
+  quizRight: 4,         // Quiz de Noël (un quiz, du 25/12 au 01/01) : points par bonne réponse (10 × 4 + bonus 10 = 50 pts max)
   quizPerfect: 10,      // Quiz de Noël : bonus pour 10 bonnes réponses sur 10
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
 };
@@ -133,7 +133,7 @@ export const DEFAULT_REWARDS = {
   yePodiumsNear: 1,    // à un podium près
   yeNation: 2,         // nation qui gagne le plus de courses en janvier
   yePlayer: 2,         // joueur en tête du Petit Globe fin janvier
-  quizBudget: 0.2,     // Quiz de Noël : budget gagné par bonne réponse (s'ajoute au budget, pas au classement des pronos)
+  quizBudget: 0.5,     // (10 × 0,5 = 5 M max) Quiz de Noël : budget gagné par bonne réponse (s'ajoute au budget, pas au classement des pronos)
 };
 export const COUP_DE_COEUR_EXCLUDED = 15;   // les 15 biathlètes les plus chers (par sexe) ne peuvent pas être « coup de cœur »
 export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus de points Fantasy cette saison
