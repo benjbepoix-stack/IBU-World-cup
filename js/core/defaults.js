@@ -1,6 +1,16 @@
 // Constantes et barèmes par défaut. Tous les barèmes sont modifiables depuis l'administration.
 
+// Saisons : identifiant long « 2026-2027 » (réglage settings.season, affiché dans l'app) et court « 2026-27 »
+// (fichiers du robot, archives). SEASON = première saison de l'application, valeur par défaut tant que
+// l'administrateur n'a pas ouvert la suivante (Admin › Outils › Saisons).
 export const SEASON = '2026-2027';
+export const seasonYear = s => parseInt(String(s || SEASON), 10) || 2026;
+export const seasonLong = y => `${y}-${y + 1}`;
+export const seasonShort = s => { const y = seasonYear(s); return `${y}-${String((y + 1) % 100).padStart(2, '0')}`; };
+export const nextSeason = s => seasonLong(seasonYear(s) + 1);
+// Saison suivie par le robot selon la date : la nouvelle saison commence le 1er mai (la Coupe du monde finit en mars,
+// les courses d'été de ski-roues comptent pour l'hiver qui suit).
+export const seasonAt = t => { const d = new Date(t); return seasonLong(d.getUTCMonth() >= 4 ? d.getUTCFullYear() : d.getUTCFullYear() - 1); };
 
 // Pronostics de course : le podium et les bonus (le vainqueur, le top 5 et le meilleur temps de ski
 // ne sont plus demandés : la source des résultats ne publie pas les temps de ski).
@@ -17,6 +27,7 @@ export const gageText = g => !g ? '' : g.choice === 'other' ? String(g.text || '
 
 // Étapes pendant lesquelles le mercato reste exceptionnellement ouvert en mode automatique
 // (Kontiolahti : l'application a été lancée alors que l'étape était déjà en cours).
+// Ne concerne que 2026-27 (les saisons suivantes utilisent l'option « mercato ouvert » de l'étape dans l'admin).
 export const MERCATO_OPEN_STAGES = ['2026-27-world-cup-kontiolahti'];
 
 // Équipe complète obligatoire : une équipe qui n'a pas ses 5 hommes et 5 femmes au départ d'une course
@@ -150,7 +161,7 @@ export const HOST_NATION_FROM = Date.parse('2026-12-08T00:00:00+01:00');
 export const HOME_NATION = 'FRA';            // étape à domicile = étape organisée en France (Le Grand-Bornand cette saison)
 // Tir du jour « spécial » : cibles plus petites, points doublés.
 // Dates fixes, plus le 1er jour de course du Grand-Bornand et des Mondiaux et le dernier jour de la finale.
-export const TIR_SPECIAL_FIXED = { '2026-12-25': 'Noël', '2027-01-01': 'Nouvel An' };
+export const TIR_SPECIAL_FIXED = { '12-25': 'Noël', '01-01': 'Nouvel An' };   // mois-jour, chaque année
 export const TIR_SPECIAL_COEF = 2;           // points du tir du jour multipliés
 export const TIR_SPECIAL_SCALE = 0.75;       // taille des cibles (et de la zone de touche)
 

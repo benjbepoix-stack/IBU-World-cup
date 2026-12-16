@@ -8,7 +8,7 @@
 //                                    athletes, results, scores, teams, predictions, news, bots
 
 import { createBackend } from './backend.js';
-import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
+import { DEFAULT_SETTINGS, seasonShort, nextSeason, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
 import { quizDay, isQuizDay, quizKey, QUIZ_QUESTIONS } from './quiz.js';
 import { YEAR_ID, yearEndWindow, januaryFacts, evaluateYearEnd } from './yearend.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
@@ -17,6 +17,9 @@ import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds,
 import { values, entries, round1, homeStage, venueKey, stageVenue } from './utils.js';
 
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
+// Données propres à une saison, remises à zéro à l'ouverture de la suivante (le reste est gardé : réglages, barèmes,
+// photos des stades, bots, discussion).
+const SEASON_KEYS = ['mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'predictions', 'minigame', 'reactions', 'news', 'startLists', 'standings', 'standingsMid'];
 const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
 
 export const state = {
@@ -37,6 +40,7 @@ let emitQueued = false;
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 function emit() {
   version++;
+  checkFeedSeason();
   queueSnapshot();
   queueFlush();
   if (emitQueued) return;
@@ -302,19 +306,24 @@ async function flushPending() {
 
 // Fichier produit par le robot GitHub Actions (scripts/biathlonlive-sync.mjs). On essaie d'abord la copie
 // la plus fraîche sur raw.githubusercontent.com, puis la copie publiée avec le site.
-function feedUrls() {
+// Le robot suit la saison du calendrier (nouvelle saison au 1er mai) et range les saisons finies dans
+// data/ibu/archive/<saison>.json : si la ligue est encore (ou déjà) sur une autre saison, on lit son archive.
+function feedUrls(file = 'season.json') {
   const urls = [];
   const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
   const repo = location.pathname.split('/').filter(Boolean)[0];
-  if (m && repo) urls.push(`https://raw.githubusercontent.com/${m[1]}/${repo}/main/data/ibu/season.json`);
-  urls.push(new URL('data/ibu/season.json', document.baseURI).href);
+  if (m && repo) urls.push(`https://raw.githubusercontent.com/${m[1]}/${repo}/main/data/ibu/${file}`);
+  urls.push(new URL(`data/ibu/${file}`, document.baseURI).href);
   return urls;
 }
+// Saison de la ligue (format court des fichiers du robot, ex. 2026-27)
+export const leagueSeason = () => seasonShort({ ...DEFAULT_SETTINGS, ...(state.data.settings || {}) }.season);
+const emptyFeed = season => ({ meta: { kind: 'official', provider: 'biathlon.live', season, generatedAt: `vide-${season}`, empty: true }, athletes: {}, stages: {}, races: {}, results: {}, prevRanking: null, standings: null, startLists: {} });
 
-async function loadFeed() {
+async function fetchFeed(file) {
   let best = null, lastErr = null;
   // Les deux copies sont demandées en même temps (et non l'une après l'autre) : on garde la plus récente
-  await Promise.all(feedUrls().map(async url => {
+  await Promise.all(feedUrls(file).map(async url => {
     try {
       const res = await fetch(`${url}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -323,11 +332,29 @@ async function loadFeed() {
       if (!best || String(doc.meta.generatedAt) > String(best.meta.generatedAt)) best = doc;
     } catch (e) { lastErr = e; }
   }));
-  if (best) {
-    const changed = best.meta.generatedAt !== state.ibu?.meta?.generatedAt;
-    state.ibu = best; state.ibuError = null;
-    if (changed) { emit(); mirrorRaces(); syncGlobesLive(); }
-  } else if (!state.ibu) { state.ibuError = lastErr?.message || 'indisponible'; emit(); }
+  return { best, lastErr };
+}
+
+let feedLoading = false;
+async function loadFeed() {
+  if (feedLoading) return;
+  feedLoading = true;
+  try {
+    let { best, lastErr } = await fetchFeed('season.json');
+    // Saison de la ligue connue (données chargées) et différente de celle du robot : archive, sinon calendrier vide
+    const want = state.dataLoaded && state.ds === 'official' ? leagueSeason() : null;
+    if (best && want && best.meta.season && best.meta.season !== want) best = (await fetchFeed(`archive/${want}.json`)).best || emptyFeed(want);
+    if (best) {
+      const changed = best.meta.generatedAt !== state.ibu?.meta?.generatedAt;
+      state.ibu = best; state.ibuError = null;
+      if (changed) { emit(); mirrorRaces(); syncGlobesLive(); }
+    } else if (!state.ibu) { state.ibuError = lastErr?.message || 'indisponible'; emit(); }
+  } finally { feedLoading = false; }
+}
+// Appelé à chaque changement : recharge le flux quand la saison de la ligue change (ouverture d'une nouvelle saison)
+function checkFeedSeason() {
+  if (feedLoading || !state.ibu || !state.dataLoaded || state.ds !== 'official' || typeof location === 'undefined') return;
+  if (state.ibu.meta?.season && state.ibu.meta.season !== leagueSeason()) loadFeed();
 }
 
 // Fusion : les données IBU servent de base, les saisies manuelles de l'administrateur (Firebase) priment.
@@ -475,7 +502,8 @@ function finaleStageId(races) {
 // Tir du jour « spécial » : dates fixes + 1er jour de course à domicile et des Mondiaux + dernier jour de la finale
 const parisDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 export function tirSpecialDays(stageList) {
-  const days = { ...TIR_SPECIAL_FIXED };
+  const days = {}, y = new Date(now()).getFullYear();
+  for (const yy of [y - 1, y, y + 1]) for (const [md, label] of Object.entries(TIR_SPECIAL_FIXED)) days[`${yy}-${md}`] = label;
   const firstDay = (s, label, last = false) => { const rs = (s?.races || []).filter(r => r.status !== 'cancelled' && r.start); if (rs.length) days[parisDay(last ? rs[rs.length - 1].start : rs[0].start)] ||= label; };
   firstDay(stageList.find(s => s.home), 'Étape à domicile');
   firstDay(stageList.find(s => s.championship), 'Mondiaux');
@@ -523,6 +551,21 @@ function summerInfo({ stageList, raceList, scores, participants, minigame, setti
     active: t >= from && t <= to, over: t > to, from, to, stages, races, validated, upcoming: races.filter(r => r.start > t), ranking, inWindow,
     bonus: settings.summerBonus || null, bonusPreview: summerBonusFor(ranking, settings),
   };
+}
+
+/* ----------------------------------------------------------- Palmarès des saisons passées */
+// Résumés archivés (archives/{ds}/{saison}/summary), lus une fois à l'ouverture de la page Trophées.
+const archiveLoads = new Set();
+export function loadArchives() {
+  if (!backend || !state.ds) return;
+  for (const id of Object.keys(state.data.settings?.pastSeasons || {})) {
+    const k = `${state.ds}/${id}`;
+    if (archiveLoads.has(k)) continue;
+    archiveLoads.add(k);
+    backend.db.get(`archives/${state.ds}/${id}/summary`)
+      .then(v => { state.archives = { ...(state.archives || {}), [k]: v || null }; emit(); })
+      .catch(e => { console.warn('Palmarès', id, e); state.archives = { ...(state.archives || {}), [k]: null }; emit(); });
+  }
 }
 
 /* ----------------------------------------------------------- Vue dérivée */
@@ -1280,6 +1323,44 @@ export const admin = {
   deleteNews: id => db().remove(dsPath(`news/${id}`)),
   removeTransaction: (uid, txId) => db().remove(dsPath(`teams/${uid}/transactions/${txId}`)),
 
+  /* ---- Saisons : clôture (archive) puis ouverture de la suivante ---- */
+  // Clôture : copie complète du jeu de données (sans les photos de stades, conservées) dans archives/{ds}/{saison}/data,
+  // lisible par l'administrateur seul, et un résumé léger lisible par les joueurs (palmarès). Peut être refaite.
+  async archiveSeason(titles = []) {
+    const L = league(), ds = state.ds, season = L.settings.season, id = seasonShort(season);
+    const d = await db().get(`datasets/${ds}`) || {};
+    delete d.stagePhotos;
+    const members = Object.fromEntries(entries(state.members).map(([uid, m]) => [uid, { name: m.name || '', gage: m.gage || null }]));
+    const top3 = g => (L.wcStandings?.[g] || []).slice(0, 3).map(aid => L.athletes[aid]?.name || aid);
+    const summary = {
+      season, closedAt: now(), races: L.validatedRaces.length, gage: L.gage.final || '', titles,
+      wc: { M: top3('M'), F: top3('F') },
+      ranking: L.byGeneral.map(p => ({ uid: p.uid, name: p.name, isBot: !!p.isBot, rank: p.rank_general, general: p.general, fantasy: p.fantasy, pred: round1(p.predMoney || 0), globes: round1(p.globes?.pts || 0), badges: Object.keys(p.badges || {}).length })),
+    };
+    await db().update({
+      [`archives/${ds}/${id}`]: { summary, data: d, members },
+      [dsPath(`settings/pastSeasons/${id}`)]: { season, closedAt: summary.closedAt },
+    });
+    return summary;
+  },
+  // Ouverture : barèmes, réglages, photos, bots et discussion gardés ; calendrier, biathlètes, résultats, équipes,
+  // pronostics, tirs du jour, réactions et actualités remis à zéro. Les joueurs gardent leur compte et proposent un nouveau gage.
+  async openNextSeason() {
+    const L = league(), ds = state.ds, id = seasonShort(L.settings.season);
+    if (!state.data.settings?.pastSeasons?.[id]) throw new Error('Clôture d\'abord la saison en cours (archive).');
+    const archived = await db().get(`archives/${ds}/${id}/summary/closedAt`);
+    if (!archived) throw new Error('Archive introuvable : clôture à nouveau la saison.');
+    const next = nextSeason(L.settings.season), u = {};
+    for (const k of SEASON_KEYS) u[dsPath(k)] = null;
+    Object.assign(u, {
+      [dsPath('settings/season')]: next, [dsPath('settings/gageFinal')]: '', [dsPath('settings/summerBonus')]: null,
+      [dsPath('settings/pointsAdjust')]: null, [dsPath('settings/mercatoForceOpen')]: null, [dsPath('meta/globesLive')]: null,
+    });
+    if (ds === 'official') for (const uid of Object.keys(state.members)) u[`members/${uid}/gage`] = null;
+    await db().update(u);
+    return next;
+  },
+  loadArchiveSummary: (ds, id) => db().get(`archives/${ds}/${id}/summary`),
   async seedDemo() { await db().set('datasets/demo', buildDemoDataset(now())); },
   purgeDataset: ds => db().remove(`datasets/${ds}`),
   async exportDataset() {

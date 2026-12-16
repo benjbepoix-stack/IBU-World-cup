@@ -106,6 +106,14 @@ Les joueurs activent les notifications dans **Plus › Mon profil › Notificati
 - **Données** : `push/{uid}` (jetons des appareils, préférences, demande de test), lisible par le joueur seul ; mémoire du robot dans `private/push`.
 - **Arrêter** : onglet Actions › Notifications push › « Disable workflow ».
 
+## 4 quater. Passer à la saison suivante
+
+1. **Robot des résultats** : il suit tout seul la saison du calendrier (nouvelle saison le 1er mai, ou forcée avec la variable `BL_SEASON`, ex. `2027-28`). Au changement, il range l'ancien fichier dans `data/ibu/archive/<saison>.json`. Les prix de départ viennent du classement général final de la saison précédente.
+2. **Admin › Outils › Saisons › Clôturer** (après la dernière course) : copie complète de la saison dans `archives/{espace}/{saison}` (lisible par l'administrateur seul) et un résumé (classement, titres, lanterne rouge et gage) affiché aux joueurs dans **Trophées › Palmarès des saisons**. Peut être refait si un résultat change.
+3. **Admin › Outils › Saisons › Ouvrir** (avant les courses d'été de ski-roues, qui comptent pour l'hiver qui suit) : calendrier, biathlètes, résultats, équipes, pronostics, tirs du jour, réactions et actualités repartent de zéro ; réglages, barèmes, photos des stades, bots et discussion sont gardés. Chaque joueur propose un nouveau gage, refait son équipe et ses globes.
+
+Tant que la ligue et le robot ne sont pas sur la même saison, l'application lit l'archive de la saison de la ligue (ou un calendrier vide si elle n'existe pas encore). Pensez à exporter l'espace en JSON avant d'ouvrir une saison, et à coller les règles `database.rules.json` (bloc `archives`) dans la console Firebase.
+
 ## 5. Règles du jeu (paramétrables)
 
 - **Budget** : 100 M au départ. Budget disponible = budget initial − achats + ventes + gains de pronostics.

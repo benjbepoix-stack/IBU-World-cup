@@ -2582,3 +2582,10 @@ html[data-theme="dark"] .ye-n { background: #2a4058; }
 html[data-theme="dark"] .ye-mine li + li { border-top-color: rgba(255, 255, 255, .07); }
 html[data-theme="dark"] .ye-g.ok { background: rgba(26, 158, 92, .2); color: #7fe0a8; }
 html[data-theme="dark"] .ye-g.ko { background: rgba(255, 255, 255, .08); color: var(--text-2); }
+
+/* Palmarès des saisons (Trophées) */
+.palmares .palm-titles { margin: 10px 0; }
+.palmares .palm-titles { gap: 10px; }
+.palmares .palm-titles li { display: flex; align-items: center; gap: 10px; }
+.palmares .palm-titles li small { display: block; }
+.palmares .palm-all summary { cursor: pointer; margin-top: 6px; }

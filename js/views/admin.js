@@ -1,6 +1,6 @@
 // Espace administrateur : ligue (réglages, barèmes), joueurs, calendrier, résultats, biathlètes, mercato, contenu (actualités, photos), outils.
 import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, homeStage, venueKey, stageVenue } from '../core/utils.js';
-import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS} from '../core/defaults.js';
+import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, seasonShort, nextSeason } from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
@@ -8,6 +8,7 @@ import { PHOTOS } from '../config/photos.js';
 import { photoFrame, layerStyles, shrinkImage, bakeFrame, recompress, POPUP_SUFFIX } from '../core/photo-frame.js';
 import { openSignupDemo } from './signup-demo.js';
 import { openWrapped } from './wrapped.js';
+import { trophies } from './trophies.js';
 import { openPhotoLive } from './photo-live.js';
 
 // Photos des onglets : vignettes + éditeur plein écran (un doigt pour déplacer, deux doigts pour zoomer)
@@ -215,7 +216,7 @@ function tabLigue(L, state) {
     <form data-submit="settings" class="stack">
       <div class="form-grid">
         <label>Nom de la ligue<input name="leagueName" value="${esc(st.leagueName)}" required></label>
-        <label>Saison<input name="season" value="${esc(st.season)}" required></label>
+        <label>Saison<input value="${esc(st.season)}" disabled title="Changée dans Outils › Saisons"></label>
         <label>Budget initial (M)${n('initialBudget', st.initialBudget, 0.1, 0)}</label>
         <label>Poids des pronostics au général (pts par M)${n('generalPredictionWeight', st.generalPredictionWeight, 0.5, 0)}</label>
         <label>Nombre d'hommes${n('maxMen', st.maxMen, 1, 0, 20)}</label>
@@ -535,9 +536,28 @@ function toolsCard() {
   </div>`;
 }
 
+// Passage de saison : 1. clôturer (archive complète + palmarès), 2. ouvrir la suivante (remise à zéro du jeu).
+function seasonCard(L, state) {
+  const season = L.settings.season, id = seasonShort(season), next = nextSeason(season);
+  const past = Object.entries(L.settings.pastSeasons || {}).sort((a, b) => b[0].localeCompare(a[0]));
+  const archived = L.settings.pastSeasons?.[id];
+  const step = (n, done, title, sub, btn) => `<li><div class="grow"><b>${done ? icon('check', 14) + ' ' : `${n}. `}${title}</b><small class="muted">${sub}</small></div>${btn}</li>`;
+  return `<div class="card"><div class="card-head"><h2>Saisons</h2></div>
+    <p class="small">Saison en cours : <b>${esc(season)}</b>${L.seasonOver ? ' · terminée' : ''}. Les comptes, pseudos, photos, réglages, barèmes, photos des stades et la discussion passent d'une saison à l'autre.</p>
+    <ul class="adm-tools">
+      ${step(1, archived, `Clôturer ${esc(season)}`, archived ? `Archivée le ${fmtDate(archived.closedAt, { day: 'numeric', month: 'long', year: 'numeric' })}. Vous pouvez archiver à nouveau si un résultat a changé.` : `Copie complète de la saison (lisible par vous seul) et palmarès visible par les joueurs dans Trophées.${L.seasonOver ? '' : ' La saison n\'est pas finie : à faire après la dernière course.'}`,
+        `<button class="btn sm" data-action="season-archive">${archived ? 'Archiver à nouveau' : 'Clôturer'}</button>`)}
+      ${step(2, false, `Ouvrir ${esc(next)}`, 'Calendrier, biathlètes, résultats, équipes, pronostics, tirs du jour, réactions et actualités repartent de zéro. Chaque joueur propose un nouveau gage et refait son équipe. À faire avant les courses d\'été de ski-roues, qui comptent pour l\'hiver qui suit.',
+        `<button class="btn sm ${archived ? 'danger' : ''}" data-action="season-open" ${archived ? '' : 'disabled'}>Ouvrir</button>`)}
+    </ul>
+    <p class="muted small">Le robot des résultats passe tout seul à la saison suivante le 1er mai et range l'ancienne dans data/ibu/archive. Exportez l'espace en JSON avant d'ouvrir une saison.</p>
+    ${past.length ? `<h3>Saisons archivées</h3><ul class="plain small">${past.map(([k, v]) => `<li>${esc(v.season || k)} · clôturée le ${fmtDate(v.closedAt, { day: 'numeric', month: 'long', year: 'numeric' })}</li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+
 function tabOutils(L, state) {
   const ds = state.ds;
-  return toolsCard() + `<div class="card"><div class="card-head"><h2>Espace de données actif</h2></div>
+  return toolsCard() + seasonCard(L, state) + `<div class="card"><div class="card-head"><h2>Espace de données actif</h2></div>
     <p class="small">Les données <b>officielles</b> et de <b>démonstration</b> sont stockées dans deux espaces totalement séparés (équipes, pronostics, résultats et classements compris). Tous les participants voient l'espace actif.</p>
     <div class="seg">${Object.entries(DATASETS).map(([k, l]) => `<button class="${ds === k ? 'active' : ''}" data-action="set-ds" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="row wrap gap-s mt">
@@ -644,6 +664,19 @@ export default {
     'points-adjust-clear': (el, c) => c.run(() => c.store.admin.saveSettings({ [`pointsAdjust/${el.dataset.id}`]: null }), 'Correction retirée.', el),
     'summer-freeze': async (el, c) => { if (!(await c.confirmBox('Figer le bonus d\'été ? Il s\'ajoute tout de suite au budget de chaque joueur classé.'))) return; c.run(() => c.store.admin.freezeSummerBonus(), 'Bonus d\'été figés.', el); },
     'summer-unfreeze': (el, c) => c.run(() => c.store.admin.freezeSummerBonus(true), 'Bonus d\'été retirés.', el),
+
+    /* Saisons */
+    'season-archive': async (el, c) => {
+      const L = c.L;
+      if (!(await c.confirmBox(`Clôturer la saison <b>${esc(L.settings.season)}</b> ? Une copie complète est archivée et le palmarès apparaît dans Trophées.${L.seasonOver ? '' : '<br><br><b>Attention :</b> la saison n\'est pas encore finie.'} Rien n'est effacé.`, { ok: 'Clôturer' }))) return;
+      const titles = trophies(L).filter(t => t.who && !t.last).map(t => ({ pk: t.pk, title: t.title, uid: t.who.uid, name: t.who.name, value: String(t.value(t.who)).replace(/<[^>]*>/g, '') }));
+      c.run(() => c.store.admin.archiveSeason(titles), 'Saison archivée.', el);
+    },
+    'season-open': async (el, c) => {
+      const L = c.L, next = nextSeason(L.settings.season);
+      if (!(await c.confirmBox(`Ouvrir la saison <b>${esc(next)}</b> ? Calendrier, biathlètes, résultats, équipes, pronostics, tirs du jour, réactions et actualités de <b>${esc(L.settings.season)}</b> sont retirés de l'app (ils restent dans l'archive). Les joueurs refont leur équipe et proposent un nouveau gage.`, { ok: `Ouvrir ${esc(next)}`, danger: true }))) return;
+      c.run(() => c.store.admin.openNextSeason(), `Saison ${next} ouverte.`, el);
+    },
 
     /* Ligue */
     'set-ds': async (el, c) => {
@@ -974,7 +1007,7 @@ export default {
   submits: {
     invite: (f, fd, btn, c) => c.run(() => c.store.admin.setInviteCode(fd.get('code').trim()), 'Code d\'invitation enregistré.', btn),
     settings: (f, fd, btn, c) => c.run(() => c.store.admin.saveSettings({
-      leagueName: fd.get('leagueName').trim(), season: fd.get('season').trim(), initialBudget: Number(fd.get('initialBudget')),
+      leagueName: fd.get('leagueName').trim(), initialBudget: Number(fd.get('initialBudget')),
       maxMen: Number(fd.get('maxMen')), maxWomen: Number(fd.get('maxWomen')), generalPredictionWeight: Number(fd.get('generalPredictionWeight')), championshipCoef: Number(fd.get('championshipCoef')) || 1, championshipPredCoef: Number(fd.get('championshipPredCoef')) || 1, hostNationCoef: Number(fd.get('hostNationCoef')) || 1, homeStageCoef: Number(fd.get('homeStageCoef')) || 1, finalePredCoef: Number(fd.get('finalePredCoef')) || 1, gageFinal: String(fd.get('gageFinal') || '').trim().slice(0, 140),
     }), 'Paramètres enregistrés.', btn),
     'points-adjust': (f, fd, btn, c) => {

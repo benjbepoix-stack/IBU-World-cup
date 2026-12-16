@@ -13,6 +13,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { firebaseConfig } from '../../js/config/firebase-config.js';
 import * as store from '../../js/core/store.js';
 import { planNotifications } from './plan.mjs';
+import { SEASON, seasonShort } from '../../js/core/defaults.js';
 
 const DRY = process.argv.includes('--dry');
 const MINUTES = Number(process.env.PUSH_MINUTES) || 340;
@@ -51,16 +52,23 @@ db.ref('config/activeDataset').on('value', s => {
 });
 memo = (await db.ref('private/push').get()).val() || {};
 
-// Résultats IBU : fichier publié par le robot de synchronisation (copie la plus fraîche sur GitHub)
-async function loadFeed() {
+// Résultats IBU : fichier publié par le robot de synchronisation (copie la plus fraîche sur GitHub).
+// Si la ligue est sur une autre saison que le robot (changement de saison), on lit l'archive de sa saison.
+async function readFeed(file) {
   const repo = process.env.GITHUB_REPOSITORY;
   if (repo) {
     try {
-      const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/ibu/season.json?t=${Date.now()}`);
-      if (r.ok) { const doc = await r.json(); if (doc?.meta?.kind === 'official') { ibu = doc; return; } }
-    } catch { /* on garde la copie précédente */ }
+      const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/data/ibu/${file}?t=${Date.now()}`);
+      if (r.ok) { const doc = await r.json(); if (doc?.meta?.kind === 'official') return doc; }
+    } catch { /* copie locale */ }
   }
-  if (!ibu) try { ibu = JSON.parse(readFileSync(new URL('../../data/ibu/season.json', import.meta.url))); } catch { /* aucun fichier */ }
+  try { return JSON.parse(readFileSync(new URL(`../../data/ibu/${file}`, import.meta.url))); } catch { return null; }
+}
+async function loadFeed() {
+  let doc = await readFeed('season.json');
+  const want = live.data ? seasonShort(live.data.settings?.season || SEASON) : null;
+  if (doc && want && doc.meta?.season && doc.meta.season !== want) doc = await readFeed(`archive/${want}.json`) || { meta: { kind: 'official', season: want, empty: true }, athletes: {}, stages: {}, races: {}, results: {}, standings: null, startLists: {} };
+  if (doc) ibu = doc;
 }
 await loadFeed();
 setInterval(loadFeed, 5 * 60e3);
