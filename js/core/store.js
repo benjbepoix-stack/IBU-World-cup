@@ -10,7 +10,7 @@
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, seasonShort, nextSeason, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
 import { quizDay, isQuizDay, quizKey, QUIZ_QUESTIONS } from './quiz.js';
-import { YEAR_ID, yearEndWindow, januaryFacts, evaluateYearEnd } from './yearend.js';
+import { YEAR_ID, YEAR_END_PUBLIC, yearEndWindow, januaryFacts, evaluateYearEnd } from './yearend.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain, forfaitsFor } from './league-extras.js';
@@ -700,7 +700,7 @@ export function league() {
     } }
 
   // Pronos de fin d'année : faits de janvier, puis classement du Petit Globe à la fin janvier (courses de janvier comprises)
-  const yw = yearEndWindow(winterList, t);
+  const yw = YEAR_END_PUBLIC || (state.isAdmin && yearEndPreview()) ? yearEndWindow(winterList, t) : null;
   let yearEnd = null;
   if (yw) {
     const F = januaryFacts(yw, { races: winterList, results, athletes, stageList, t });
@@ -771,7 +771,7 @@ export function league() {
     fantasy += p.quizPts;
     // Pronos de fin d'année : gains (budget) distribués quand janvier est terminé
     p.yearEnd = yearEnd ? evaluateYearEnd(yearEnd.preds[p.uid], yearEnd.facts, yearEnd.top, rewardsIn) : null;
-    if (p.yearEnd?.money) { predMoney += p.yearEnd.money; predHits += p.yearEnd.hits; }
+    if (p.yearEnd?.money && YEAR_END_PUBLIC) { predMoney += p.yearEnd.money; predHits += p.yearEnd.hits; }   // mode test : aucun gain
     // Correction exceptionnelle de l'administrateur (settings.pointsAdjust = { uid: écart }), ajoutée au total
     p.pointsAdjust = Number(settings.pointsAdjust?.[p.uid]) || 0;
     fantasy += p.pointsAdjust;
@@ -915,6 +915,9 @@ export function league() {
 // Aperçu du résumé de la semaine un autre jour que le lundi (administrateur, sur cet appareil)
 export function setPhotoPreview(key) { state.photoPreview = key || null; version++; emit(); }
 export const weeklyPreview = () => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } };
+// Pronos de fin d'année en mode test (administrateur, sur cet appareil) tant qu'ils ne sont pas publiés
+export const yearEndPreview = () => { try { return localStorage.getItem('lpg-yearend-preview') === '1'; } catch { return false; } };
+export function toggleYearEndPreview() { try { localStorage.setItem('lpg-yearend-preview', yearEndPreview() ? '0' : '1'); } catch { /* stockage indisponible */ } version++; emit(); }
 export function toggleWeeklyPreview() { try { localStorage.setItem('lpg-weekly-preview', weeklyPreview() ? '0' : '1'); } catch { /* stockage indisponible */ } version++; emit(); }
 
 // Mercato simulé : l'administrateur ouvre le mercato pour lui seul, sur cet appareil. Rien n'est écrit dans Firebase :

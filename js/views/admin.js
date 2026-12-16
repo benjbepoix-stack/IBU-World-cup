@@ -528,6 +528,7 @@ function toolsCard() {
     <ul class="adm-tools">
       ${row('Tir du jour', 'Jouer le mini-jeu autant de fois que vous voulez.', '<button class="btn sm" data-action="tir-practice-open">Tester</button>')}
       ${row('Quiz de Noël', 'Le quiz comme les joueurs le verront, sans points ni budget, autant de fois que vous voulez.', '<button class="btn sm" data-action="quiz-practice-open">Tester</button>')}
+      ${row('Pronos de fin d\'année', 'Pas encore publiés : visibles par vous seul dans la pop-up et dans Résultats. Aucun gain.', `<button class="btn sm" data-action="yearend-preview">${on('lpg-yearend-preview') ? 'Arrêter' : 'Tester'}</button>`)}
       ${row('Thème Championnats du monde', 'Or et noir, automatique pendant l\'étape des Mondiaux.', `<button class="btn sm" data-action="theme-worlds">${on('mpb-theme-worlds') ? 'Arrêter' : 'Voir'}</button>`)}
       ${row('Résumé du lundi', '« La semaine en bref », affiché le lundi.', `<button class="btn sm" data-action="weekly-preview">${on('lpg-weekly-preview') ? 'Arrêter' : 'Voir'}</button>`)}
       ${row('Récap de fin de saison', '« Ta saison en résumé », avec vos chiffres actuels.', '<button class="btn sm" data-action="wrapped-preview">Voir</button>')}
@@ -655,6 +656,7 @@ export default {
   actions: {
     'adm-tab': (el, c) => { tab = el.dataset.v; c.rerender(); },
     'weekly-preview': (el, c) => c.store.toggleWeeklyPreview(),
+    'yearend-preview': (el, c) => { c.store.toggleYearEndPreview(); c.toast(c.store.yearEndPreview() ? 'Pronos de fin d\'année visibles pour vous : ouvrez la pop-up depuis l\'accueil.' : 'Mode test des pronos arrêté.'); },
     'mercato-force': (el, c) => { const on = !c.store.league().settings.mercatoForceOpen; return c.run(() => c.store.admin.saveSettings({ mercatoForceOpen: on ? Date.now() : null }), on ? 'Mercato ouvert exceptionnellement pour tous.' : 'Mercato revenu au fonctionnement normal.', el); },
     'mercato-sim': (el, c) => c.run(() => c.store.toggleMercatoSim(), c.store.league().mercato.simulated ? 'Simulation arrêtée.' : 'Mercato simulé ouvert, pour vous seul.', el),
     'theme-worlds': (el, c) => { try { localStorage.setItem('mpb-theme-worlds', localStorage.getItem('mpb-theme-worlds') === '1' ? '0' : '1'); } catch {} c.rerender(); },
