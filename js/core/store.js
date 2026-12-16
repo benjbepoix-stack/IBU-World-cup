@@ -19,7 +19,7 @@ import { values, entries, round1, homeStage, venueKey, stageVenue } from './util
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
 // Données propres à une saison, remises à zéro à l'ouverture de la suivante (le reste est gardé : réglages, barèmes,
 // photos des stades, bots, discussion).
-const SEASON_KEYS = ['mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'predictions', 'minigame', 'reactions', 'news', 'startLists', 'standings', 'standingsMid'];
+const SEASON_KEYS = ['mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'predictions', 'minigame', 'quiz', 'reactions', 'news', 'startLists', 'standings', 'standingsMid'];
 const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
 
 export const state = {
