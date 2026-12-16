@@ -49,10 +49,10 @@ export default {
       </article>`).join('')}</div>` : '';
 
     const onboarding = !L.athleteList.length ? `<div class="card accent-card">
-        <h2>${icon('info')} Ligue vide</h2>
+        <h2>${icon('info')} ${L.settings.pastSeasons ? `Saison ${esc(L.settings.season)}` : 'Ligue vide'}</h2>
         ${state.isAdmin
-          ? `<p>Aucun biathlète ni course dans l'espace <b>${L.isDemo ? 'démonstration' : 'officiel'}</b>. Rendez-vous dans l'administration pour saisir le calendrier et les biathlètes officiels, ou pour charger les données de démonstration fictives.</p><a class="btn primary" href="#/admin">Ouvrir l'administration</a>`
-          : '<p>L\'administrateur n\'a pas encore saisi les biathlètes et le calendrier de la saison. Revenez bientôt !</p>'}
+          ? `<p>Aucun biathlète ni course dans l'espace <b>${L.isDemo ? 'démonstration' : 'officiel'}</b>.${L.isDemo ? '' : ' Le robot des résultats les ajoute dès que biathlon.live publie le calendrier de la saison.'} Rendez-vous dans l'administration pour saisir le calendrier et les biathlètes officiels, ou pour charger les données de démonstration fictives.</p><a class="btn primary" href="#/admin">Ouvrir l'administration</a>`
+          : L.settings.pastSeasons ? `<p>La saison ${esc(L.settings.season)} est ouverte : le calendrier et les biathlètes arrivent dès que l'IBU les publie. En attendant, le palmarès de la saison passée est dans Plus › Trophées.</p>` : '<p>L\'administrateur n\'a pas encore saisi les biathlètes et le calendrier de la saison. Revenez bientôt !</p>'}
       </div>` : '';
 
     return `

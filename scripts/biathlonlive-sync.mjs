@@ -17,13 +17,15 @@ import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyze, athletePoints, priceStep, isRelay } from '../js/core/scoring.js';
-import { DEFAULT_SCORING, DEFAULT_SETTINGS, RELAY_LEGS_FROM } from '../js/core/defaults.js';
+import { DEFAULT_SCORING, DEFAULT_SETTINGS, RELAY_LEGS_FROM, seasonAt, seasonShort, seasonYear } from '../js/core/defaults.js';
 import { parseTime } from '../js/core/utils.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data/ibu/season.json');
 const SITE = 'https://biathlon.live';
-const SEASON = process.env.BL_SEASON || '2026-27';
+// Saison suivie : déduite de la date (nouvelle saison au 1er mai), ou forcée par la variable BL_SEASON (ex. 2027-28).
+// Au changement de saison, le fichier de la saison finie est d'abord rangé dans data/ibu/archive/<saison>.json.
+const SEASON = process.env.BL_SEASON || seasonShort(seasonAt(Date.now()));
 const PREV_SEASON = SEASON.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${+a - 1}-${String(+b - 1).padStart(2, '0')}`);
 const DRY = process.argv.includes('--dry-run');
 const FULL = process.argv.includes('--full'); // relit tout, sans cache
@@ -219,6 +221,13 @@ function parseRanking(html) {
 async function main() {
   let previous = null;
   try { previous = JSON.parse(await readFile(OUT, 'utf8')); } catch { /* premier passage */ }
+  if (previous?.meta?.season && previous.meta.season !== SEASON) {
+    const arch = join(ROOT, `data/ibu/archive/${previous.meta.season}.json`);
+    let exists = false; try { await readFile(arch); exists = true; } catch { /* pas encore archivée */ }
+    if (!exists && !DRY) { await mkdir(dirname(arch), { recursive: true }); await writeFile(arch, JSON.stringify(previous, null, 1) + '\n'); }
+    log(`nouvelle saison ${SEASON} : ${previous.meta.season} ${exists ? 'déjà archivée' : 'archivée'} dans data/ibu/archive/`);
+    previous = null;
+  }
   const cache = !FULL && previous?.meta?.provider === 'biathlon.live' ? previous : null;
   const now = Date.now();
 
@@ -372,7 +381,7 @@ async function main() {
     a.price = Math.round((r ? Math.max(4, 22 - (r - 1) * 0.3) : 4) * 10) / 10;
     a.basePrice = a.price;
     a.formBonus = 0;
-    a.history = { [Date.UTC(2026, 10, 1)]: a.price };
+    a.history = { [Date.UTC(seasonYear(SEASON), 10, 1)]: a.price };
   }
   const finished = Object.entries(races).filter(([id]) => results[id]).sort((a, b) => a[1].start - b[1].start);
   for (const [id, race] of finished) {

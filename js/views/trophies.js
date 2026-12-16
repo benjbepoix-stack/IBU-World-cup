@@ -33,8 +33,35 @@ export function trophies(L) {
   return list;
 }
 
+// Palmarès des saisons archivées (Admin › Outils › Saisons › Clôturer)
+function palmares(L, state) {
+  const ids = Object.keys(L.settings.pastSeasons || {}).sort().reverse();
+  if (!ids.length) return '';
+  const me = state.user?.uid;
+  const cards = ids.map(id => {
+    const s = state.archives?.[`${L.ds}/${id}`];
+    const season = L.settings.pastSeasons[id]?.season || id;
+    if (s === undefined) return `<div class="card"><div class="card-head"><h2>Saison ${esc(season)}</h2></div><p class="muted small">Chargement…</p></div>`;
+    if (!s) return `<div class="card"><div class="card-head"><h2>Saison ${esc(season)}</h2></div><p class="muted small">Palmarès indisponible.</p></div>`;
+    const rk = s.ranking || [];
+    const mine = rk.find(x => x.uid === me), last = rk.length > 1 ? rk[rk.length - 1] : null;
+    const row = x => `<li class="${x.uid === me ? 'me' : ''}">${rankBadge(x.rank)}<span class="rec-who"><b>${esc(x.name)}</b><small><span class="rec-what">${fmtPts(x.fantasy)} Fantasy · ${fmtM(x.pred, true)} pronos</span></small></span><span class="rec-pts"><b>${fmtPts(x.general)}</b></span></li>`;
+    return `<div class="card rec-card palmares"><div class="card-head"><h2>Saison ${esc(season)}</h2><span class="muted small">${s.races || 0} courses</span></div>
+      ${mine ? `<p class="small">Toi : <b>${mine.rank}<sup>${mine.rank === 1 ? 'er' : 'e'}</sup></b> sur ${rk.length} · ${fmtPts(mine.general)} pts</p>` : ''}
+      <ol class="rec-list">${rk.slice(0, 3).map(row).join('')}</ol>
+      ${(s.titles || []).some(t => t.pk !== 'globe') ? `<ul class="plain small palm-titles">${s.titles.filter(t => t.pk !== 'globe').map(t => `<li>${picto(t.pk, { size: 20 })}<span><small class="muted">${esc(t.title)}</small><b>${esc(t.name)}</b> <span class="muted">· ${esc(t.value)}</span></span></li>`).join('')}</ul>` : ''}
+      ${last ? `<p class="small">${picto('fleurs', { size: 18 })} Lanterne rouge : <b>${esc(last.name)}</b>${s.gage ? ` · gage : ${esc(s.gage)}` : ''}</p>` : ''}
+      ${s.wc?.M?.[0] || s.wc?.F?.[0] ? `<p class="muted small">Gros globes IBU : ${esc(s.wc.M?.[0] || '?')} et ${esc(s.wc.F?.[0] || '?')}</p>` : ''}
+      ${rk.length > 3 ? `<details class="palm-all"><summary class="small">Classement complet</summary><ol class="rec-list">${rk.slice(3).map(row).join('')}</ol></details>` : ''}
+    </div>`;
+  }).join('');
+  return `<h2 class="section-title">Palmarès des saisons</h2>${cards}`;
+}
+
 export default {
-  render({ L, state }) {
+  enter({ store }) { store.loadArchives(); },
+  render({ L, state, store }) {
+    store.loadArchives();
     const final = !!L.seasonOver;
     const list = trophies(L);
     return `
@@ -44,7 +71,8 @@ export default {
       ${picto(t.pk, { size: 34, chip: true })}
       <span class="muted small">${t.title}</span>
       ${t.who ? `<div class="trophy-who">${userAvatar(t.who, 30)}<b>${esc(t.who.name)}</b></div><small>${t.value(t.who)}</small>` : '<b class="muted">À décerner</b>'}
-    </div>`).join('')}</div>` : empty('Pas encore de joueur', '')}`;
+    </div>`).join('')}</div>` : empty('Pas encore de joueur', '')}
+    ${palmares(L, state)}`;
   },
 };
 
