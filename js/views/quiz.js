@@ -3,75 +3,20 @@
 // Anti-triche : lancer le quiz compte comme l'unique tentative ; quitter l'app, changer d'appli ou fermer
 // la fenêtre pendant le quiz l'annule (0 bonne réponse). Chaque joueur reçoit ses propres questions.
 import { esc, fmtPts, fmtM } from '../core/utils.js';
-import { NATIONS, FORMATS } from '../core/defaults.js';
-import { normalizeRows } from '../core/scoring.js';
 import { QUIZ_BANK, QUIZ_QUESTIONS, QUIZ_SECONDS, QUIZ_FROM, bankQuestion, shuffled } from '../core/quiz.js';
-import { raceTitle, stageTitle, userAvatar, picto } from '../ui.js';
+import { userAvatar, picto } from '../ui.js';
 
-const SEASON_QS = 3;   // questions sur les courses de la saison (s'il y en a assez), le reste en culture biathlon
-const lieu = st => { const l = st?.location || stageTitle(st) || ''; return /^Le /.test(l) ? 'du ' + l.slice(3) : /^Les /.test(l) ? 'des ' + l.slice(4) : /^[AEIOUÉÈÖ]/i.test(l) ? 'd\'' + l : 'de ' + l; };
-const lastName = n => String(n || '').split(' ').slice(-1)[0];
-
-// Courses de la saison avant la trêve, avec un résultat : matière des questions « saison »
-function seasonRaces(L) {
-  const before = Date.parse(QUIZ_FROM + 'T00:00:00+01:00');
-  return (L.raceList || []).filter(r => r.hasResult && r.start && r.start < before && r.status !== 'cancelled' && !L.stages?.[r.stageId]?.summer && FORMATS[r.format]);
-}
-function seasonIds(L) {
-  const ids = [];
-  for (const r of seasonRaces(L)) {
-    const rows = normalizeRows(r, L.results[r.id]).filter(x => x.status === 'OK' && x.rank);
-    if (rows.length < 4) continue;
-    if (FORMATS[r.format].relay) { ids.push('n:' + r.id); continue; }
-    ids.push('w:' + r.id);
-    if (rows[0].misses !== null && rows[0].misses <= 6) ids.push('m:' + r.id);
-  }
-  return ids;
-}
-
-// Une question à partir de son identifiant : texte, bonne réponse, 4 choix (mélangés de la même façon pour un joueur)
+// Une question de la banque : texte, bonne réponse, 4 choix (mélangés de la même façon pour un joueur)
 export function questionFor(L, id, seed = '') {
-  let q, right, wrong;
-  if (/^g\d+$/.test(id)) {
-    const b = bankQuestion(id); if (!b) return null;
-    q = b.q; [right, ...wrong] = b.a;
-  } else {
-    const [kind, raceId] = [id.slice(0, 1), id.slice(2)];
-    const r = L.races?.[raceId] ? { id: raceId, ...L.races[raceId] } : null;
-    if (!r) return null;
-    const st = L.stages?.[r.stageId];
-    const rows = normalizeRows(r, L.results[raceId]).filter(x => x.status === 'OK' && x.rank);
-    if (rows.length < 4) return null;
-    // « le sprint hommes de Hochfilzen », « la poursuite femmes du Grand-Bornand », « l'individuel hommes d'Östersund »
-    const art = ['pursuit', 'mass'].includes(r.format) ? 'la ' : /^individual|^shortIndividual/.test(r.format) ? 'l\'' : 'le ';
-    const title = `${art}${raceTitle(r).replace(/^./, c => c.toLowerCase())} ${lieu(st)}`;
-    const winner = r.gender === 'F' ? 'gagnante' : 'vainqueur';
-    const nm = x => L.athletes[x.athleteId]?.name || x.athleteId;
-    if (kind === 'w') {
-      q = `Qui a gagné ${title} ?`;
-      right = nm(rows[0]); wrong = shuffled(rows.slice(1, 8), id).slice(0, 3).map(nm);
-    } else if (kind === 'n') {
-      q = `Quelle nation a gagné ${title} ?`;
-      const nat = [...new Set(rows.map(x => x.nation).filter(Boolean))];
-      if (nat.length < 4) return null;
-      right = NATIONS[nat[0]] || nat[0]; wrong = nat.slice(1, 4).map(n => NATIONS[n] || n);
-    } else if (kind === 'm') {
-      const n = rows[0].misses;
-      q = `Combien de fautes au tir pour ${lastName(nm(rows[0]))}, ${winner} ${title.replace(/^le /, 'du ').replace(/^la /, 'de la ').replace(/^l'/, 'de l\'')} ?`;
-      const opts = [0, 1, 2, 3, 4, 5, 6].filter(v => v !== n).sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b).slice(0, 3);
-      const lbl = v => `${v} faute${v > 1 ? 's' : ''}`;
-      right = lbl(n); wrong = opts.map(lbl);
-    } else return null;
-  }
-  return { id, q, right, choices: shuffled([right, ...wrong], 'c' + seed + id) };
+  const b = bankQuestion(id); if (!b) return null;
+  const [right, ...wrong] = b.a;
+  return { id, q: b.q, right, choices: shuffled([right, ...wrong], 'c' + seed + id) };
 }
 
-// Les 10 questions d'un joueur : 7 de culture biathlon et 3 sur les courses de la saison, tirées pour lui (chacun a les siennes)
+// Les 10 questions d'un joueur, tirées pour lui dans la banque de culture biathlon (chacun a les siennes).
+// Pas de questions sur les courses de la saison (demande de Benjamin du 16/12/2026).
 export function questionsOf(L, seed) {
-  const sea = shuffled(seasonIds(L), 's' + seed).slice(0, SEASON_QS);
-  const gen = shuffled(QUIZ_BANK.map(x => x.id), 'g' + seed).slice(0, QUIZ_QUESTIONS - sea.length);
-  const qs = [...gen, ...sea].map(id => questionFor(L, id, seed)).filter(Boolean);
-  return shuffled(qs, 'o' + seed);
+  return shuffled(QUIZ_BANK.map(x => x.id), 'g' + seed).slice(0, QUIZ_QUESTIONS).map(id => questionFor(L, id, seed)).filter(Boolean);
 }
 const seedOf = (uid, key) => uid + '-' + key;
 
@@ -190,7 +135,7 @@ export function quizHandlers(c) {
 // Essai administrateur (Admin › Outils) : questions au hasard, rien n'est enregistré
 export function quizPracticeHtml() {
   return `<h2>Quiz d'essai</h2><div class="card quiz-card practice"><div class="row between"><b>🧪 Mode test</b><span class="badge">0 pt</span></div>
-    <p class="muted small">Questions tirées au hasard, sans points ni budget. Quitter l'app pendant l'essai l'annule, comme pour les joueurs.</p>
+    <p class="muted small">Le vrai quiz : 10 questions tirées au hasard, 10 secondes chacune. Rien n\'est enregistré, aucun point ni budget, autant d\'essais que vous voulez. Quitter l\'app pendant l\'essai l\'annule, comme pour les joueurs.</p>
     <button class="btn primary block" data-action="quiz-practice-go">Lancer un essai</button></div>`;
 }
 
