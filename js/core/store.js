@@ -9,6 +9,8 @@
 
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, seasonShort, nextSeason, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
+import { quizDay, isQuizDay, quizKey, QUIZ_QUESTIONS } from './quiz.js';
+import { YEAR_ID, yearEndWindow, januaryFacts, evaluateYearEnd } from './yearend.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain, forfaitsFor } from './league-extras.js';
@@ -17,7 +19,7 @@ import { values, entries, round1, homeStage, venueKey, stageVenue } from './util
 export const DATASETS = { official: 'Officiel', demo: 'Démonstration' };
 // Données propres à une saison, remises à zéro à l'ouverture de la suivante (le reste est gardé : réglages, barèmes,
 // photos des stades, bots, discussion).
-const SEASON_KEYS = ['mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'predictions', 'minigame', 'reactions', 'news', 'startLists', 'standings', 'standingsMid'];
+const SEASON_KEYS = ['mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'predictions', 'minigame', 'quiz', 'reactions', 'news', 'startLists', 'standings', 'standingsMid'];
 const PUBLIC_KEYS = ['meta', 'settings', 'scoring', 'rewards', 'mercatoPeriods', 'stages', 'races', 'athletes', 'results', 'scores', 'teams', 'news', 'bots', 'minigame', 'chat'];
 
 export const state = {
@@ -158,6 +160,8 @@ function subscribeDataset(ds) {
   let pending = new Set(PUBLIC_KEYS.filter(k => k !== 'chat'));
   // Réactions emoji sur les résultats : même principe que la discussion, ne bloquent jamais le chargement
   if (!subs.has('ds:reactions')) subs.set('ds:reactions', { off: backend.db.on(`datasets/${ds}/reactions`, v => { state.data = { ...state.data, reactions: v }; emit(); }, e => console.warn('reactions', e)) });
+  // Quiz de Noël : même principe, ne bloque jamais le chargement (règles Firebase à recoller)
+  if (!subs.has('ds:quiz')) subs.set('ds:quiz', { off: backend.db.on(`datasets/${ds}/quiz`, v => { state.data = { ...state.data, quiz: v }; emit(); }, e => console.warn('quiz', e)) });
   if (!subs.has('ds:chat')) subs.set('ds:chat', { off: backend.db.on(`datasets/${ds}/chat`, v => { state.data = { ...state.data, chat: v }; state.chatError = null; emit(); }, e => { state.chatError = e; emit(); }) });
   for (const k of PUBLIC_KEYS) {
     if (k === 'chat') continue;
@@ -402,6 +406,9 @@ async function mirrorRaces() {
   const allStages = { ...(state.ibu.stages || {}), ...(state.data.stages || {}) };
   const champ = Object.entries(allStages).find(([, st]) => isChampionship(st));
   if (champ && firstByStage[champ[0]] && db[WORLDS_ID]?.start !== firstByStage[champ[0]]) updates[`datasets/official/races/${WORLDS_ID}`] = { kind: 'worldsMedals', stageId: champ[0], start: firstByStage[champ[0]], status: 'scheduled', source: 'ibu' };
+  // Pseudo-course des pronos de fin d'année : figée le 31 décembre à minuit
+  const yw = yearEndWindow(Object.entries({ ...(state.ibu.races || {}), ...db }).filter(([id, r]) => isRealRace(id, r) && !summerSt(r.stageId)).map(([, r]) => r), now());
+  if (yw && (db[YEAR_ID]?.start !== yw.lock || db[YEAR_ID]?.opens !== yw.opens)) updates[`datasets/official/races/${YEAR_ID}`] = { kind: 'yearEnd', start: yw.lock, opens: yw.opens, status: 'scheduled', source: 'ibu' };
   if (!Object.keys(updates).length) return;
   mirroring = true;
   try { await backend.db.update(updates); } catch (e) { reportError('mirror', e); } finally { mirroring = false; }
@@ -692,6 +699,30 @@ export function league() {
         table: medalTable(champRaces.filter(r => r.validated), results, athletes), done: champRaces.every(r => r.validated) && t > last + 6 * 3600e3, races: champRaces.length };
     } }
 
+  // Pronos de fin d'année : faits de janvier, puis classement du Petit Globe à la fin janvier (courses de janvier comprises)
+  const yw = yearEndWindow(winterList, t);
+  let yearEnd = null;
+  if (yw) {
+    const F = januaryFacts(yw, { races: winterList, results, athletes, stageList, t });
+    const w = Number(settings.generalPredictionWeight || 0);
+    const parisDay = x => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(x));
+    const lastDay = parisDay(yw.to - 1);
+    const janGen = Object.fromEntries(participants.map(p => {
+      let g = 0;
+      for (const r of validatedRaces) if (r.start < yw.to) { const u = scores[r.id]?.users?.[p.uid]; g += (Number(u?.fantasy) || 0) + (Number(u?.predMoney) || 0) * w; }
+      g += entries(d.minigame?.[p.uid]).filter(([day, x]) => x?.done && x.hits === 5 && day <= lastDay && !inSummer(day)).reduce((a, [day]) => a + (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), 0);
+      const q = d.quiz?.[p.uid]?.[String(yw.year - 1)];
+      if (q?.done) { const good = Number(q.good) || 0; g += good * (Number(scoringIn.quizRight) || 0) + (good === QUIZ_QUESTIONS ? Number(scoringIn.quizPerfect) || 0 : 0); }
+      g += Number(settings.pointsAdjust?.[p.uid]) || 0;
+      return [p.uid, round1(g)];
+    }));
+    const best = Math.max(...Object.values(janGen), -Infinity);
+    const top = participants.filter(p => janGen[p.uid] === best).map(p => p.uid);
+    const preds = state.predictions[YEAR_ID] || {};
+    yearEnd = { id: YEAR_ID, ...yw, open: t >= yw.opens && t < yw.lock, locked: t >= yw.lock, facts: F, done: F.done, top, janGen, preds,
+      ready: !!races[YEAR_ID] };
+  }
+
   for (const p of participants) {
     // Mercato simulé (administrateur, cet appareil) : ses achats et ventes d'essai s'ajoutent à son équipe, ici seulement
     const team = sim && p.uid === state.user?.uid ? { ...teams[p.uid], transactions: { ...teams[p.uid]?.transactions, ...sim.tx } } : teams[p.uid];
@@ -731,6 +762,16 @@ export function league() {
     p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
     p.minigamePts += p.minigameRecordPts;
     fantasy += p.minigamePts;
+    // Quiz de Noël : points Fantasy et budget par bonne réponse (+ bonus 10/10), un quiz par trêve (clé = année du 25 décembre).
+    // Un quiz commencé mais pas terminé (app quittée) compte 0.
+    p.quiz = entries(d.quiz?.[p.uid]).filter(([k]) => /^\d{4}$/.test(k)).map(([key, x]) => ({ key, good: x.done ? Math.max(0, Math.min(QUIZ_QUESTIONS, Number(x.good) || 0)) : 0, left: !!x.left || !x.done, at: x.at, ans: x.ans || null }));
+    p.quizGood = p.quiz.reduce((a, x) => a + x.good, 0);
+    p.quizPts = round1(p.quiz.reduce((a, x) => a + x.good * (Number(scoringIn.quizRight) || 0) + (x.good === QUIZ_QUESTIONS ? Number(scoringIn.quizPerfect) || 0 : 0), 0));
+    p.quizMoney = round1(p.quizGood * (Number(rewardsIn.quizBudget) || 0));
+    fantasy += p.quizPts;
+    // Pronos de fin d'année : gains (budget) distribués quand janvier est terminé
+    p.yearEnd = yearEnd ? evaluateYearEnd(yearEnd.preds[p.uid], yearEnd.facts, yearEnd.top, rewardsIn) : null;
+    if (p.yearEnd?.money) { predMoney += p.yearEnd.money; predHits += p.yearEnd.hits; }
     // Correction exceptionnelle de l'administrateur (settings.pointsAdjust = { uid: écart }), ajoutée au total
     p.pointsAdjust = Number(settings.pointsAdjust?.[p.uid]) || 0;
     fantasy += p.pointsAdjust;
@@ -738,7 +779,7 @@ export function league() {
     p.predMoney = round1(predMoney);
     p.predHits = predHits; p.predCount = predCount;
     p.athletePts = athletePts;
-    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney + (Number(settings.summerBonus?.[p.uid]) || 0));   // + bonus d'été figé par l'administrateur
+    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney + (Number(settings.summerBonus?.[p.uid]) || 0) + p.quizMoney);   // + bonus d'été figé par l'administrateur + quiz de Noël
     p.teamValue = round1(p.roster.reduce((s, x) => s + (Number(x.athlete?.price) || 0), 0));
     p.general = round1(fantasy + predMoney * Number(settings.generalPredictionWeight || 0));
     p.stageHistory = stageHistory(p, validatedRaces, scores, stageList);
@@ -843,6 +884,10 @@ export function league() {
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver: seasonOver && !summer.active };
+  // Quiz de Noël : un seul quiz, à faire entre le 25 décembre et le 1er janvier (journée de Paris, dès minuit)
+  const qDay = quizDay(t), qKey = quizKey(qDay);
+  const quiz = { day: qDay, key: qKey, open: isQuizDay(qDay), mine: me ? d.quiz?.[me.uid]?.[qKey] || null : null,
+    right: Number(scoringIn.quizRight) || 0, perfect: Number(scoringIn.quizPerfect) || 0, money: Number(rewardsIn.quizBudget) || 0 };
   // Équipe incomplète : rappel tant qu'il manque un homme ou une femme (sinon 0 point Fantasy à la prochaine course)
   const taStage = winterUpcoming[0] ? stageList.find(st => st.id === winterUpcoming[0].stageId) || null : null;
   const teamAlert = me && (me.men < settings.maxMen || me.women < settings.maxWomen) && winterUpcoming[0] && !summer.active
@@ -859,7 +904,7 @@ export function league() {
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
     wcStandings: standings,
     wcRank: Object.fromEntries(['M', 'F'].flatMap(g => (standings?.[g] || []).map((id, i) => [id, i + 1]))),
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me, summer, reactions: d.reactions || {}, startLists: d.startLists || {}, forfaits: me ? forfaitsFor(me, upcoming, d.startLists, t) : [],
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, quiz, yearEnd, participants, me, summer, reactions: d.reactions || {}, startLists: d.startLists || {}, forfaits: me ? forfaitsFor(me, upcoming, d.startLists, t) : [],
     byGeneral, byFantasy, byPred, byBudget, byValue, globesLive, news, predictions: { ...state.predictions, ...swPreds }, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -1084,6 +1129,26 @@ export async function finishMinigame(hits, ms) {
   await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), rec);
 }
 
+// Quiz de Noël : le lancement compte comme la tentative du jour (fermer l'app ou la quitter l'annule : 0 bonne réponse).
+export async function startQuiz() {
+  const L = league();
+  if (!L.me) throw new Error('Profil introuvable.');
+  if (!L.quiz.open) throw new Error('Le quiz de Noël n\'est ouvert que du 25 décembre au 1er janvier.');
+  if (L.quiz.mine) throw new Error('Tu as déjà fait le quiz de Noël.');
+  await db().set(dsPath(`quiz/${L.me.uid}/${L.quiz.key}`), { good: 0, at: now(), done: false });
+  return L.quiz.key;
+}
+// ans : une ligne par question { id, ok, pick } ; left = quiz quitté en cours de route (aucune bonne réponse comptée)
+export async function finishQuiz(key, ans, left = false) {
+  const L = league();
+  const cur = L.me ? state.data.quiz?.[L.me.uid]?.[key] : null;
+  if (!L.me || !cur || cur.done) return;
+  const list = (ans || []).slice(0, QUIZ_QUESTIONS).map(x => ({ id: String(x.id).slice(0, 80), ok: !!x.ok, pick: String(x.pick || '').slice(0, 80) }));
+  const rec = { good: left ? 0 : list.filter(x => x.ok).length, at: now(), done: true, ans: list };
+  if (left) rec.left = true;
+  await db().set(dsPath(`quiz/${L.me.uid}/${key}`), rec);
+}
+
 export async function saveStageWinner(stageId, pick) {
   const L = league();
   const st = L.stages[stageId];
@@ -1126,6 +1191,12 @@ export async function savePrediction(raceId, pred) {
     if (prev && ['M', 'F'].some(gd => (prev[gd] || []).some((id, i) => id && pred[gd]?.[i] !== id))) throw new Error('Vos premiers choix sont définitifs.');
     return writePrediction(raceId, { ...pred, updatedAt: now() });
   }
+  if (raceId === YEAR_ID) {
+    const y = league().yearEnd;
+    if (!y || !y.ready) throw new Error('Les pronos de fin d\'année ne sont pas encore ouverts.');
+    if (now() < y.opens) throw new Error('Les pronos de fin d\'année ne sont pas encore ouverts.');
+    if (pred.player === state.user.uid) throw new Error('Choisis un autre joueur que toi.');
+  }
   const r = league().races[raceId];
   if (!r) throw new Error('Course introuvable.');
   if (r.start <= now()) throw new Error('Les pronostics sont verrouillés : la course a commencé.');
@@ -1146,6 +1217,7 @@ export const admin = {
     const t = now(), d = state.data, u = {};
     u[dsPath(`teams/${uid}`)] = null;
     u[dsPath(`minigame/${uid}`)] = null;
+    u[dsPath(`quiz/${uid}`)] = null;
     entries(d.races || {}).forEach(([id, r]) => { if (id !== GLOBES_ID && r.start && r.start <= t) u[dsPath(`predictions/${id}/${uid}`)] = null; });
     entries(d.stages || {}).forEach(([id]) => { u[dsPath(`predictions/${SW_PREFIX + id}/${uid}`)] = null; });
     entries(d.scores || {}).forEach(([id, sc]) => { if (sc?.users?.[uid]) u[dsPath(`scores/${id}/users/${uid}`)] = null; });
@@ -1298,7 +1370,7 @@ export const admin = {
   async importDataset(json, targetDs) {
     const data = json?.data || json;
     if (!data || typeof data !== 'object') throw new Error('Fichier JSON invalide.');
-    const allowed = [...PUBLIC_KEYS, 'predictions'];
+    const allowed = [...PUBLIC_KEYS, 'predictions', 'quiz'];
     const clean = Object.fromEntries(Object.entries(data).filter(([k]) => allowed.includes(k)));
     if (targetDs === 'official') { delete clean.bots; if (clean.meta?.kind === 'demo') throw new Error('Ce fichier contient des données de démonstration : import refusé dans l\'espace officiel.'); }
     await db().set(`datasets/${targetDs}`, clean);

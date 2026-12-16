@@ -5,6 +5,7 @@ import { esc, countdown, errorMessage, $ } from './core/utils.js';
 import { icon, gageFields, gageFromForm, userAvatar, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailyHandlers, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
+import { quizHandlers, quizPracticeHtml } from './views/quiz.js';
 import { openStory, shouldShowStory, storyPhotoHtml } from './views/story.js';
 import { openWrapped, wrappedReady, wrappedSeen } from './views/wrapped.js';
 import { photoFrame, layerStyles, squareThumb } from './core/photo-frame.js';
@@ -569,6 +570,7 @@ const globalActions = {
     mo.observe(document.body, { childList: true });
   },
   'reglage-open': (el, c) => { closeModal(); if (c.L?.me) openModal(reglageSheetHtml(c.L), dailyHandlers(c), { full: true }); },
+  'quiz-practice-open': (el, c) => { if (c.state.isAdmin) openModal(quizPracticeHtml(), quizHandlers(c), { full: true }); },
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),

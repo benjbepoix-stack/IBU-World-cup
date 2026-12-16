@@ -98,6 +98,16 @@
           }
         },
 
+        "quiz": {
+          ".read": "auth != null && root.child('members').child(auth.uid).exists()",
+          "$uid": {
+            "$year": {
+              ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).exists() && root.child('members').child(auth.uid).child('disabled').val() !== true && (!data.exists() || (data.child('done').val() === false && newData.child('done').val() === true))",
+              ".validate": "$year.matches(/^[0-9]{4}$/) && newData.hasChildren(['good', 'at', 'done']) && newData.child('done').isBoolean() && newData.child('good').isNumber() && newData.child('good').val() >= 0 && newData.child('good').val() <= 10 && newData.child('at').val() <= now + 60000 && newData.child('at').val() >= now - 60000"
+            }
+          }
+        },
+
         "reactions": {
           ".read": "auth != null && root.child('members').child(auth.uid).exists()",
           "$race": {

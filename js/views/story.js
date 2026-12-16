@@ -1,5 +1,5 @@
 // Fenêtre de lancement en mode « story » : une information par page, barres de progression en haut,
-// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · 2 tir du jour · 3 à faire · (sortez les calculettes, toujours) · (globes pendant la finale) · 4 étape précédente.
+// bouton « Suivant » ou balayage. Pages : 1 prochaine course · (événement spécial, la semaine avant) · (quiz de Noël, du 25/12 au 01/01) · (pronos de fin d'année, pendant la trêve) · 2 tir du jour · 3 à faire · (sortez les calculettes, toujours) · (globes pendant la finale) · 4 étape précédente.
 // - Tir du jour : page absente une fois le tir du jour fait.
 // - À faire : page absente s'il n'y a aucune alerte.
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
@@ -11,6 +11,8 @@ import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
 import { globesLiveHtml } from './globes-live.js';
 import { pageMercato } from './mercato-popup.js';
+import { pageQuiz, quizHandlers } from './quiz.js';
+import { pageYearEnd, yearEndHandlers } from './yearend.js';
 import { windOfDay, weeklyCardHtml, dailyHandlers, nextPred, recordLine, specialLine } from './minigame.js';
 
 /* ---------- « Vu une fois » : bilan de l'étape précédente et résumé de la semaine ---------- */
@@ -352,6 +354,8 @@ function pages(L, isAdmin, manual = false) {
     pageRace(L, isAdmin),
     pageMercato(L),
     pageEvent(L, { force: manual }),
+    pageQuiz(L),
+    pageYearEnd(L, { force: manual }),
     L.me && !L.minigame.mine ? pageTir(L) : null,
     pageAlerts(L),
     pageCalc(L),
@@ -392,7 +396,8 @@ function go(root, P, i) {
 
 export function openStory(c, { manual = false, start = null } = {}) {
   const { P, html } = storyHtml(c.L, c.state.isAdmin, manual);
-  const base = dailyHandlers(c);
+  const tir = dailyHandlers(c), quiz = quizHandlers(c), ye = yearEndHandlers(c);
+  const base = { ...tir, actions: { ...tir.actions, ...quiz.actions }, submits: { ...tir.submits, ...ye.submits }, onClose: () => { tir.onClose?.(); quiz.onClose?.(); } };
   let root = null;
   const locked = () => root?.classList.contains('locked');
   const next = d => { if (!root || locked()) return; if (!go(root, P, Number(root.dataset.i) + d) && d > 0) c.closeModal(); };
