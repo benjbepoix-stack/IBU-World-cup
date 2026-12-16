@@ -1,6 +1,6 @@
 // « Ta saison en résumé » : récap de fin de saison façon Spotify Wrapped, en écrans plein écran colorés.
 // Ouvert une fois automatiquement quand la saison est terminée (dernière course validée), puis depuis la
-// bannière de l'accueil. L'administrateur peut le prévisualiser à tout moment (Administration › Ligue).
+// bannière de l'accueil. L'administrateur peut le prévisualiser à tout moment (Administration › Outils).
 import { esc, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { BADGES } from '../core/league-extras.js';
 import { avatar, userAvatar, raceTitle, picto, flag } from '../ui.js';

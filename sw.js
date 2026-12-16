@@ -13,9 +13,6 @@ const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\//;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('lpg-app-') && k !== CACHE) await caches.delete(k);
-  // Anciennes copies de season.json gardées une par minute par les versions précédentes de ce fichier
-  const c = await caches.open(CACHE);
-  for (const r of await c.keys()) if (/\/season\.json\?/.test(r.url)) await c.delete(r);
   await self.clients.claim();
 })()));
 

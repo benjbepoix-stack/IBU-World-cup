@@ -2,12 +2,8 @@
 
 export const SEASON = '2026-2027';
 
-// Pronostic « meilleur temps de ski » désactivé pour l'instant : la source automatique des
-// résultats (biathlon.live) ne publie pas les temps de ski. Passer à true pour le réactiver.
-export const BEST_SKI_PREDICTION = false;
-
-// Pronostics de course : uniquement le podium (le vainqueur et le top 5 ne sont plus demandés).
-export const PODIUM_ONLY = true;
+// Pronostics de course : le podium et les bonus (le vainqueur, le top 5 et le meilleur temps de ski
+// ne sont plus demandés : la source des résultats ne publie pas les temps de ski).
 
 // Gage du dernier au classement général en fin de saison : chaque joueur propose un gage en
 // rejoignant la ligue, l'administrateur arrête le choix final après l'étape du Grand-Bornand.
@@ -109,13 +105,9 @@ export const DEFAULT_SCORING = {
 
 // Gains de budget (en millions) pour les bons pronostics.
 export const DEFAULT_REWARDS = {
-  winner: 3,
   podiumExact: 1,
   podiumPresence: 0.4,
   perfectPodium: 2,
-  top5Exact: 0.5,
-  top5Presence: 0.2,
-  bestSki: 1.5,
   bestShooter: 1.5,
   winnerMisses: 1,
   frenchTop10: 1,
@@ -168,9 +160,8 @@ export const SCORING_LABELS = {
 };
 
 export const REWARD_LABELS = {
-  winner: 'Vainqueur exact', podiumExact: 'Podium : place exacte (par athlète)', podiumPresence: 'Podium : présent mais mal placé',
-  perfectPodium: 'Bonus podium parfait', top5Exact: 'Top 5 : place exacte', top5Presence: 'Top 5 : présent mais mal placé',
-  bestSki: 'Meilleur temps de ski', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
+  podiumExact: 'Podium : place exacte (par athlète)', podiumPresence: 'Podium : présent mais mal placé',
+  perfectPodium: 'Bonus podium parfait', bestShooter: 'Meilleur tireur', winnerMisses: 'Fautes du vainqueur exactes',
   frenchTop10: 'Nombre de Français dans le top 10',
   bestComeback: 'Poursuite : plus grosse remontée', coupDeCoeur: 'Coup de cœur dans le top 10',
   worstShooter: 'Prono du perdant (le plus de fautes au tir)',

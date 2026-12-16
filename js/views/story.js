@@ -81,7 +81,6 @@ function pageRace(L, isAdmin) {
   const ls = layerStyles(photoFrame(L.settings, 'aujourdhui'));
   const n = (L.participants || []).length;
   const rank = me?.rank_general;
-  const edit = '';   // la photo se change dans Administration > Photos des étapes
   const head = r
     ? `<p class="sty-eyebrow">Prochaine course${r.championship ? ' · Mondiaux' : ''}</p><h1>${esc(raceTitle(r))}</h1>
        <p class="sty-where">${st ? `${esc(stageTitle(st))}${st.country ? ' ' + flag(st.country) : ''} · ` : ''}${esc(fmtDate(r.start, { weekday: 'long', day: 'numeric', month: 'short' }))} · ${esc(fmtHour(r.start))}</p>
@@ -109,9 +108,9 @@ function pageRace(L, isAdmin) {
       <div><b>${String(me.budget).replace('.', ',')} M</b><small>budget</small></div>
     </div>` : '';
   // Page 1 : photo + classement général de la ligue
-  if (me && r) return pageRaceDuel(L, { ls, edit, head, rank, r });
+  if (me && r) return pageRaceDuel(L, { ls, head, rank, r });
   return { key: 'course', label: 'Le Petit Globe', html: `
-    <div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}
+    <div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>
       <div class="sty-race">${head}</div></div>
     <div class="sty-sheet">${stats}${rows}</div>` };
 }
@@ -139,8 +138,8 @@ function standingsCard(L) {
 }
 
 // Page 1 : bandeau de la course, puis le classement général (en direct : mes biathlètes en piste avant)
-function pageRaceDuel(L, { ls, edit, head, r, live = false }) {
-  const banner = `<div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div>${edit}<div class="sty-race">${head}</div></div>`;
+function pageRaceDuel(L, { ls, head, r, live = false }) {
+  const banner = `<div class="sty-banner"><div class="sty-photo" aria-hidden="true"><div class="dh-bg" style="${ls.bg}"></div><div class="dh-img" style="${ls.img}"></div></div><div class="sty-race">${head}</div></div>`;
   return { key: 'course v-duel', label: 'Le Petit Globe', html: `${banner}<div class="sty-sheet">${live ? liveCard(L, r) : ''}${standingsCard(L)}</div>` };
 }
 
@@ -151,7 +150,7 @@ function pageLive(L, r) {
   const head = `<span class="sty-live-pill"><i aria-hidden="true"></i>En direct${r.championship ? ' · Mondiaux' : ''}</span><h1>${esc(raceTitle(r))}</h1>
        <p class="sty-where">${st ? `${esc(stageTitle(st))}${st.country ? ' ' + flag(st.country) : ''} · ` : ''}départ ${esc(fmtHour(r.start))}</p>
        <span class="sty-count">${icon('clock', 15)} Course lancée depuis ${ago(r.start, L.now)}</span>`;
-  const duel = pageRaceDuel(L, { ls, edit: '', head, rank: L.me.rank_general, r, live: true });
+  const duel = pageRaceDuel(L, { ls, head, rank: L.me.rank_general, r, live: true });
   return { ...duel, key: 'course v-duel v-live', label: 'Le Petit Globe · en direct' };
 }
 

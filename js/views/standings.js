@@ -1,10 +1,10 @@
 import { gageText } from '../core/defaults.js';
-import { esc, fmtM, fmtPts, fmtDate, round1 } from '../core/utils.js';
+import { esc, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { countKey } from '../core/fx.js';
 import { globesLiveHtml } from './globes-live.js';
 import { rosterViewHtml } from './team.js';
 import { tradeActions } from './athlete-modal.js';
-import { swBadge, icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, raceTitle, stageTitle, avatar, userAvatar, flag, fitName, fitNames, badgesHtml, stageHistoryHtml } from '../ui.js';
+import { icon, gageFields, gageFromForm, rankBadge, picto, empty, demoBadge, lineChart, SERIES_COLORS, stageTitle, userAvatar, flag, fitName, fitNames, badgesHtml, stageHistoryHtml } from '../ui.js';
 
 let tab = 'general';
 
@@ -15,7 +15,6 @@ const TABS = [
 const tabLabel = (l, short) => short ? `<span class="t-full">${l}</span><span class="t-short">${short}</span>` : l;
 
 const KEY = { general: 'general', fantasy: 'fantasy', pred: 'predMoney', budget: 'budget' };
-const LISTS = { general: 'byGeneral', fantasy: 'byFantasy', pred: 'byPred', budget: 'byBudget' };
 // Mini-compétition des Championnats du monde : points Fantasy + gains des courses des Mondiaux
 function worlds(L) {
   const ids = new Set(L.championshipRaces.map(r => r.id));

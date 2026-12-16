@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM, loserPredictionOpen } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM, loserPredictionOpen } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -223,9 +223,8 @@ export function evaluatePrediction(race, a, pred, rewardsIn, coupExcluded = null
   const lines = [];
   const add = (label, ok, m) => lines.push({ l: label, ok, m: ok ? Number(m) || 0 : 0 });
   if (!pred) return { money: 0, lines, hits: 0 };
-  if (pred.winner && !PODIUM_ONLY) add('Vainqueur', pred.winner === a.winnerId, R.winner);
   const toArr = (v, n) => Array.from({ length: n }, (_, i) => v?.[i] || null);
-  const podArr = toArr(pred.podium, 3), top5Arr = toArr(pred.top5, 5);
+  const podArr = toArr(pred.podium, 3);
   if (podArr.some(Boolean)) {
     let exact = 0;
     podArr.forEach((id, i) => {
@@ -235,13 +234,7 @@ export function evaluatePrediction(race, a, pred, rewardsIn, coupExcluded = null
     });
     if (exact === 3) add('Podium parfait', true, R.perfectPodium);
   }
-  if (!PODIUM_ONLY) top5Arr.forEach((id, i) => {
-    if (!id) return;
-    if (a.top5[i] === id) add(`Top 5 : ${i + 1}e place`, true, R.top5Exact);
-    else add(`Top 5 : ${i + 1}e place`, a.top5.includes(id), R.top5Presence);
-  });
   if (!a.relay) {
-    if (pred.bestSki && BEST_SKI_PREDICTION) add('Meilleur temps de ski', pred.bestSki === a.bestSkiId, R.bestSki);
     if (pred.bestShooter) add('Meilleur tireur', pred.bestShooter === a.bestShooterId || (a.bestShooterIds || []).includes(pred.bestShooter), R.bestShooter);
     if (pred.frenchTop10 !== undefined && pred.frenchTop10 !== null && pred.frenchTop10 !== '')
       add('Français dans le top 10', Number(pred.frenchTop10) === a.frenchTop10, R.frenchTop10);
@@ -379,9 +372,6 @@ export function priceStep(price, bonus, pts, avg, settings, race, rank) {
   }
   const out = round1(clamp(np, min, max));
   return { price: out, bonus: round1(clamp(out - base, 0, out)) };
-}
-export function adjustedPrice(price, pts, avg, settings, race, rank) {
-  return priceStep(price, 0, pts, avg, settings, race, rank).price;
 }
 
 // Statut du mercato à l'instant "now".

@@ -3,8 +3,8 @@ import { wrappedReady } from './wrapped.js';
 
 // Nom de l'étape toujours sur une ligne : la taille du texte s'adapte à sa longueur (34 px au plus)
 const pillFit = name => `white-space:nowrap;font-size:min(34px, calc((100vw - 150px) / ${(0.6 * Math.max(6, String(name).length)).toFixed(1)}))`;
-import { icon, hostLabel, raceTitle, countdownEl, demoBadge, athleteName, teamName, flag, raceImg, stageTitle, stageKind, picto, teamAlertBanner, badgesHtml, eventIcon } from '../ui.js';
-import { isRelay } from '../core/scoring.js';
+import { icon, hostLabel, raceTitle, countdownEl, demoBadge, flag, raceImg, stageTitle, stageKind, picto, teamAlertBanner, badgesHtml, eventIcon } from '../ui.js';
+
 import { weeklyCardHtml } from './minigame.js';
 import { BADGES } from '../core/league-extras.js';
 import { mercatoSub } from './mercato.js';

@@ -1,6 +1,6 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, round1 } from '../core/utils.js';
 import { NATIONS, STATUSES } from '../core/defaults.js';
-import { icon, hostLabel, raceTitle, raceWhere, raceStatus, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, raceImg, stageTitle, stageKind, picto, foldBtn } from '../ui.js';
+import { icon, hostLabel, raceTitle, raceWhere, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, stageTitle, stageKind, picto, foldBtn } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 import { RESULT_REACTIONS } from '../core/store.js';
 import { bestRaceScoresCard } from './trophies.js';
@@ -102,9 +102,7 @@ function predInfo(L, race, a, pred, line) {
   const l = line.l;
   let m;
   if ((m = /^Podium (\d)e place/.exec(l))) { const i = m[1] - 1, pick = pred?.podium?.[i]; return { pick: nm(pick), real: nm(a.podium[i]), half: line.ok && pick !== a.podium[i] }; }
-  if ((m = /^Top 5 : (\d)e place/.exec(l))) { const i = m[1] - 1, pick = pred?.top5?.[i]; return { pick: nm(pick), real: nm(a.top5[i]), half: line.ok && pick !== a.top5[i] }; }
   if (l === 'Podium parfait') return { pick: '', real: '' };
-  if (l === 'Vainqueur') return { pick: nm(pred?.winner), real: nm(a.winnerId) };
   if (l === 'Meilleur tireur') {
     // Nombre de fautes plutôt que la liste (souvent longue) des meilleurs tireurs
     const miss = id => { const v = a.rows.find(r => r.athleteId === id)?.misses; return v === null || v === undefined || v === '' ? null : Number(v); };
@@ -121,7 +119,6 @@ function predInfo(L, race, a, pred, line) {
     return { pick: pred?.worstShooter ? `${nm(pred.worstShooter)}${pm !== null ? ` · ${f(pm)}` : ''}` : '—',
       real: a.worstMisses ? `${f(a.worstMisses)} (${ids.length > 1 ? `${ids.length} biathlètes` : nm(ids[0])})` : '—' };
   }
-  if (l === 'Meilleur temps de ski') return { pick: nm(pred?.bestSki), real: nm(a.bestSkiId) };
   if (l === 'Fautes du vainqueur') return { pick: esc(pred?.winnerMisses ?? '—'), real: esc(a.winnerMisses ?? '—') };
   if (l === 'Français dans le top 10') return { pick: esc(pred?.frenchTop10 ?? '—'), real: esc(a.frenchTop10 ?? '—') };
   if (l === 'Plus grosse remontée') return { pick: nm(pred?.bestComeback), real: nm(a.bestComebackId) };

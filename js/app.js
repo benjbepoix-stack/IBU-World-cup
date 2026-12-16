@@ -2,7 +2,7 @@
 
 import * as store from './core/store.js';
 import { esc, countdown, errorMessage, $ } from './core/utils.js';
-import { icon, gageFields, gageFromForm, userAvatar, picto, raceTitle, countdownEl } from './ui.js';
+import { icon, gageFields, gageFromForm, userAvatar, raceTitle, countdownEl } from './ui.js';
 import { globesOnboarding, submitGlobes, globesIncomplete } from './views/predictions.js';
 import { dailyHandlers, practiceSheetHtml, reglageSheetHtml } from './views/minigame.js';
 import { skiIntroHtml, skiHandlers } from './views/skigame.js';
@@ -584,7 +584,7 @@ const globalActions = {
       ${item('#/trophees', 'trophy', 'Trophées', 'Le palmarès de la saison')}
       ${item('#/discussion', 'chat', `Discussion${c.L?.chatUnread ? ` <span class="count-dot">${c.L.chatUnread}</span>` : ''}`, 'Le fil de la ligue')}
       <button class="more-item" data-action="tuto-replay">${icon('info', 22)}<span><b>Comment ça marche</b><small>Le jeu expliqué en quelques écrans</small></span>${icon('chevron', 18)}</button>
-      ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, biathlètes, résultats, barèmes') : ''}
+      ${s.isAdmin ? item('#/admin', 'admin', 'Administration', 'Ligue, joueurs, saison, contenu, outils') : ''}
       <div class="more-item theme-row">${icon('moon', 22)}<span><b>Thème</b><small>Auto suit l'iPhone</small></span><div class="theme-seg">${[['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button type="button" class="${themePref() === k ? 'active' : ''}" data-action="theme-set" data-theme="${k}">${l}</button>`).join('')}</div></div>
       <button class="more-item" data-action="profile-open">${userAvatar(me, 40)}<span><b>${esc(me.name || 'Mon profil')}</b><small>Pseudo, photo et notifications</small></span>${icon('chevron', 18)}</button>
       <button class="more-item danger" data-action="logout">${icon('logout', 22)}<span><b>Se déconnecter</b><small>${esc(s.user?.email || '')}</small></span></button>
