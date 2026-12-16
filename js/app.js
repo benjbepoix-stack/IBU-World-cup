@@ -570,7 +570,7 @@ const globalActions = {
     mo.observe(document.body, { childList: true });
   },
   'reglage-open': (el, c) => { closeModal(); if (c.L?.me) openModal(reglageSheetHtml(c.L), dailyHandlers(c), { full: true }); },
-  'quiz-practice-open': (el, c) => { if (c.state.isAdmin) openModal(quizPracticeHtml(), quizHandlers(c), { full: true }); },
+  'quiz-practice-open': (el, c) => { if (c.state.isAdmin) openModal(quizPracticeHtml(c.L), quizHandlers(c), { full: true }); },
   'tir-practice-open': (el, c) => { if (c.state.isAdmin) openModal(practiceSheetHtml(), dailyHandlers(c), { full: true }); },
   logout: async () => { while (modalStack.length) closeModal(); if (await confirmBox('Se déconnecter de la ligue ?', { ok: 'Se déconnecter' })) store.auth.signOut(); },
   'modal-close': () => closeModal(),

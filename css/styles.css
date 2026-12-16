@@ -2589,3 +2589,27 @@ html[data-theme="dark"] .ye-g.ko { background: rgba(255, 255, 255, .08); color: 
 .palmares .palm-titles li { display: flex; align-items: center; gap: 10px; }
 .palmares .palm-titles li small { display: block; }
 .palmares .palm-all summary { cursor: pointer; margin-top: 6px; }
+/* Quiz : explication avant de lancer, total des gains à la fin */
+.quiz-card .sty-lead b { color: #0c2033; }
+.quiz-max { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quiz-max span { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; border-radius: 16px; background: var(--navy); color: #fff; }
+.quiz-max b { font: 800 24px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.quiz-max small { font-size: 12px; line-height: 1.2; opacity: .8; text-align: center; }
+.quiz-rules li.warn { background: #fff6e5; box-shadow: 0 0 0 1.5px rgba(214, 140, 30, .45); }
+.quiz-rules li.warn b { color: #8a4f00; }
+.quiz-rules li.warn small { color: #6b4a1a; }
+.quiz-gains { width: 100%; margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.quiz-gains-k { margin: 0; font: 600 12px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: #5a6c7d; }
+.quiz-gains .quiz-max span { background: #179a4b; }
+.quiz-gains.zero .quiz-max span { background: #8a9aab; }
+.quiz-gains > small { font-size: 13px; color: #5a6c7d; }
+.quiz-test { color: #b8862b; }
+.modal .quiz-card.practice h1 { margin: 6px 0 4px; font: 700 28px/1.12 var(--display); color: var(--text); text-align: center; }
+.modal .quiz-card.practice { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.modal .quiz-card.practice .sty-lead { color: var(--text-2); }
+html[data-theme="dark"] .quiz-card .sty-lead b { color: var(--text); }
+html[data-theme="dark"] .quiz-rules li.warn { background: rgba(214, 140, 30, .14); }
+html[data-theme="dark"] .quiz-rules li.warn b { color: #f2c76a; }
+html[data-theme="dark"] .quiz-rules li.warn small { color: var(--text-2); }
+html[data-theme="dark"] .quiz-max span { background: #2a4058; }
+html[data-theme="dark"] .quiz-gains .quiz-max span { background: #1a7a45; }
