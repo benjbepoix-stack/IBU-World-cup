@@ -1,6 +1,6 @@
-// Espace administrateur : ligue, participants, biathlètes, calendrier, résultats, mercato, barèmes, actualités, données.
+// Espace administrateur : ligue (réglages, barèmes), joueurs, calendrier, résultats, biathlètes, mercato, contenu (actualités, photos), outils.
 import { esc, fmtM, fmtPts, fmtDate, fmtDateTime, toLocalInput, fromLocalInput, normName, download, values, num, round1, homeStage, venueKey, stageVenue } from '../core/utils.js';
-import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS, BEST_SKI_PREDICTION, PODIUM_ONLY } from '../core/defaults.js';
+import { FORMATS, GENDERS, NATIONS, STATUSES, SCORING_LABELS, REWARD_LABELS, DEFAULT_SCORING, DEFAULT_REWARDS} from '../core/defaults.js';
 import { icon, avatar, flag, formatTag, genderTag, raceTitle, raceStatus, empty, demoBadge } from '../ui.js';
 import { isRelay, legsOf, analyze, relayMembers } from '../core/scoring.js';
 import { DATASETS } from '../core/store.js';
@@ -179,9 +179,11 @@ let draft = null; // brouillon de saisie des résultats
 let resultRaceId = null;
 let athQ = '';
 
+// Huit onglets : les réglages du jeu, les joueurs, la saison (calendrier, résultats, biathlètes, mercato),
+// ce que voient les joueurs (actualités, photos), puis les outils (aperçus, essais, espace de données, sauvegarde).
 const TABS = [
-  ['ligue', 'Ligue'], ['activite', 'Activité'], ['participants', 'Participants'], ['biathletes', 'Biathlètes'], ['calendrier', 'Calendrier'],
-  ['resultats', 'Résultats'], ['mercato', 'Mercato & valeurs'], ['baremes', 'Barèmes'], ['actus', 'Actualités'], ['donnees', 'Données'],
+  ['ligue', 'Ligue'], ['joueurs', 'Joueurs'], ['calendrier', 'Calendrier'], ['resultats', 'Résultats'],
+  ['biathletes', 'Biathlètes'], ['mercato', 'Mercato'], ['contenu', 'Contenu'], ['outils', 'Outils'],
 ];
 
 const nationOptions = v => Object.entries(NATIONS).sort((a, b) => a[1].localeCompare(b[1], 'fr')).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)} (${k})</option>`).join('');
@@ -207,16 +209,31 @@ function summerCard(L) {
 }
 
 function tabLigue(L, state) {
-  const ds = state.ds;
+  const st = L.settings, n = (name, v, step, min, max) => `<input name="${name}" type="number" step="${step}"${min !== undefined ? ` min="${min}"` : ''}${max !== undefined ? ` max="${max}"` : ''} value="${esc(v)}">`;
   return `
-  <div class="card"><div class="card-head"><h2>Espace de données actif</h2></div>
-    <p>Les données <b>officielles</b> et les données de <b>démonstration</b> sont stockées dans deux espaces totalement séparés (équipes, pronostics, résultats et classements compris). Tous les participants voient l'espace actif.</p>
-    <div class="seg">${Object.entries(DATASETS).map(([k, l]) => `<button class="${ds === k ? 'active' : ''}" data-action="set-ds" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="row wrap gap-s mt">
-      <button class="btn" data-action="seed-demo">${icon('refresh', 16)} ${ds === 'demo' && L.athleteList.length ? 'Régénérer' : 'Charger'} les données de démonstration</button>
-      <button class="btn ghost danger-text" data-action="purge" data-v="demo">Supprimer l'espace démo</button>
-    </div>
-    <p class="muted small">La démonstration contient des biathlètes, sites, dates et résultats <b>fictifs</b>, ainsi que 3 participants fictifs. Elle n'est jamais copiée dans l'espace officiel.</p>
+  <div class="card"><div class="card-head"><h2>Paramètres de la ligue</h2></div>
+    <form data-submit="settings" class="stack">
+      <div class="form-grid">
+        <label>Nom de la ligue<input name="leagueName" value="${esc(st.leagueName)}" required></label>
+        <label>Saison<input name="season" value="${esc(st.season)}" required></label>
+        <label>Budget initial (M)${n('initialBudget', st.initialBudget, 0.1, 0)}</label>
+        <label>Poids des pronostics au général (pts par M)${n('generalPredictionWeight', st.generalPredictionWeight, 0.5, 0)}</label>
+        <label>Nombre d'hommes${n('maxMen', st.maxMen, 1, 0, 20)}</label>
+        <label>Nombre de femmes${n('maxWomen', st.maxWomen, 1, 0, 20)}</label>
+      </div>
+      <fieldset><legend>Coefficients des événements</legend><div class="form-grid">
+        <label>Mondiaux : points Fantasy${n('championshipCoef', st.championshipCoef, 0.1, 1)}</label>
+        <label>Mondiaux : gains de pronostics${n('championshipPredCoef', st.championshipPredCoef, 0.1, 1)}</label>
+        <label>Étape à domicile (Grand-Bornand) : points des Français${n('homeStageCoef', st.homeStageCoef, 0.1, 1)}</label>
+        <label>Autres étapes : points des biathlètes du pays organisateur${n('hostNationCoef', st.hostNationCoef, 0.1, 1)}</label>
+        <label>Finale (Holmenkollen) : gains de pronostics${n('finalePredCoef', st.finalePredCoef, 0.1, 1)}</label>
+      </div></fieldset>
+      <fieldset><legend>Gage du dernier</legend>
+        <label>Gage final (à fixer après l'étape du Grand-Bornand, vide = vote en cours)<input name="gageFinal" maxlength="140" list="gage-props" value="${esc(st.gageFinal || '')}" placeholder="${esc(L.gage.proposals[0]?.text || 'Choisir parmi les propositions')}"></label>
+        <datalist id="gage-props">${L.gage.proposals.map(x => `<option value="${esc(x.text)}">${x.votes} vote(s)</option>`).join('')}</datalist>
+      </fieldset>
+      <div class="row end"><button class="btn primary">Enregistrer</button></div>
+    </form>
   </div>
   <div class="card"><div class="card-head"><h2>Code d'invitation</h2></div>
     <form data-submit="invite" class="row wrap gap-s">
@@ -225,51 +242,7 @@ function tabLigue(L, state) {
     </form>
     <p class="muted small">Vos amis le saisissent lors de la création de leur compte pour rejoindre la ligue privée.</p>
   </div>
-  <div class="card"><div class="card-head"><h2>Paramètres de la ligue <span class="muted small">(espace ${esc(DATASETS[ds])})</span></h2></div>
-    <form data-submit="settings" class="form-grid">
-      <label>Nom de la ligue<input name="leagueName" value="${esc(L.settings.leagueName)}" required></label>
-      <label>Saison<input name="season" value="${esc(L.settings.season)}" required></label>
-      <label>Budget initial (M)<input name="initialBudget" type="number" step="0.1" min="0" value="${L.settings.initialBudget}"></label>
-      <label>Nombre d'hommes<input name="maxMen" type="number" min="0" max="20" value="${L.settings.maxMen}"></label>
-      <label>Nombre de femmes<input name="maxWomen" type="number" min="0" max="20" value="${L.settings.maxWomen}"></label>
-      <label>Poids des pronostics au général (pts par M)<input name="generalPredictionWeight" type="number" step="0.5" min="0" value="${L.settings.generalPredictionWeight}"></label>
-      <label>Mondiaux : coefficient des points Fantasy<input name="championshipCoef" type="number" step="0.1" min="1" value="${L.settings.championshipCoef}"></label>
-      <label>Mondiaux : coefficient des gains de pronostics<input name="championshipPredCoef" type="number" step="0.1" min="1" value="${L.settings.championshipPredCoef}"></label>
-      <label>Étape à domicile (Grand-Bornand) : coefficient des points des Français<input name="homeStageCoef" type="number" step="0.1" min="1" value="${L.settings.homeStageCoef}"></label>
-      <label>Nation à domicile (autres étapes) : coefficient des points des biathlètes du pays organisateur<input name="hostNationCoef" type="number" step="0.1" min="1" value="${L.settings.hostNationCoef}"></label>
-      <label>Finale de saison (Holmenkollen) : coefficient des gains de pronostics<input name="finalePredCoef" type="number" step="0.1" min="1" value="${L.settings.finalePredCoef}"></label>
-      <label>Gage final du dernier (à fixer après l'étape du Grand-Bornand, vide = vote en cours)<input name="gageFinal" maxlength="140" list="gage-props" value="${esc(L.settings.gageFinal || '')}" placeholder="${esc(L.gage.proposals[0]?.text || 'Choisir parmi les propositions')}"></label>
-      <datalist id="gage-props">${L.gage.proposals.map(x => `<option value="${esc(x.text)}">${x.votes} vote(s)</option>`).join('')}</datalist>
-      <div class="full row end"><button class="btn primary">Enregistrer</button></div>
-    </form>
-  </div>
-  <div class="card"><div class="card-head"><h2>Thème Championnats du monde</h2></div>
-    <p class="muted small">Les couleurs passent à l'or et au noir automatiquement pendant l'étape des Mondiaux. Aperçu sur cet appareil uniquement :</p>
-    <button class="btn" data-action="theme-worlds">${(() => { try { return localStorage.getItem('mpb-theme-worlds') === '1'; } catch { return false; } })() ? 'Arrêter l\'aperçu' : 'Voir l\'aperçu'}</button>
-  </div>
-  <div class="card"><div class="card-head"><h2>Résumé du lundi</h2></div>
-    <p class="muted small keep">« La semaine en bref » s'affiche le lundi dans la fenêtre Aujourd'hui et sur l'accueil. Aperçu un autre jour, sur cet appareil uniquement :</p>
-    <button class="btn" data-action="weekly-preview">${(() => { try { return localStorage.getItem('lpg-weekly-preview') === '1'; } catch { return false; } })() ? 'Arrêter l\'aperçu' : 'Voir l\'aperçu'}</button>
-  </div>
-  <div class="card"><div class="card-head"><h2>Tir du jour</h2></div>
-    <p class="muted small">Testez le mini-jeu autant de fois que vous voulez. Les essais ne sont pas enregistrés et ne rapportent aucun point.</p>
-    <button class="btn" data-action="tir-practice-open">🧪 Tester le tir</button>
-  </div>
-  <div class="card"><div class="card-head"><h2>Boucle du jour (ski)</h2><span class="badge">Démo</span></div>
-    <p class="muted small keep">Nouveau mini-jeu de ski de fond, visible seulement par l'administrateur pour l'instant. Rien n'est enregistré et aucun point n'est gagné.</p>
-    <button class="btn" data-action="ski-demo-open">⛷ Tester la boucle</button>
-  </div>
-  ${summerCard(L)}
-  <div class="card"><div class="card-head"><h2>Récap de fin de saison</h2></div>
-    <p class="muted small keep">« Ta saison en résumé » s'ouvre tout seul chez chaque joueur quand la saison est terminée. Aperçu ici avec tes chiffres actuels.</p>
-    <button class="btn" data-action="wrapped-preview">${icon('star', 16)} Voir l'aperçu</button>
-  </div>
-  <div class="card"><div class="card-head"><h2>Démo d'inscription</h2></div>
-    <p class="muted small keep">Parcourez les écrans d'un nouveau joueur, de la création du compte à sa première équipe. Chaque étape peut être passée sans rien remplir. Aucun compte n'est créé, rien n'est enregistré.</p>
-    <button class="btn" data-action="signup-demo">${icon('team', 16)} Lancer la démo</button>
-  </div>
-  ${photoCard(L)}
-  ${stagePhotoCard(L)}`;
+  ${tabBaremes(L)}`;
 }
 
 // Tableau de bord : qui joue, qui décroche. « Inactif » = aucune visite ni action depuis 7 jours.
@@ -324,6 +297,8 @@ function pointsAdjustCard(L) {
   </div>`;
 }
 
+function tabJoueurs(L, state) { return tabActivite(L, state) + tabParticipants(L, state); }
+
 function tabParticipants(L, state) {
   const members = Object.entries(state.members || {});
   const bots = L.participants.filter(p => p.isBot);
@@ -350,7 +325,12 @@ function tabBiathletes(L) {
       ${list.map(a => `<tr class="${a.active === false ? 'inactive' : ''}"><td><span class="cell-ath">${avatar(a, 28)}<b>${esc(a.name)}</b></span></td><td>${flag(a.nation)} ${esc(a.nation)}</td><td>${genderTag(a.gender)}</td><td class="num">${fmtM(a.price)}</td>
       <td class="num nowrap"><button class="btn sm ghost" data-action="edit-athlete" data-id="${esc(a.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
     </tbody></table></div>` : empty('Aucun biathlète', 'Ajoutez les biathlètes de la saison un par un ou par import CSV.')}
-  </div>`;
+  </div>
+  ${L.athleteList.length ? `<details class="card adm-fold"><summary><h2>Modifier plusieurs prix d'un coup</h2>${icon('chevron', 18)}</summary>
+    <form data-submit="prices"><div class="table-wrap"><table class="table"><thead><tr><th>Biathlète</th><th></th><th class="num">Prix (M)</th></tr></thead><tbody>
+      ${L.athleteList.map(a => `<tr><td>${esc(a.name)} ${flag(a.nation)}</td><td>${genderTag(a.gender)}</td><td class="num"><input name="${esc(a.id)}" type="number" step="0.1" min="0" value="${a.price}" class="w-s"></td></tr>`).join('')}
+    </tbody></table></div><div class="row end mt"><button class="btn primary">Enregistrer les prix modifiés</button></div></form>
+  </details>` : ''}`;
 }
 
 function tabCalendrier(L) {
@@ -367,7 +347,8 @@ function tabCalendrier(L) {
       ${L.raceList.map(r => `<tr><td class="small nowrap">${esc(fmtDateTime(r.start))}</td><td>${formatTag(r)} ${genderTag(r.gender)}</td><td class="small">${esc(r.stage?.name || '—')}</td><td>${raceStatus(r, L.now)}</td>
       <td class="num nowrap"><button class="btn sm ghost" data-action="edit-race" data-id="${esc(r.id)}">${icon('edit', 15)}</button></td></tr>`).join('')}
     </tbody></table></div>` : empty('Aucune course')}
-  </div>`;
+  </div>
+  ${summerCard(L)}`;
 }
 
 function emptyRow(race) { return isRelay(race) ? { rank: '', nation: '', athleteIds: Array(legsOf(race)).fill(''), time: '', penalties: '', misses: '', status: 'OK' } : { rank: '', athleteId: '', time: '', skiTime: '', misses: '', status: 'OK', startPos: '' }; }
@@ -379,11 +360,11 @@ function loadDraft(L, raceId) {
   draft = { raceId, rows: rows.length ? rows : [emptyRow(race)], bestSkiId: res?.bestSkiId || '', bestShooterId: res?.bestShooterId || '' };
 }
 
-function tabResultats(L) {
+function tabResultats(L, state) {
   const races = L.raceList.filter(r => r.status !== 'cancelled');
   const pending = races.filter(r => r.start <= L.now && !r.validated);
   if (!resultRaceId) resultRaceId = pending[0]?.id || races[0]?.id || null;
-  if (!races.length) return `<div class="card">${empty('Aucune course', 'Créez d\'abord le calendrier.')}</div>`;
+  if (!races.length) return syncCard(state) + `<div class="card">${empty('Aucune course', 'Créez d\'abord le calendrier.')}</div>`;
   const race = L.raceList.find(r => r.id === resultRaceId) || races[0];
   resultRaceId = race.id;
   if (!draft || draft.raceId !== race.id) loadDraft(L, race.id);
@@ -413,7 +394,7 @@ function tabResultats(L) {
       <td><button type="button" class="icon-btn" data-action="row-del" data-i="${i}">${icon('trash', 16)}</button></td></tr>`).join('');
   const a = analyze(race, { rows: draft.rows, bestSkiId: draft.bestSkiId, bestShooterId: draft.bestShooterId }, L.athletes);
   const score = L.scores[race.id] && !L.scores[race.id].auto ? L.scores[race.id] : null;
-  return `<div class="card">
+  return `${syncCard(state)}<div class="card">
     <div class="card-head"><h2>Saisie des résultats</h2></div>
     <label>Course<select id="res-race">${races.map(r => `<option value="${esc(r.id)}" ${r.id === race.id ? 'selected' : ''}>${esc(fmtDate(r.start, { day: '2-digit', month: '2-digit' }))} · ${esc(raceTitle(r))} · ${esc(r.stage?.location || r.stage?.name || '')} ${r.validated ? '✓' : r.hasResult ? '•' : ''}</option>`).join('')}</select></label>
     <p class="muted small">${raceStatus(race, L.now)} ${score ? `Points distribués le ${esc(fmtDateTime(score.computedAt))}.` : ''}</p>
@@ -488,34 +469,32 @@ function tabMercato(L) {
       <div class="full row end"><button class="btn primary">Enregistrer</button></div>
     </form>
     <p class="muted small">Nouvelle valeur = valeur × (1 + sensibilité × (points de la course − moyenne) / 100), bornée par la variation maximale et les prix min/max.</p>
-  </div>
-  <div class="card"><div class="card-head"><h2>Valeurs marchandes</h2></div>
-    ${L.athleteList.length ? `<form data-submit="prices"><div class="table-wrap"><table class="table"><thead><tr><th>Biathlète</th><th></th><th class="num">Prix (M)</th></tr></thead><tbody>
-      ${L.athleteList.map(a => `<tr><td>${esc(a.name)} ${flag(a.nation)}</td><td>${genderTag(a.gender)}</td><td class="num"><input name="${esc(a.id)}" type="number" step="0.1" min="0" value="${a.price}" class="w-s"></td></tr>`).join('')}
-    </tbody></table></div><div class="row end mt"><button class="btn primary">Enregistrer les prix modifiés</button></div></form>` : empty('Aucun biathlète')}
   </div>`;
 }
 
 function tabBaremes(L) {
   const S = L.scoring, R = L.rewards;
   const numIn = (name, v, step = 1) => `<input name="${name}" type="number" step="${step}" value="${v}">`;
-  return `<div class="card"><div class="card-head"><h2>Barème des points Fantasy</h2><button class="btn sm ghost" data-action="reset-scoring">Valeurs par défaut</button></div>
+  const head = t => `<summary><h2>${t}</h2>${icon('chevron', 18)}</summary>`;
+  return `<details class="card adm-fold">${head('Barème des points Fantasy')}
     <form data-submit="scoring" class="stack">
       <label>Points du classement final (du 1er au dernier, séparés par des virgules)<textarea name="rankPoints" rows="2">${esc(S.rankPoints.join(', '))}</textarea></label>
       <label>Points du classement des relais<textarea name="relayRankPoints" rows="2">${esc(S.relayRankPoints.join(', '))}</textarea></label>
       <div class="form-grid">${Object.entries(SCORING_LABELS).map(([k, l]) => `<label>${esc(l)}${numIn(k, S[k], k === 'pursuitGainThreshold' ? 1 : 0.5)}</label>`).join('')}</div>
       <fieldset><legend>Coefficient par format</legend><div class="form-grid">${Object.entries(FORMATS).map(([k, f]) => `<label>${esc(f.label)}${numIn('coef_' + k, S.coef[k] ?? 1, 0.05)}</label>`).join('')}</div></fieldset>
       <p class="muted small">Bonus de classement non cumulatifs (seul le palier le plus haut compte). Le total est multiplié par le coefficient du format. Pour les relais, chaque relayeur reçoit les points de son équipe.</p>
-      <div class="row end"><button class="btn primary">Enregistrer le barème</button></div>
-    </form></div>
-  <div class="card"><div class="card-head"><h2>Barème des gains de pronostics (M)</h2><button class="btn sm ghost" data-action="reset-rewards">Valeurs par défaut</button></div>
+      <div class="row end gap-s"><button type="button" class="btn ghost" data-action="reset-scoring">Valeurs par défaut</button><button class="btn primary">Enregistrer le barème</button></div>
+    </form></details>
+  <details class="card adm-fold">${head('Barème des gains de pronostics (M)')}
     <form data-submit="rewards" class="stack">
-      <div class="form-grid">${Object.entries(REWARD_LABELS).filter(([k]) => (k !== 'bestSki' || BEST_SKI_PREDICTION) && (!PODIUM_ONLY || !['winner', 'top5Exact', 'top5Presence'].includes(k))).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
-      <div class="row end"><button class="btn primary">Enregistrer les gains</button></div>
+      <div class="form-grid">${Object.entries(REWARD_LABELS).map(([k, l]) => `<label>${esc(l)}${numIn(k, R[k], 0.1)}</label>`).join('')}</div>
+      <div class="row end gap-s"><button type="button" class="btn ghost" data-action="reset-rewards">Valeurs par défaut</button><button class="btn primary">Enregistrer les gains</button></div>
     </form>
     <p class="muted small howto">Après une modification de barème, utilisez « Recalculer toutes les courses validées » (onglet Résultats) pour l'appliquer rétroactivement.</p>
-  </div>`;
+  </details>`;
 }
+
+function tabContenu(L) { return tabActus(L) + photoCard(L) + stagePhotoCard(L); }
 
 function tabActus(L) {
   return `<div class="card"><div class="card-head"><h2>Publier une actualité</h2></div>
@@ -529,21 +508,51 @@ function tabActus(L) {
   </div>`;
 }
 
-function tabDonnees(L, state) {
+// État du robot de synchronisation (espace officiel) : une ligne en tête de l'onglet Résultats
+function syncCard(state) {
   const f = state.ibu;
-  const feed = `<div class="card"><div class="card-head"><h2>${icon('refresh')} Synchronisation automatique IBU</h2></div>
-    ${f ? `<p><span class="badge ok">${icon('check', 12)} Active</span> Dernière mise à jour des données : <b>${esc(fmtDateTime(Date.parse(f.meta.generatedAt)))}</b></p>
-      <p class="muted small">${Object.keys(f.athletes || {}).length} biathlètes engagés · ${Object.keys(f.races || {}).length} courses · ${Object.keys(f.results || {}).length} résultats. Source : ${esc(f.meta.source)}.</p>`
-      : `<p><span class="badge warn">Aucune donnée reçue</span> ${esc(state.ibuError || '')}</p><p class="muted small">Le robot de synchronisation (GitHub Actions) n'a pas encore produit le fichier <code>data/ibu/season.json</code>. Voir le README, section « Synchronisation IBU ».</p>`}
-    <p class="muted small">Le robot interroge le site de l'IBU toutes les 15 minutes. Biathlètes, calendrier et résultats s'ajoutent seuls ; vos saisies manuelles (onglets Biathlètes, Calendrier, Résultats) restent prioritaires pour corriger une donnée. Ces données ne concernent que l'espace officiel.</p>
+  return `<div class="card"><div class="card-head"><h2>${icon('refresh')} Synchronisation automatique</h2>${f ? `<span class="badge ok">${icon('check', 12)} Active</span>` : '<span class="badge warn">Aucune donnée</span>'}</div>
+    ${f ? `<p class="small">Dernière mise à jour : <b>${esc(fmtDateTime(Date.parse(f.meta.generatedAt)))}</b> · ${Object.keys(f.athletes || {}).length} biathlètes · ${Object.keys(f.races || {}).length} courses · ${Object.keys(f.results || {}).length} résultats</p>`
+      : `<p class="small">${esc(state.ibuError || '')} Le robot (GitHub Actions) n'a pas encore produit le fichier <code>data/ibu/season.json</code>. Voir le README, section « Synchronisation ».</p>`}
+    <p class="muted small howto">Le robot lit ${f?.meta?.source ? esc(f.meta.source) : 'biathlon.live'} toutes les 10 minutes. Biathlètes, calendrier et résultats s'ajoutent seuls et les points se calculent sans validation ; vos saisies manuelles restent prioritaires pour corriger une donnée. Espace officiel uniquement.</p>
   </div>`;
-  return feed + `<div class="card"><div class="card-head"><h2>Sauvegarde</h2></div>
-    <p>Exportez l'intégralité de l'espace <b>${esc(DATASETS[state.ds])}</b> (biathlètes, calendrier, résultats, équipes, pronostics, barèmes) au format JSON.</p>
-    <button class="btn" data-action="export">${icon('download', 16)} Exporter en JSON</button></div>
-  <div class="card"><div class="card-head"><h2>Restauration / import</h2></div>
-    <p>Remplace <b>tout le contenu</b> de l'espace choisi par celui du fichier. Un fichier marqué comme démonstration ne peut pas être importé dans l'espace officiel.</p>
+}
+
+// Aperçus et essais : rien n'est enregistré, tout reste sur cet appareil
+function toolsCard() {
+  const on = k => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+  const row = (title, sub, btn) => `<li><div class="grow"><b>${title}</b><small class="muted">${sub}</small></div>${btn}</li>`;
+  return `<div class="card"><div class="card-head"><h2>Aperçus et essais</h2></div>
+    <p class="muted small keep">Visibles par vous seul, sur cet appareil. Rien n'est enregistré et aucun point n'est gagné.</p>
+    <ul class="adm-tools">
+      ${row('Tir du jour', 'Jouer le mini-jeu autant de fois que vous voulez.', '<button class="btn sm" data-action="tir-practice-open">Tester</button>')}
+      ${row('Boucle du jour (ski) <span class="badge">Démo</span>', 'Mini-jeu de ski de fond, pas encore proposé aux joueurs.', '<button class="btn sm" data-action="ski-demo-open">Tester</button>')}
+      ${row('Thème Championnats du monde', 'Or et noir, automatique pendant l\'étape des Mondiaux.', `<button class="btn sm" data-action="theme-worlds">${on('mpb-theme-worlds') ? 'Arrêter' : 'Voir'}</button>`)}
+      ${row('Résumé du lundi', '« La semaine en bref », affiché le lundi.', `<button class="btn sm" data-action="weekly-preview">${on('lpg-weekly-preview') ? 'Arrêter' : 'Voir'}</button>`)}
+      ${row('Récap de fin de saison', '« Ta saison en résumé », avec vos chiffres actuels.', '<button class="btn sm" data-action="wrapped-preview">Voir</button>')}
+      ${row('Démo d\'inscription', 'Les écrans d\'un nouveau joueur, sans créer de compte.', '<button class="btn sm" data-action="signup-demo">Lancer</button>')}
+    </ul>
+  </div>`;
+}
+
+function tabOutils(L, state) {
+  const ds = state.ds;
+  return toolsCard() + `<div class="card"><div class="card-head"><h2>Espace de données actif</h2></div>
+    <p class="small">Les données <b>officielles</b> et de <b>démonstration</b> sont stockées dans deux espaces totalement séparés (équipes, pronostics, résultats et classements compris). Tous les participants voient l'espace actif.</p>
+    <div class="seg">${Object.entries(DATASETS).map(([k, l]) => `<button class="${ds === k ? 'active' : ''}" data-action="set-ds" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="row wrap gap-s mt">
+      <button class="btn" data-action="seed-demo">${icon('refresh', 16)} ${ds === 'demo' && L.athleteList.length ? 'Régénérer' : 'Charger'} les données de démonstration</button>
+      <button class="btn ghost danger-text" data-action="purge" data-v="demo">Supprimer l'espace démo</button>
+    </div>
+    <p class="muted small">La démonstration contient des biathlètes, sites, dates et résultats <b>fictifs</b>, et 3 participants fictifs. Elle n'est jamais copiée dans l'espace officiel.</p>
+  </div>
+  <div class="card"><div class="card-head"><h2>Sauvegarde et restauration</h2></div>
+    <p class="small">Exportez tout l'espace <b>${esc(DATASETS[ds])}</b> (biathlètes, calendrier, résultats, équipes, pronostics, barèmes) au format JSON.</p>
+    <button class="btn" data-action="export">${icon('download', 16)} Exporter en JSON</button>
+    <h3>Restaurer</h3>
+    <p class="small">Remplace <b>tout le contenu</b> de l'espace choisi par celui du fichier. Un fichier de démonstration ne peut pas être importé dans l'espace officiel.</p>
     <div class="form-grid">
-      <label>Espace cible<select id="import-target">${Object.entries(DATASETS).map(([k, l]) => `<option value="${k}" ${k === state.ds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Espace cible<select id="import-target">${Object.entries(DATASETS).map(([k, l]) => `<option value="${k}" ${k === ds ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>Fichier JSON<input type="file" id="import-file" accept="application/json,.json"></label>
     </div>
     <div class="row end mt"><button class="btn danger" data-action="import">Importer</button></div></div>
@@ -600,7 +609,7 @@ const parseGender = s => { const k = normName(s); return /^(h|m|hommes?|men)$/.t
 
 export default {
   render({ L, state }) {
-    const body = { ligue: tabLigue, activite: tabActivite, participants: tabParticipants, biathletes: tabBiathletes, calendrier: tabCalendrier, resultats: tabResultats, mercato: tabMercato, baremes: tabBaremes, actus: tabActus, donnees: tabDonnees }[tab](L, state);
+    const body = ({ ligue: tabLigue, joueurs: tabJoueurs, calendrier: tabCalendrier, resultats: tabResultats, biathletes: tabBiathletes, mercato: tabMercato, contenu: tabContenu, outils: tabOutils }[tab] || tabLigue)(L, state);
     return `<section class="page-head"><div><p class="eyebrow">${icon('shield', 14)} Administration · espace ${esc(DATASETS[state.ds])} ${demoBadge(L)}</p><h1>Administration</h1></div></section>
       <div class="seg tabs scroll">${TABS.map(([k, l]) => `<button class="${tab === k ? 'active' : ''}" data-action="adm-tab" data-v="${k}">${l}</button>`).join('')}</div>
       ${body}`;

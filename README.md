@@ -1,4 +1,4 @@
-# Fantasy Biathlon · Coupe du monde IBU 2026-2027
+# Le Petit Globe · Coupe du monde IBU 2026-2027
 
 Jeu Fantasy entre amis basé sur la Coupe du monde IBU : recrutement de 10 biathlètes (5 hommes, 5 femmes) avec un budget de 100 M, pronostics avant chaque course, points calculés automatiquement à partir des résultats réels, classements et espace administrateur.
 
@@ -77,8 +77,8 @@ Tout se fait dans **Administration**, sur l'espace **Officiel** (sélectionné p
 | Biathlètes | Biathlètes › Ajouter ou **Import CSV** | `Prénom Nom;H;FRA;12.5;https://photo…` (genre H/F, code nation IOC, valeur en M, photo facultative) |
 | Calendrier | Calendrier › Étape / Course ou **Import CSV** | `Étape 1;Lieu;SWE;2026-11-29 14:15;Sprint;F` (heure dans votre fuseau horaire). Formats : Sprint, Poursuite, Individuel, Individuel court, Mass-start, Relais, Relais mixte, Relais mixte simple |
 | Résultats | Résultats › choisir la course | Saisie ligne par ligne ou **Coller un classement** : `rang;nom;temps;temps de ski;fautes;statut;position de départ`. Relais : `rang;nation;relayeur1,relayeur2,…;temps;tours de pénalité;balles de pioche` |
-| Distribution | Résultats › **Valider et distribuer les points** | Calcule les points Fantasy, les gains de pronostics et (option) ajuste les valeurs marchandes |
-| Corrections | Résultats › modifier puis **Recalculer et redistribuer** | Après un changement de barème : « Recalculer toutes les courses validées » |
+| Distribution | Automatique dès qu'un résultat existe ; Résultats › **Figer les points de cette course** (facultatif) | Calcule les points Fantasy, les gains de pronostics et (option) ajuste les valeurs marchandes |
+| Corrections | Résultats › modifier puis **Recalculer et figer à nouveau** | Après un changement de barème : « Recalculer toutes les courses validées » |
 
 Reprenez les informations du calendrier et des résultats publiés par l'IBU (biathlonresults.com). Les noms collés sont reconnus même dans l'ordre « NOM Prénom ».
 
@@ -91,7 +91,6 @@ Un robot (`scripts/biathlonlive-sync.mjs`, lancé par `.github/workflows/ibu-syn
 - Le robot respecte le fichier robots.txt du site, attend une seconde entre deux pages et ne relit plus les résultats déjà officiels. Usage privé et non commercial uniquement, comme le prévoient les mentions légales du site.
 - Biathlon.live ne publie pas les temps de ski : le bonus Fantasy « meilleur temps de ski » n'est donc pas attribué automatiquement. Vous pouvez le compléter à la main dans Administration › Résultats.
 - Valeurs marchandes de départ selon le classement général de la saison précédente (22 M pour le 1er, puis −0,3 M par place, 4 M minimum), puis évolution automatique après chaque course de la saison en cours.
-- Le pronostic « meilleur temps de ski » est désactivé pour l'instant (`BEST_SKI_PREDICTION` dans `js/core/defaults.js`).
 - Pour forcer une mise à jour : onglet **Actions › Synchronisation des résultats › Run workflow** sur GitHub. Pour arrêter le robot : désactiver le workflow (« Disable workflow »).
 
 Si l'IBU vous accorde une clé d'accès officielle, l'ancien robot (données biathlonresults.com, avec temps de ski) peut être récupéré dans l'historique Git (`scripts/ibu-sync.mjs`, retiré le 01/12/2026).
@@ -111,17 +110,17 @@ Les joueurs activent les notifications dans **Plus › Mon profil › Notificati
 
 - **Budget** : 100 M au départ. Budget disponible = budget initial − achats + ventes + gains de pronostics.
 - **Effectif** : 5 hommes et 5 femmes. Plusieurs participants peuvent posséder le même biathlète. Achat et vente à la valeur marchande du moment.
-- **Mercato** (Administration › Mercato & valeurs) : *automatique* (fermé de la première course d'une étape jusqu'à X heures après la dernière, ouvert entre les étapes), *périodes personnalisées*, *toujours ouvert* ou *fermé*.
+- **Mercato** (Administration › Mercato) : *automatique* (fermé de la première course d'une étape jusqu'à X heures après la dernière, ouvert entre les étapes), *périodes personnalisées*, *toujours ouvert* ou *fermé*.
 - **Points Fantasy** : un biathlète rapporte des points à chaque participant qui le possédait **au départ** de la course. Barème par défaut : points IBU du classement (90, 75, 60…), bonus de palier (victoire 20, podium 10, top 10 : 5, top 20 : 2), 0 faute +8, −2 par faute, meilleur temps de ski +8, meilleur tireur +5, performances exceptionnelles (victoire sans faute +10, meilleur skieur et tireur +10, remontée de 10 places en poursuite +10), abandon −5, puis coefficient par format (individuel et mass-start ×1,1, relais ×0,6, relais mixte simple ×0,7…). En relais, chaque relayeur reçoit les points de son équipe.
 - **Mercato fermé** : pas d'achat ni de vente (ni de sélection à préparer) ; tout se fait quand le mercato rouvre.
-- **Pronostics** (verrouillés au départ, y compris côté serveur) : podium uniquement (place exacte 1 M, présent mal placé 0,4 M, podium parfait +2 M), meilleur tireur 1,5 M, fautes du vainqueur 1 M, nombre de Français dans le top 10 : 1 M. En relais, les pronostics portent sur les nations. Le vainqueur, le top 5 et le meilleur temps de ski ne sont plus demandés (`PODIUM_ONLY` et `BEST_SKI_PREDICTION` dans `js/core/defaults.js`).
-- **Championnats du monde** : les courses d'une étape nommée « World Championships » (ou « Championnats du monde ») rapportent des points Fantasy ×1,5 et des gains de pronostics ×2 (réglables). Un onglet « Mondiaux » du classement couronne le champion du monde de la ligue. Pendant l'étape, l'application passe aux couleurs or et noir (aperçu possible dans Administration › Ligue).
+- **Pronostics** (verrouillés au départ, y compris côté serveur) : podium uniquement (place exacte 1 M, présent mal placé 0,4 M, podium parfait +2 M), meilleur tireur 1,5 M, fautes du vainqueur 1 M, nombre de Français dans le top 10 : 1 M. En relais, les pronostics portent sur les nations.
+- **Championnats du monde** : les courses d'une étape nommée « World Championships » (ou « Championnats du monde ») rapportent des points Fantasy ×1,5 et des gains de pronostics ×2 (réglables). Un onglet « Mondiaux » du classement couronne le champion du monde de la ligue. Pendant l'étape, l'application passe aux couleurs or et noir (aperçu possible dans Administration › Outils).
 - **Pronostic des globes** : en rejoignant la ligue, chacun pronostique le top 10 du classement général IBU hommes et femmes, définitif pour la saison. Il est comparé au classement général final et rapporte des **points Fantasy** : place exacte 150 pts, dans le top 10 mais mal placé 40 pts, top 3 exact +300 pts, par classement (Barèmes). Simulation d'équilibrage : `node scripts/sim/simulate-season.mjs 100`.
 - **Stage winners** : avant chaque étape, chacun choisit un homme et une femme de son équipe ; leurs points Fantasy sont doublés sur toutes les courses de l'étape (verrouillé au premier départ). La fenêtre « Aujourd'hui » rappelle de les choisir dans les 5 jours avant l'étape. Le gros globe se pronostique en top 10 (hommes et femmes), comparé au classement général final uniquement. Les stage winners choisis portent un badge ★ dans l'équipe et dans l'effectif visible depuis le classement.
 - **Story de lancement** (js/views/story.js) : au lancement de l'app seulement (pas à chaque actualisation, de nouveau après plus d'une heure en arrière-plan), une information par page comme une story : 1. prochaine course (photo, compte à rebours, rang, points, budget, équipe) · 2. tir du jour (absente une fois le tir fait ; navigation bloquée pendant le tir) · 3. à faire : équipe incomplète, pronostic, stage winners (absente sans alerte) · 4. bilan de l'étape précédente (pendant 3 jours après la fin de l'étape) et résumé de la semaine (vu une seule fois, mémorisé sur l'appareil). Le réglage du tir reste dans le menu Plus.
 - **Valeur des biathlètes en relais** : les relais ne changent pas la valeur d'un biathlète, car le résultat dépend aussi des coéquipiers.
-- **Photos** : chaque onglet a sa propre photo de fond (js/config/photos.js, `tabs`). L'administrateur règle chaque photo dans Administration > Ligue > Photos des onglets : un éditeur plein écran (un doigt pour déplacer, deux doigts ou le curseur pour zoomer de 50 à 300 %), « Changer l'image » pour utiliser une photo du téléphone (réduite automatiquement et enregistrée dans `settings/photoCustom`), « Photo d'origine » pour revenir à celle du site. En dessous de 100 %, les bords se fondent dans une version floutée de la même photo.
-- **Tir d'essai** : l'administrateur peut tester le tir à tout moment (Administration > Ligue, ou depuis la fenêtre Aujourd'hui), sans enregistrement ni points.
+- **Photos** : chaque onglet a sa propre photo de fond (js/config/photos.js, `tabs`). L'administrateur règle chaque photo dans Administration › Contenu › Photos des onglets : un éditeur plein écran (un doigt pour déplacer, deux doigts ou le curseur pour zoomer de 50 à 300 %), « Changer l'image » pour utiliser une photo du téléphone (réduite automatiquement et enregistrée dans `settings/photoCustom`), « Photo d'origine » pour revenir à celle du site. En dessous de 100 %, les bords se fondent dans une version floutée de la même photo.
+- **Tir d'essai** : l'administrateur peut tester le tir à tout moment (Administration › Outils, ou depuis la fenêtre Aujourd'hui), sans enregistrement ni points.
 - **Tir du jour** : chaque jour à partir de 5 h (heure de Paris), un mini-jeu de tir. Maintenir le bouton pour retenir sa respiration, relâcher pour tirer ; la croix doit être dans la cible noire. Retenir trop longtemps fait trembler et la fatigue augmente. Un vent du jour (calme, modéré, fort ou très fort, tiré au hasard, le même pour tous) pousse la visée et règle la difficulté. La fenêtre « Aujourd'hui » s'ouvre en plein écran. Une seule tentative par jour, une faute et c'est perdu : seules les 5 cibles blanchies rapportent 5 points Fantasy (réglable dans le barème).
 - **Transferts** : 3 ventes au maximum par période de mercato (réglable, 0 = illimité). Les achats qui comblent une place libre sont libres. Illimité pendant l'ouverture exceptionnelle de Kontiolahti et jusqu'à Hochfilzen.
 - **Marché** : seuls les biathlètes ayant couru au moins une course de la saison sont proposés ; un nouveau venu (par exemple monté de l'IBU Cup) apparaît dès sa première course.
@@ -148,7 +147,7 @@ La base contient deux espaces totalement indépendants : `datasets/official` et 
 - Chaque joueur ne peut écrire que ses propres transactions, sans pouvoir les modifier après coup, et au **prix actuel** du biathlète.
 - Les pronostics ne peuvent être enregistrés qu'**avant le départ** (heure du serveur) ; ceux des autres ne sont lisibles qu'une fois la course partie.
 
-Limite assumée pour une ligue entre amis : le respect du budget, de la composition 5H/5F et des périodes de mercato est contrôlé par l'application, pas par les règles du serveur. L'administrateur peut corriger une équipe (Participants › Équipe).
+Limite assumée pour une ligue entre amis : le respect du budget, de la composition 5H/5F et des périodes de mercato est contrôlé par l'application, pas par les règles du serveur. L'administrateur peut corriger une équipe (Joueurs › Équipe).
 
 ---
 
@@ -156,18 +155,23 @@ Limite assumée pour une ligue entre amis : le respect du budget, de la composit
 
 ```
 index.html                  Coque HTML
-css/styles.css              Thème sombre, responsive (mobile d'abord)
+css/styles.css              Thème clair et sombre, responsive (mobile d'abord)
 js/app.js                   Routeur, navigation, modales, écrans de connexion
 js/ui.js                    Composants (avatars, badges, graphiques SVG…)
-js/config/firebase-config.js Configuration Firebase (à renseigner)
+js/config/firebase-config.js Configuration Firebase
+js/config/photos.js         Photos de fond des onglets
 js/core/backend.js          Accès Firebase ou mode local (même interface)
 js/core/store.js            État, abonnements temps réel, actions, calculs dérivés
 js/core/scoring.js          Calculs purs : points, pronostics, propriété, mercato
 js/core/defaults.js         Formats, barèmes et paramètres par défaut
 js/core/demo-data.js        Générateur des données fictives de démonstration
 js/views/*.js               Une vue par rubrique + administration
+sw.js                       Service worker : notifications push, copie de secours hors connexion
+scripts/                    Robots GitHub Actions (résultats, notifications), version, simulation
 database.rules.json         Règles de sécurité de la Realtime Database
 ```
+
+Onglets de l'administration : **Ligue** (réglages, coefficients, gage, code d'invitation, barèmes) · **Joueurs** (activité, participants, correction d'un total) · **Calendrier** (étapes, courses, mode été) · **Résultats** (état du robot, saisie, validation) · **Biathlètes** (liste, prix en série) · **Mercato** (ouverture, périodes, évolution des valeurs) · **Contenu** (actualités, photos) · **Outils** (aperçus et essais, espace de données, sauvegarde).
 
 Ajouter une rubrique : créer `js/views/ma-vue.js` (objet avec `render`, et éventuellement `mount`, `actions`, `submits`) puis la déclarer dans `ROUTES` de `js/app.js`.
 
@@ -190,7 +194,7 @@ datasets/{official|demo}/
 
 ## 9. Sauvegarde
 
-Administration › Données : export JSON complet d'un espace, et restauration. Pensez à exporter avant toute opération importante.
+Administration › Outils : export JSON complet d'un espace, et restauration. Pensez à exporter avant toute opération importante.
 
 ### Arrivée d'un joueur
 Gage du dernier, pronostic du gros globe (top 10), puis constitution complète de l'équipe au premier mercato avant d'accéder au reste de l'application. Les achats de cette première équipe n'apparaissent pas dans l'historique des transactions.

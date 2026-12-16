@@ -841,7 +841,6 @@ function mercatoSim() {
     return { since, tx: JSON.parse(localStorage.getItem(simTxKey()) || '{}') || {} };
   } catch { return null; }
 }
-export const mercatoSimOn = () => !!mercatoSim();
 export function toggleMercatoSim() {
   try {
     const keys = Object.keys(localStorage).filter(k => k.startsWith('lpg-mercato-sim-tx:'));

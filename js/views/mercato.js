@@ -1,7 +1,7 @@
 import { esc, fmtM, fmtPts, normName } from '../core/utils.js';
 import { NATIONS } from '../core/defaults.js';
 import { icon, avatar, flag, empty, trend, countdownEl, demoBadge } from '../ui.js';
-import { tradeActions, tradeButton, buyPrice } from './athlete-modal.js';
+import { tradeActions, buyPrice } from './athlete-modal.js';
 
 const F = { q: '', gender: '', nation: '', maxPrice: '', sort: 'price-desc', mine: false };
 
