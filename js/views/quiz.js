@@ -21,23 +21,28 @@ export function questionsOf(L, seed) {
 const seedOf = (uid, key) => uid + '-' + key;
 
 const ptsFor = (Q, good) => good * Q.right + (good === QUIZ_QUESTIONS ? Q.perfect : 0);
-const gainLine = (Q, good) => `+${fmtPts(ptsFor(Q, good))} pts · ${fmtM(good * Q.money, true)}`;
 
 /* ---------- Page de la pop-up ---------- */
+// Explication avant de lancer (demande de Benjamin du 16/12/2026) : format, gains possibles, et ce qui arrive si on quitte
+const maxPts = Q => QUIZ_QUESTIONS * Q.right + Q.perfect;
+function introHtml(Q, practice = false) {
+  return `${practice ? '<p class="sty-eyebrow quiz-test">Mode test · rien n\'est enregistré</p>' : '<p class="sty-eyebrow">Trêve de Noël · jusqu\'au 1er janvier</p>'}
+      <h1>Le quiz de Noël</h1>
+      <p class="sty-lead"><b>${QUIZ_QUESTIONS} questions à choix multiples</b> sur le biathlon. Pour chacune, 4 réponses et <b>${QUIZ_SECONDS} secondes</b> pour toucher la bonne. Sans réponse à temps, la question est perdue.</p>
+      <div class="quiz-max"><span><b>+${fmtPts(maxPts(Q))} pts</b><small>au maximum</small></span><span><b>${fmtM(QUIZ_QUESTIONS * Q.money, true)}</b><small>de budget au maximum</small></span></div>
+      <ul class="quiz-rules">
+        <li><b>Chaque bonne réponse</b><small>+${fmtPts(Q.right)} pts au classement et ${fmtM(Q.money, true)} de budget pour le mercato.</small></li>
+        <li><b>${QUIZ_QUESTIONS} sur ${QUIZ_QUESTIONS}</b><small>+${fmtPts(Q.perfect)} pts de bonus en plus.</small></li>
+        <li class="warn"><b>Une seule tentative</b><small>Une fois lancé, si tu quittes le quiz (fermer la fenêtre, changer d'appli, verrouiller le téléphone), il s'arrête et ne peut pas être relancé : tes réponses sont perdues et rien n'est gagné.</small></li>
+      </ul>`;
+}
 export function pageQuiz(L) {
   const Q = L.quiz;
   if (!L.me || !Q?.open || Q.mine) return null;
   return { key: 'quiz', label: `${picto('star', { size: 18 })} Quiz de Noël`, html: `
-    <div class="sty-center quiz-card">
-      <p class="sty-eyebrow">Trêve de Noël · jusqu'au 1er janvier</p>
-      <h1>Le quiz de Noël</h1>
-      <p class="sty-lead">${QUIZ_QUESTIONS} questions sur le biathlon, ${QUIZ_SECONDS} secondes pour répondre à chacune.</p>
-      <ul class="quiz-rules">
-        <li><b>+${fmtPts(Q.right)} pts</b><small>et ${fmtM(Q.money)} de budget par bonne réponse</small></li>
-        <li><b>+${fmtPts(Q.perfect)} pts</b><small>de bonus pour un ${QUIZ_QUESTIONS} sur ${QUIZ_QUESTIONS}</small></li>
-        <li><b>Un seul essai</b><small>pour toute la trêve. Quitter l'app pendant le quiz l'annule.</small></li>
-      </ul>
-      <button class="btn primary block quiz-go" data-action="quiz-start">Lancer le quiz</button>
+    <div class="sty-center top quiz-card">
+      ${introHtml(Q)}
+      <button class="btn primary block quiz-go" data-action="quiz-start">Je suis prêt, lancer le quiz</button>
     </div>` };
 }
 
@@ -51,13 +56,18 @@ const qHtml = (q, i, n) => `<div class="quiz-run">
 
 function endHtml(Q, ans, { left = false, practice = false } = {}) {
   const good = left ? 0 : ans.filter(x => x.ok).length;
+  const perfect = good === QUIZ_QUESTIONS;
+  const pts = left ? 0 : ptsFor(Q, good), money = left ? 0 : good * Q.money;
+  // Total des gains : points (dont bonus) et budget
+  const gains = `<div class="quiz-gains${pts ? '' : ' zero'}"><p class="quiz-gains-k">${practice ? 'Tu aurais gagné' : 'Tes gains'}</p>
+      <div class="quiz-max"><span><b>+${fmtPts(pts)} pts</b><small>${perfect && !left ? `dont +${fmtPts(Q.perfect)} de bonus 10/10` : 'au classement'}</small></span><span><b>${fmtM(money, true)}</b><small>de budget</small></span></div>
+      <small>${practice ? 'Mode test : rien n\'est crédité.' : left ? 'Quiz quitté : rien n\'est gagné et il ne peut pas être relancé.' : pts ? 'Déjà ajoutés à ton total et à ton budget.' : 'Pas de gain cette fois.'}</small></div>`;
   const head = left
-    ? `<div class="quiz-big ko">0/${QUIZ_QUESTIONS}</div><b>Quiz annulé</b><p class="muted small">Tu as quitté l'app pendant le quiz : il ne rapporte rien.</p>`
-    : `<div class="quiz-big ${good === QUIZ_QUESTIONS ? 'ok' : ''}">${good}/${QUIZ_QUESTIONS}</div>
-       <b>${good === QUIZ_QUESTIONS ? 'Sans faute !' : good >= 7 ? 'Bien joué !' : good >= 4 ? 'Pas mal' : 'Ce sera mieux l\'an prochain'}</b>
-       <p class="muted small">${practice ? 'Essai sans points ni budget.' : good ? `${gainLine(Q, good)} de budget, déjà comptés.` : 'Pas de gain cette fois.'}</p>`;
+    ? `<div class="quiz-big ko">0/${QUIZ_QUESTIONS}</div><b>Quiz annulé</b><p class="muted small">Tu as quitté le quiz avant la fin : tes réponses sont perdues.</p>`
+    : `<div class="quiz-big ${perfect ? 'ok' : ''}">${good}/${QUIZ_QUESTIONS}</div>
+       <b>${perfect ? 'Sans faute !' : good >= 7 ? 'Bien joué !' : good >= 4 ? 'Pas mal' : 'Ce sera mieux l\'an prochain'}</b>`;
   const recap = left ? '' : `<ol class="quiz-recap">${ans.map(x => `<li class="${x.ok ? 'ok' : 'ko'}"><span class="quiz-mark">${x.ok ? '✓' : '✗'}</span><span class="grow"><b>${esc(x.q)}</b><small>${x.ok ? esc(x.right) : `${x.pick ? `Ta réponse : ${esc(x.pick)} · ` : 'Temps écoulé · '}bonne réponse : ${esc(x.right)}`}</small></span></li>`).join('')}</ol>`;
-  return `<div class="quiz-end">${head}${recap}${practice ? '<button class="btn block mt" data-action="quiz-practice-go">Recommencer</button>' : '<p class="muted small">Le classement du quiz est dans Résultats.</p>'}</div>`;
+  return `<div class="quiz-end">${head}${gains}${recap}${practice ? '<button class="btn block mt" data-action="quiz-practice-go">Recommencer</button>' : '<p class="muted small">Le classement du quiz est dans Résultats.</p>'}</div>`;
 }
 
 // Lance le quiz dans card. onEnd(ans, left) à la fin ou quand le joueur quitte l'app.
@@ -133,10 +143,9 @@ export function quizHandlers(c) {
 }
 
 // Essai administrateur (Admin › Outils) : questions au hasard, rien n'est enregistré
-export function quizPracticeHtml() {
-  return `<h2>Quiz d'essai</h2><div class="card quiz-card practice"><div class="row between"><b>🧪 Mode test</b><span class="badge">0 pt</span></div>
-    <p class="muted small">Le vrai quiz : 10 questions tirées au hasard, 10 secondes chacune. Rien n\'est enregistré, aucun point ni budget, autant d\'essais que vous voulez. Quitter l\'app pendant l\'essai l\'annule, comme pour les joueurs.</p>
-    <button class="btn primary block" data-action="quiz-practice-go">Lancer un essai</button></div>`;
+export function quizPracticeHtml(L) {
+  return `<h2>Quiz d'essai</h2><div class="card quiz-card practice">${introHtml(L.quiz, true)}
+    <button class="btn primary block quiz-go" data-action="quiz-practice-go">Lancer un essai</button></div>`;
 }
 
 /* ---------- Onglet Résultats ---------- */
