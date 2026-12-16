@@ -9,6 +9,7 @@
 
 import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
+import { quizDay, isQuizDay, QUIZ_QUESTIONS } from './quiz.js';
 import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain, forfaitsFor } from './league-extras.js';
@@ -154,6 +155,8 @@ function subscribeDataset(ds) {
   let pending = new Set(PUBLIC_KEYS.filter(k => k !== 'chat'));
   // Réactions emoji sur les résultats : même principe que la discussion, ne bloquent jamais le chargement
   if (!subs.has('ds:reactions')) subs.set('ds:reactions', { off: backend.db.on(`datasets/${ds}/reactions`, v => { state.data = { ...state.data, reactions: v }; emit(); }, e => console.warn('reactions', e)) });
+  // Quiz de Noël : même principe, ne bloque jamais le chargement (règles Firebase à recoller)
+  if (!subs.has('ds:quiz')) subs.set('ds:quiz', { off: backend.db.on(`datasets/${ds}/quiz`, v => { state.data = { ...state.data, quiz: v }; emit(); }, e => console.warn('quiz', e)) });
   if (!subs.has('ds:chat')) subs.set('ds:chat', { off: backend.db.on(`datasets/${ds}/chat`, v => { state.data = { ...state.data, chat: v }; state.chatError = null; emit(); }, e => { state.chatError = e; emit(); }) });
   for (const k of PUBLIC_KEYS) {
     if (k === 'chat') continue;
@@ -688,6 +691,13 @@ export function league() {
     p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
     p.minigamePts += p.minigameRecordPts;
     fantasy += p.minigamePts;
+    // Quiz de Noël : points Fantasy et budget par bonne réponse (+ bonus 5/5), seulement les jours du quiz.
+    // Un quiz commencé mais pas terminé (app quittée) compte 0.
+    p.quiz = entries(d.quiz?.[p.uid]).filter(([day]) => isQuizDay(day)).map(([day, x]) => ({ day, good: x.done ? Math.max(0, Math.min(QUIZ_QUESTIONS, Number(x.good) || 0)) : 0, left: !!x.left || !x.done, at: x.at, ans: x.ans || null }));
+    p.quizGood = p.quiz.reduce((a, x) => a + x.good, 0);
+    p.quizPts = round1(p.quiz.reduce((a, x) => a + x.good * (Number(scoringIn.quizRight) || 0) + (x.good === QUIZ_QUESTIONS ? Number(scoringIn.quizPerfect) || 0 : 0), 0));
+    p.quizMoney = round1(p.quizGood * (Number(rewardsIn.quizBudget) || 0));
+    fantasy += p.quizPts;
     // Correction exceptionnelle de l'administrateur (settings.pointsAdjust = { uid: écart }), ajoutée au total
     p.pointsAdjust = Number(settings.pointsAdjust?.[p.uid]) || 0;
     fantasy += p.pointsAdjust;
@@ -695,7 +705,7 @@ export function league() {
     p.predMoney = round1(predMoney);
     p.predHits = predHits; p.predCount = predCount;
     p.athletePts = athletePts;
-    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney + (Number(settings.summerBonus?.[p.uid]) || 0));   // + bonus d'été figé par l'administrateur
+    p.budget = round1(Number(settings.initialBudget) - p.spent + predMoney + (Number(settings.summerBonus?.[p.uid]) || 0) + p.quizMoney);   // + bonus d'été figé par l'administrateur + quiz de Noël
     p.teamValue = round1(p.roster.reduce((s, x) => s + (Number(x.athlete?.price) || 0), 0));
     p.general = round1(fantasy + predMoney * Number(settings.generalPredictionWeight || 0));
     p.stageHistory = stageHistory(p, validatedRaces, scores, stageList);
@@ -800,6 +810,10 @@ export function league() {
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
   const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver: seasonOver && !summer.active };
+  // Quiz de Noël : un quiz par jour du 25 décembre au 1er janvier (journée de Paris, dès minuit)
+  const qDay = quizDay(t);
+  const quiz = { day: qDay, open: isQuizDay(qDay), mine: me ? d.quiz?.[me.uid]?.[qDay] || null : null,
+    right: Number(scoringIn.quizRight) || 0, perfect: Number(scoringIn.quizPerfect) || 0, money: Number(rewardsIn.quizBudget) || 0 };
   // Équipe incomplète : rappel tant qu'il manque un homme ou une femme (sinon 0 point Fantasy à la prochaine course)
   const taStage = winterUpcoming[0] ? stageList.find(st => st.id === winterUpcoming[0].stageId) || null : null;
   const teamAlert = me && (me.men < settings.maxMen || me.women < settings.maxWomen) && winterUpcoming[0] && !summer.active
@@ -816,7 +830,7 @@ export function league() {
     settings, scoring, rewards, athletes, athleteList, stats, stages, stageList, races, raceList, results, scores,
     wcStandings: standings,
     wcRank: Object.fromEntries(['M', 'F'].flatMap(g => (standings?.[g] || []).map((id, i) => [id, i + 1]))),
-    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, participants, me, summer, reactions: d.reactions || {}, startLists: d.startLists || {}, forfaits: me ? forfaitsFor(me, upcoming, d.startLists, t) : [],
+    validatedRaces, upcoming, globes, lastStage, championshipRaces: raceList.filter(r => r.championship), gage: gageInfo(participants, settings), feed: state.ds === 'official' ? state.ibu : null, feedError: state.ibuError, nextRace: upcoming[0] || null, mercato, transfers, pendingPred, teamAlert, worlds, seasonOver, urgentPred, weekly, chat, chatUnread: chatUnread(chat), chatError: state.chatError || null, stageWinner, nextStage: nextStage || null, minigame, quiz, participants, me, summer, reactions: d.reactions || {}, startLists: d.startLists || {}, forfaits: me ? forfaitsFor(me, upcoming, d.startLists, t) : [],
     byGeneral, byFantasy, byPred, byBudget, byValue, globesLive, news, predictions: { ...state.predictions, ...swPreds }, teams,
     periods: entries(d.mercatoPeriods).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.start - b.start),
   };
@@ -1041,6 +1055,26 @@ export async function finishMinigame(hits, ms) {
   await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), rec);
 }
 
+// Quiz de Noël : le lancement compte comme la tentative du jour (fermer l'app ou la quitter l'annule : 0 bonne réponse).
+export async function startQuiz() {
+  const L = league();
+  if (!L.me) throw new Error('Profil introuvable.');
+  if (!L.quiz.open) throw new Error('Le quiz de Noël n\'est ouvert que du 25 décembre au 1er janvier.');
+  if (L.quiz.mine) throw new Error('Tu as déjà fait le quiz aujourd\'hui. Rendez-vous demain !');
+  await db().set(dsPath(`quiz/${L.me.uid}/${L.quiz.day}`), { good: 0, at: now(), done: false });
+  return L.quiz.day;
+}
+// ans : une ligne par question { id, ok, pick } ; left = quiz quitté en cours de route (aucune bonne réponse comptée)
+export async function finishQuiz(day, ans, left = false) {
+  const L = league();
+  const cur = L.me && L.quiz.day === day ? L.quiz.mine : state.data.quiz?.[L.me?.uid]?.[day];
+  if (!L.me || !cur || cur.done) return;
+  const list = (ans || []).slice(0, QUIZ_QUESTIONS).map(x => ({ id: String(x.id).slice(0, 80), ok: !!x.ok, pick: String(x.pick || '').slice(0, 80) }));
+  const rec = { good: left ? 0 : list.filter(x => x.ok).length, at: now(), done: true, ans: list };
+  if (left) rec.left = true;
+  await db().set(dsPath(`quiz/${L.me.uid}/${day}`), rec);
+}
+
 export async function saveStageWinner(stageId, pick) {
   const L = league();
   const st = L.stages[stageId];
@@ -1103,6 +1137,7 @@ export const admin = {
     const t = now(), d = state.data, u = {};
     u[dsPath(`teams/${uid}`)] = null;
     u[dsPath(`minigame/${uid}`)] = null;
+    u[dsPath(`quiz/${uid}`)] = null;
     entries(d.races || {}).forEach(([id, r]) => { if (id !== GLOBES_ID && r.start && r.start <= t) u[dsPath(`predictions/${id}/${uid}`)] = null; });
     entries(d.stages || {}).forEach(([id]) => { u[dsPath(`predictions/${SW_PREFIX + id}/${uid}`)] = null; });
     entries(d.scores || {}).forEach(([id, sc]) => { if (sc?.users?.[uid]) u[dsPath(`scores/${id}/users/${uid}`)] = null; });
@@ -1217,7 +1252,7 @@ export const admin = {
   async importDataset(json, targetDs) {
     const data = json?.data || json;
     if (!data || typeof data !== 'object') throw new Error('Fichier JSON invalide.');
-    const allowed = [...PUBLIC_KEYS, 'predictions'];
+    const allowed = [...PUBLIC_KEYS, 'predictions', 'quiz'];
     const clean = Object.fromEntries(Object.entries(data).filter(([k]) => allowed.includes(k)));
     if (targetDs === 'official') { delete clean.bots; if (clean.meta?.kind === 'demo') throw new Error('Ce fichier contient des données de démonstration : import refusé dans l\'espace officiel.'); }
     await db().set(`datasets/${targetDs}`, clean);

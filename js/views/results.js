@@ -4,6 +4,7 @@ import { icon, hostLabel, raceTitle, raceWhere, flag, empty, demoBadge, athleteN
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 import { RESULT_REACTIONS } from '../core/store.js';
 import { bestRaceScoresCard } from './trophies.js';
+import { quizResultsCard } from './quiz.js';
 
 // Page Résultats : la course (résultat officiel) est séparée de la ligue (points Fantasy) et des pronostics.
 // Mes résultats passent toujours en premier.
@@ -87,10 +88,14 @@ function listView(L) {
     }
   }
 
+  // Quiz de Noël : en haut de la page pendant la trêve, puis en bas
+  const quiz = quizResultsCard(L), quizOnTop = !!L.quiz?.open;
   return `
     <section class="page-head"><div><p class="eyebrow">Résultats ${demoBadge(L)}</p><h1>Courses terminées</h1></div></section>
+    ${quizOnTop ? quiz : ''}
     ${mine}
     ${html || empty('Aucun résultat', 'Les résultats apparaissent ici dès leur saisie par l\'administrateur. L\'application n\'invente jamais de résultat.')}
+    ${quizOnTop ? '' : quiz}
     ${bestRaceScoresCard(L)}`;
 }
 

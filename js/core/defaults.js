@@ -100,6 +100,8 @@ export const DEFAULT_SCORING = {
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
   minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
   minigameRecord: 200,  // Tir du jour : meilleur chrono de la saison sur un 5/5, attribué en fin de saison
+  quizRight: 2,         // Quiz de Noël (25/12 → 01/01) : points par bonne réponse
+  quizPerfect: 4,       // Quiz de Noël : bonus pour 5 bonnes réponses sur 5
   coef: { sprint: 1, pursuit: 1, individual: 1.1, shortIndividual: 1, mass: 1.1, relay: 0.6, mixedRelay: 0.6, singleMixed: 0.7 },
 };
 
@@ -114,6 +116,7 @@ export const DEFAULT_REWARDS = {
   bestComeback: 2,     // poursuite : plus grosse remontée
   coupDeCoeur: 2,      // coup de cœur (hors 15 plus chers) dans le top 10
   worstShooter: 2.5,   // prono du perdant : le biathlète qui fait le plus de fautes au tir
+  quizBudget: 0.1,     // Quiz de Noël : budget gagné par bonne réponse (s'ajoute au budget, pas au classement des pronos)
 };
 export const COUP_DE_COEUR_EXCLUDED = 15;   // les 15 biathlètes les plus chers (par sexe) ne peuvent pas être « coup de cœur »
 export const COUP_DE_COEUR_TOP_PERF = 10;   // ni les 10 qui ont marqué le plus de points Fantasy cette saison
@@ -157,6 +160,8 @@ export const SCORING_LABELS = {
   stageWinnerCoef: 'Stage winner : coefficient des points',
   minigameWin: 'Tir du jour : points pour 5/5',
   minigameRecord: 'Tir du jour : record de la saison (meilleur chrono)',
+  quizRight: 'Quiz de Noël : points par bonne réponse',
+  quizPerfect: 'Quiz de Noël : bonus 5/5 (pts)',
 };
 
 export const REWARD_LABELS = {
@@ -165,6 +170,7 @@ export const REWARD_LABELS = {
   frenchTop10: 'Nombre de Français dans le top 10',
   bestComeback: 'Poursuite : plus grosse remontée', coupDeCoeur: 'Coup de cœur dans le top 10',
   worstShooter: 'Prono du perdant (le plus de fautes au tir)',
+  quizBudget: 'Quiz de Noël : budget par bonne réponse',
 };
 
 export const NATIONS = {
