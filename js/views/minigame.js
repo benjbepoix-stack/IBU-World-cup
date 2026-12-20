@@ -247,15 +247,27 @@ export function dailyHandlers(c) {
         }, w);
       },
       'daily-go': el => { stop?.(); c.closeModal(); location.hash = el.dataset.href; },
-      'tir-start': async el => {
+      'tir-start': el => {
         const card = el.closest('.tir-card') || el.parentElement;
-        try { await c.store.startMinigame(); } catch (e) { c.toast(e.message, 'error'); return; }
+        if (card.dataset.started) return;                    // double appui : un seul départ
+        let start;
+        try { start = c.store.startMinigame(); } catch (e) { c.toast(e.message, 'error'); return; }
+        card.dataset.started = '1';
         card.closest('.modal')?.querySelector('.tir-test-btn')?.remove();   // tir du jour choisi : plus de réglage dans cette fenêtre
-        const w = tirConditions(c.store.league().minigame);   // journée du tir qui vient de démarrer (la fenêtre a pu être ouverte avant 5 h)
+        // Pas de tir affiché tout de suite, sans attendre la réponse du serveur
+        const w = tirConditions({ ...c.store.league().minigame, day: start.day });   // journée du tir qui vient de démarrer (la fenêtre a pu être ouverte avant 5 h)
         card.innerHTML = gameHtml(w);
+        // Départ refusé par le serveur (déjà tiré sur un autre appareil…) : on arrête le tir
+        start.saved.catch(e => {
+          if (!card.isConnected || card.querySelector('.tir-end')) return;
+          stop?.(); stop = null;
+          card.innerHTML = `<p class="muted small keep">Le tir n'a pas pu démarrer : ${esc(e.message || 'connexion impossible')}.</p>`;
+          c.toast(e.message || 'Le tir n\'a pas pu démarrer.', 'error');
+          card.dispatchEvent(new CustomEvent('tir-end', { bubbles: true }));
+        });
         stop = runGame(card, async (hits, shots, ms) => {
           const prev = c.L.minigame.record;
-          try { await c.store.finishMinigame(hits, ms); } catch (e) { c.toast(e.message, 'error'); }
+          try { if (!c.store.league().minigame.mine) await start.saved; await c.store.finishMinigame(hits, ms); } catch (e) { c.toast(e.message, 'error'); }
           const win = hits === 5;
           const newRecord = win && (!prev || ms < prev.ms);
           const g = c.store.league().minigame;

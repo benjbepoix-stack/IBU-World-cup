@@ -408,9 +408,9 @@ export function openStory(c, { manual = false, start = null } = {}) {
       ...base.actions,
       'sty-next': () => next(1),
       // Pendant le tir du jour : pas de navigation (ni bouton, ni balayage) pour ne rien déclencher par erreur
-      'tir-start': async el => {
+      'tir-start': el => {
         root?.classList.add('locked');
-        await base.actions['tir-start'](el);
+        base.actions['tir-start'](el);
         if (!root?.querySelector('.tir, .tir-end')) root?.classList.remove('locked');   // le tir n'a pas pu démarrer
       },
     },
