@@ -1116,11 +1116,13 @@ export function minigameDay(t = now()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t - 5 * 3600e3));
 }
 // Le départ compte comme la tentative du jour (pas de seconde chance en fermant l'app).
-export async function startMinigame() {
+// Les vérifications sont immédiates (erreur levée tout de suite) ; l'écriture part sans attendre le serveur
+// pour que le pas de tir s'affiche instantanément : la promesse renvoyée suit la confirmation du serveur.
+export function startMinigame() {
   const L = league();
   if (!L.me) throw new Error('Profil introuvable.');
   if (L.minigame.mine) throw new Error('Vous avez déjà tiré aujourd\'hui. Revenez demain à partir de 5 h.');
-  await db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), { hits: 0, at: now(), done: false });
+  return { day: L.minigame.day, saved: Promise.resolve(db().set(dsPath(`minigame/${L.me.uid}/${L.minigame.day}`), { hits: 0, at: now(), done: false })) };
 }
 export async function finishMinigame(hits, ms) {
   const L = league();
