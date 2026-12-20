@@ -173,6 +173,22 @@ export function parseStartList(html) {
   return out;
 }
 
+// Liste de départ d'un relais : { NOR: [{ name }, …], … } dans l'ordre des dossards, ou null si illisible.
+// Même page que les résultats : d'abord les blocs <article> par équipe (avec liens vers les relayeurs),
+// sinon un tableau où chaque ligne porte un relayeur et sa nation (regroupés par nation, dans l'ordre).
+export function relayStartList(html, legs) {
+  let teams = parseRelay(html).filter(t => t.nation && t.members.length).map(t => [t.nation, t.members.map(m => m.name)]);
+  if (!teams.length) {
+    const by = new Map();
+    for (const r of parseStartList(html)) { if (!by.has(r.nation)) by.set(r.nation, []); by.get(r.nation).push(r.name); }
+    teams = [...by];
+  }
+  // Lecture acceptée si la plupart des équipes ont bien le bon nombre de relayeurs
+  const ok = teams.filter(([, l]) => l.length === legs);
+  if (ok.length < 5 || ok.length < teams.length * 0.8) return null;
+  return Object.fromEntries(ok.map(([n, l]) => [n, l.map(name => ({ name }))]));
+}
+
 // Résultats des relais : un bloc <article> par équipe, avec ses relayeurs
 export function parseRelay(html) {
   const teams = [];
@@ -339,13 +355,22 @@ async function main() {
   const tokens = n => slug(n).split('-').filter(Boolean).sort().join('-');
   const byTokens = new Map(Object.entries(athletes).map(([id, a]) => [tokens(a.name), id]));
   for (const [raceId, sl] of Object.entries(cache?.startLists || {})) if (races[raceId] && races[raceId].start > now - 86400e3) startLists[raceId] = sl;
+  const known = name => athletes[athleteId(name)] ? athleteId(name) : byTokens.get(tokens(name)) || null;
   for (const [raceId, race] of Object.entries(races)) {
-    if (isRelay(race) || !race.start || race.start <= now || race.start - now > 36 * 3600e3) continue;
+    if (!race.start || race.start <= now || race.start - now > 36 * 3600e3) continue;
     const prev = startLists[raceId];
     if (prev && now - prev.at < 30 * 60e3) continue;
     const html = await page(`/en/events/${race.stageId}/races/${race.slug}`);
     if (!html || /start list not published/i.test(text(html))) continue;
-    const ids = parseStartList(html).map(r => athletes[athleteId(r.name)] ? athleteId(r.name) : byTokens.get(tokens(r.name))).filter(id => id && athletes[id]);
+    if (isRelay(race)) {
+      // Relais : composition de chaque équipe, dans l'ordre des relais (et des dossards)
+      const teams = relayStartList(html, race.format === 'singleMixed' ? 2 : 4);
+      if (!teams) { log(`liste de départ du relais illisible : ${raceId}`); continue; }
+      for (const t of Object.values(teams)) t.forEach(m => { const id = known(m.name); if (id) m.id = id; });
+      startLists[raceId] = { teams, at: now };
+      continue;
+    }
+    const ids = parseStartList(html).map(r => known(r.name)).filter(id => id && athletes[id]);
     if (ids.length >= 20) startLists[raceId] = { ids: [...new Set(ids)], at: now };
     else log(`liste de départ illisible : ${raceId} (${ids.length} biathlète(s) reconnu(s))`);
   }
