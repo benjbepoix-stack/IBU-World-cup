@@ -8,11 +8,33 @@ let openId;   // undefined : prochaine course ouverte par défaut ; '' : tout fe
 // Choix possibles : { v, name, nation } (nations pour les relais)
 function choices(L, race) {
   if (isRelay(race)) {
+    // Liste de départ publiée : seules les nations au départ, dans l'ordre des dossards, avec leurs relayeurs
+    const teams = relayTeams(L, race);
+    if (teams) return Object.entries(teams).map(([n, l], i) => ({ v: n, name: NATIONS[n] || n, nation: n, n: i + 1, sub: relayerNames(l), q: l.join(' ') }));
     const pool = L.athleteList.filter(a => race.gender === 'X' || a.gender === race.gender);
     return [...new Set(pool.map(a => a.nation))].sort().map(n => ({ v: n, name: NATIONS[n] || n, nation: n }));
   }
   return L.athleteList.filter(a => a.gender === race.gender && a.active !== false).map(a => ({ v: a.id, name: a.name, nation: a.nation }));
 }
+
+// Relayeurs de chaque nation, dans l'ordre des relais (liste de départ lue par le robot) : { NOR: ['Prénom Nom', …] } ou null
+export function relayTeams(L, race) {
+  const t = L.startLists?.[race.id]?.teams;
+  if (!t || !Object.keys(t).length) return null;
+  return Object.fromEntries(Object.entries(t).map(([n, l]) => [n, (l || []).map(m => L.athletes[m.id]?.name || m.name || '')]));
+}
+// Nom de famille seul pour tenir sur une ligne : « Julia SIMON » → « Simon », « Sturla Holm LAEGREID » → « Laegreid »
+// (deux frères dans l'équipe : initiale du prénom en plus, « F. Claude · E. Claude »)
+const splitName = name => {
+  const w = String(name).trim().split(/\s+/);
+  let i = w.length; while (i > 1 && /^[^a-zà-ÿ]+$/.test(w[i - 1]) && /\p{Lu}/u.test(w[i - 1])) i--;
+  if (i === w.length) i = w.length - 1;
+  return { first: w.slice(0, i).join(' '), fam: w.slice(i).join(' ').toLowerCase().replace(/(^|[\s'-])\p{L}/gu, m => m.toUpperCase()) };
+};
+const relayerNames = list => {
+  const l = list.map(splitName);
+  return l.map(x => esc(l.filter(y => y.fam === x.fam).length > 1 && x.first ? `${x.first[0]}. ${x.fam}` : x.fam)).join(' · ');
+};
 
 export const PURSUIT_STARTERS = 60;   // les 60 premiers du sprint prennent le départ de la poursuite
 const MASS_TOP = 20;                  // mass start : 30 partants, dont les 20 premiers du général de la Coupe du monde
@@ -62,14 +84,14 @@ const PRED_OK = out => out === 'pending' ? PENDING_MSG : 'Pronostic enregistré.
 
 // Sélecteur de biathlète : bouton + panneau avec recherche « nom ou pays » (valeur dans un champ caché)
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const apRow = o => `${o.n !== undefined ? `<span class="ap-n">${o.n}</span>` : ''}${o.nation ? flag(o.nation) : ''}<span class="ap-name">${esc(o.name)}</span>${o.right ? `<span class="ap-r">${o.right}</span>` : ''}`;
+const apRow = o => `${o.n !== undefined ? `<span class="ap-n">${o.n}</span>` : ''}${o.nation ? flag(o.nation) : ''}<span class="ap-name">${esc(o.name)}${o.sub ? `<small class="ap-sub">${o.sub}</small>` : ''}</span>${o.right ? `<span class="ap-r">${o.right}</span>` : ''}`;
 // Sélecteur de biathlète (nom sur une ligne + drapeau, recherche) : aussi utilisé par les pronos de fin d'année
 export function apSelect(name, opts, val, label) { return sel(name, opts, val, label); }
 function sel(name, opts, val, label) {
   // Un choix déjà enregistré reste visible même s'il n'est plus proposé (forfait, hors partants)
   const cur = val ? opts.find(o => o.v === val) || { v: val, name: String(val), nation: '', right: 'non partant' } : null;
   const rows = opts.map(o => o.sep ? `<div class="ap-sep">${esc(o.sep)}</div>`
-    : `<button type="button" class="ap-row ${o.v === val ? 'on' : ''}" data-ap-pick data-v="${esc(o.v)}" data-q="${esc(fold(`${o.name} ${o.nation} ${NATIONS[o.nation] || ''}`))}">${apRow(o)}</button>`).join('');
+    : `<button type="button" class="ap-row ${o.v === val ? 'on' : ''}" data-ap-pick data-v="${esc(o.v)}" data-q="${esc(fold(`${o.name} ${o.nation} ${NATIONS[o.nation] || ''} ${o.q || ''}`))}">${apRow(o)}</button>`).join('');
   return `<div class="pf-f"><span>${label}</span><div class="ap"><input type="hidden" name="${name}" value="${esc(val || '')}">
     <button type="button" class="ap-btn" data-ap-open><span class="ap-cur">${cur ? apRow(cur) : '<span class="ap-ph">Choisir</span>'}</span>${icon('down', 16)}</button>
     <div class="ap-panel" hidden><input type="search" class="ap-q" placeholder="Nom ou pays" autocomplete="off" enterkeyhint="search">
@@ -136,6 +158,7 @@ function formHtml(L, race, pred) {
   return `<form data-submit="pred" class="pred-form pf-inline">
     <input type="hidden" name="raceId" value="${esc(race.id)}">
     ${S ? `<p class="muted small keep sprint-note">${esc(S.note)}</p>` : ''}
+    ${relay ? `<p class="muted small keep sprint-note">${relayTeams(L, race) ? `Les ${o.length} équipes au départ, avec leurs relayeurs dans l'ordre (liste de départ officielle).` : 'Les relayeurs de chaque équipe s\'afficheront dès la publication de la liste de départ (la veille de la course).'}</p>` : ''}
     <div class="pf-podium">
       ${[0, 1, 2].map(i => sel(`podium${i}`, o, p.podium?.[i], `<i class="pf-medal m${i + 1}">${i + 1}</i>`)).join('')}
     </div>
