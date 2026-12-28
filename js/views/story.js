@@ -5,7 +5,7 @@
 // - Étape précédente : affichée pendant 3 jours après la fin de l'étape (résumé de la semaine : vu une fois).
 // Le « Réglage du tir » n'est pas proposé ici (menu Plus) : il reste loin du bouton du tir du jour (correctif iPhone).
 import { esc, fmtPts, fmtDate, fmtHour, eventAnnounced, parisDayStart, parisMonday } from '../core/utils.js';
-import { FORMATS, NATIONS } from '../core/defaults.js';
+import { FORMATS, NATIONS, TIR_NOTE_UNTIL } from '../core/defaults.js';
 import { normalizeRows } from '../core/scoring.js';
 import { photoFrame, layerStyles } from '../core/photo-frame.js';
 import { avatar, icon, raceTitle, stageTitle, countdownEl, picto, userAvatar, teamAlertBanner, flag, eventIcon } from '../ui.js';
@@ -163,6 +163,7 @@ export function pageTir(L) {
       <div class="calc-hero tir-hero"><img src="assets/photos/tir-coach.webp" alt="" loading="lazy" decoding="async"></div>
       <h1>${g.special ? 'Le tir spécial' : 'Le tir du jour'}</h1>
       <p class="sty-lead">5 cibles${g.special ? ' plus petites' : ''}, un seul essai : la première faute arrête le tir. ${fmtPts(g.ptsFor(1))} point${g.ptsFor(1) > 1 ? 's' : ''} par cible touchée, ${fmtPts(g.pts)} pour un 5/5.</p>
+      ${g.day <= TIR_NOTE_UNTIL ? '<p class="tir-note"><b>Les points changent !</b> Avant, seul le 5/5 rapportait des points. Maintenant, chaque cible touchée compte.</p>' : ''}
       ${specialLine(g)}
       <span class="sty-wind">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></span>
       ${recordLine(g)}

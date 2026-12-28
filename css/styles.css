@@ -1260,6 +1260,8 @@ html[data-theme="dark"] .rc-tag { color: var(--green); background: rgba(52, 211,
 
 /* Événements spéciaux de la saison : tir spécial, globes en direct */
 .badge.gold { background: var(--gold-soft); color: var(--gold); }
+.tir-note { margin: 0; max-width: 34ch; padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--text-2); font-size: 14px; line-height: 1.4; text-wrap: pretty; }
+.tir-note b { color: var(--ink); }
 .tir-special { display: inline-block; margin: 8px 0 4px; padding: 6px 12px; border-radius: 99px; background: var(--gold-soft); color: #7a5a14; font-size: 13.5px; font-weight: 600; }
 .globes-live .gl-tops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
 .globes-live .gl-top { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 13px; min-width: 0; }

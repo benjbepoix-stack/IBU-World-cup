@@ -164,6 +164,7 @@ export const HOME_NATION = 'FRA';            // étape à domicile = étape orga
 // Tir du jour : depuis cette journée (demandé par Benjamin le 28/12/2026), chaque cible touchée rapporte des points,
 // avec un bonus pour un 5/5. Les tirs des jours précédents gardent l'ancien barème (5/5 ou rien).
 export const TIR_PER_HIT_FROM = '2026-12-28';
+export const TIR_NOTE_UNTIL = '2027-01-04';   // note « Les points changent » sur la page du tir, jusqu'à cette journée comprise
 // Tir du jour « spécial » : cibles plus petites, points doublés.
 // Dates fixes, plus le 1er jour de course du Grand-Bornand et des Mondiaux et le dernier jour de la finale.
 export const TIR_SPECIAL_FIXED = { '12-25': 'Noël', '01-01': 'Nouvel An' };   // mois-jour, chaque année
