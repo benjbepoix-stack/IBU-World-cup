@@ -153,7 +153,7 @@ export function planNotifications({ L, data = {}, members = {}, push = {}, memo 
       if (!byUid[r.uid] || data.minigame?.[r.uid]?.[mg.day]) continue;
       if (r.prefs.tirMode === 'special' && !mg.special) continue;
       const title = mg.special ? `🎯 Tir spécial : ${mg.special}` : '🎯 Tir du jour';
-      const body = mg.special ? `Cibles plus petites mais points doublés : 5/5 rapporte ${num(mg.pts)} pts.` : `Le tir du jour est ouvert. Fais 5/5 pour gagner ${num(mg.pts)} pts.`;
+      const body = mg.special ? `Cibles plus petites mais points doublés : un 5/5 rapporte ${num(mg.pts)} pts.` : `Le tir du jour est ouvert. Chaque cible touchée rapporte, un 5/5 vaut ${num(mg.pts)} pts.`;
       add(r, 'tir', `tir_${mg.day}`, title, body, '#/accueil');
     }
   }

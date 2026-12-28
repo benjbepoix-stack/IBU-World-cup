@@ -1,7 +1,7 @@
 // Calculs du jeu : analyse d'un résultat, points Fantasy, évaluation des pronostics,
 // propriété des biathlètes à une date donnée, budgets. Fonctions pures, sans accès réseau.
 
-import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM, loserPredictionOpen } from './defaults.js';
+import { FORMATS, DEFAULT_SCORING, DEFAULT_REWARDS, MERCATO_OPEN_STAGES, FULL_TEAM_RULE_FROM, COUP_DE_COEUR_EXCLUDED, COUP_DE_COEUR_TOP_PERF, COUP_DE_COEUR_RECHECK_FROM, BEST_SHOOTER_TIES_FROM, RELAY_LEGS_FROM, TIR_PER_HIT_FROM, loserPredictionOpen } from './defaults.js';
 import { num, parseTime, round1, values, clamp } from './utils.js';
 
 export const isRelay = race => !!FORMATS[race?.format]?.relay;
@@ -132,6 +132,12 @@ export function analyze(race, result, athletes = {}) {
   };
 }
 
+// Tir du jour : points d'une tentative terminée, selon le barème en vigueur ce jour-là (hors coefficient des tirs spéciaux)
+export function tirPoints(day, hits, scoring) {
+  const n = k => Number(scoring[k]) || 0, h = Number(hits) || 0;
+  if (day < TIR_PER_HIT_FROM) return h === 5 ? n('minigameWin') : 0;
+  return h * n('minigameHit') + (h === 5 ? n('minigameBonus') : 0);
+}
 export function mergeScoring(s) {
   const out = { ...DEFAULT_SCORING, ...(s || {}) };
   out.coef = { ...DEFAULT_SCORING.coef, ...(s?.coef || {}) };

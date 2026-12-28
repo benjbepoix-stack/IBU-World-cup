@@ -11,7 +11,7 @@ import { createBackend } from './backend.js';
 import { DEFAULT_SETTINGS, seasonShort, nextSeason, GAGE_OPTIONS, gageText, SEASON_EVENTS_FROM, HOST_NATION_FROM, HOME_NATION, TIR_SPECIAL_FIXED, TIR_SPECIAL_COEF } from './defaults.js';
 import { quizDay, isQuizDay, quizKey, QUIZ_QUESTIONS } from './quiz.js';
 import { YEAR_ID, YEAR_END_PUBLIC, yearEndWindow, januaryFacts, evaluateYearEnd } from './yearend.js';
-import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
+import { withPursuitStarts, computeRaceScores, mergeScoring, mergeRewards, ownershipAt, sortedTransactions, mercatoStatus, priceStep, tirPoints, isRelay, isChampionship, isHomeStage, evaluateGlobes, coupExcludedAt } from './scoring.js';
 import { buildDemoDataset } from './demo-data.js';
 import { stageHistory, computeBadges, weeklySummary, medalTable, evaluateWorlds, marketGain, forfaitsFor } from './league-extras.js';
 import { values, entries, round1, homeStage, venueKey, stageVenue } from './utils.js';
@@ -538,13 +538,13 @@ function summerInfo({ stageList, raceList, scores, participants, minigame, setti
   const dayStr = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
   const fromDay = dayStr(from), toDay = dayStr(to);
   const inWindow = day => day >= fromDay && day <= toDay;
-  const W = Number(settings.generalPredictionWeight || 0), win = Number(scoring.minigameWin) || 0;
+  const W = Number(settings.generalPredictionWeight || 0);
   const validated = races.filter(r => scores[r.id]);
   const ranking = participants.map(p => {
     let money = 0, hits = 0, count = 0;
     for (const r of validated) { const u = scores[r.id]?.users?.[p.uid]; if (!u) continue; money += u.predMoney || 0; hits += u.predHits || 0; if (u.predicted) count++; }
-    const tir = entries(minigame?.[p.uid]).filter(([day, x]) => inWindow(day) && x?.done && x.hits === 5).length;
-    return { uid: p.uid, name: p.name, photo: p.photo || null, isBot: p.isBot, money: round1(money), hits, count, tir, pts: round1(money * W + tir * win), played: count > 0 || tir > 0 };
+    const tir = entries(minigame?.[p.uid]).filter(([day, x]) => inWindow(day) && x?.done).reduce((a, [day, x]) => a + tirPoints(day, x.hits, scoring), 0);
+    return { uid: p.uid, name: p.name, photo: p.photo || null, isBot: p.isBot, money: round1(money), hits, count, tir, pts: round1(money * W + tir), played: count > 0 || tir > 0 };
   }).sort((a, b) => b.pts - a.pts || b.money - a.money);
   ranking.forEach((x, i) => { x.rank = i > 0 && ranking[i - 1].pts === x.pts ? ranking[i - 1].rank : i + 1; });
   return {
@@ -710,7 +710,7 @@ export function league() {
     const janGen = Object.fromEntries(participants.map(p => {
       let g = 0;
       for (const r of validatedRaces) if (r.start < yw.to) { const u = scores[r.id]?.users?.[p.uid]; g += (Number(u?.fantasy) || 0) + (Number(u?.predMoney) || 0) * w; }
-      g += entries(d.minigame?.[p.uid]).filter(([day, x]) => x?.done && x.hits === 5 && day <= lastDay && !inSummer(day)).reduce((a, [day]) => a + (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), 0);
+      g += entries(d.minigame?.[p.uid]).filter(([day, x]) => x?.done && day <= lastDay && !inSummer(day)).reduce((a, [day, x]) => a + tirPoints(day, x.hits, scoringIn) * tirDayCoef(day), 0);
       const q = d.quiz?.[p.uid]?.[String(yw.year - 1)];
       if (q?.done) { const good = Number(q.good) || 0; g += good * (Number(scoringIn.quizRight) || 0) + (good === QUIZ_QUESTIONS ? Number(scoringIn.quizPerfect) || 0 : 0); }
       g += Number(settings.pointsAdjust?.[p.uid]) || 0;
@@ -756,7 +756,7 @@ export function league() {
     if (p.worlds) fantasy += p.worlds.pts;
     p.marketGain = marketGain(txs, athletes);
     p.minigameWins = values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5).length;
-    p.minigamePts = entries(d.minigame?.[p.uid]).filter(([day, x]) => x?.done && x.hits === 5 && !inSummer(day)).reduce((a, [day]) => a + (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), 0);
+    p.minigamePts = entries(d.minigame?.[p.uid]).filter(([day, x]) => x?.done && !inSummer(day)).reduce((a, [day, x]) => a + tirPoints(day, x.hits, scoringIn) * tirDayCoef(day), 0);
     p.minigameBest = Math.min(...values(d.minigame?.[p.uid]).filter(x => x?.done && x.hits === 5 && Number(x.ms) >= 1000).map(x => Number(x.ms)), Infinity);
     if (!isFinite(p.minigameBest)) p.minigameBest = null;
     p.minigameRecordPts = seasonOver && tirRecord?.uid === p.uid ? tirRecordPts : 0;
@@ -883,7 +883,7 @@ export function league() {
   stageWinner.pending = !!(me && nx && !(nx.pick?.M && nx.pick?.F) && !nx.locked && me.roster.length);
   // Tir du jour : une tentative par jour (journée qui commence à 5 h, heure de Paris)
   const day = minigameDay(t);
-  const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: (Number(scoringIn.minigameWin) || 0) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver: seasonOver && !summer.active };
+  const minigame = { day, special: tirSpecial[day] || null, specialDays: tirSpecial, mine: me ? d.minigame?.[me.uid]?.[day] || null : null, pts: tirPoints(day, 5, scoringIn) * tirDayCoef(day), ptsFor: hits => tirPoints(day, hits, scoringIn) * tirDayCoef(day), record: tirRecord, recordPts: tirRecordPts, seasonOver: seasonOver && !summer.active };
   // Quiz de Noël : un seul quiz, à faire entre le 25 décembre et le 1er janvier (journée de Paris, dès minuit)
   const qDay = quizDay(t), qKey = quizKey(qDay);
   const quiz = { day: qDay, key: qKey, open: isQuizDay(qDay), mine: me ? d.quiz?.[me.uid]?.[qKey] || null : null,

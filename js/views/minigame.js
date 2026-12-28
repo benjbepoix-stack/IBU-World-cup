@@ -270,9 +270,9 @@ export function dailyHandlers(c) {
           try { if (!c.store.league().minigame.mine) await start.saved; await c.store.finishMinigame(hits, ms); } catch (e) { c.toast(e.message, 'error'); }
           const win = hits === 5;
           const newRecord = win && (!prev || ms < prev.ms);
-          const g = c.store.league().minigame;
-          card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! +${fmtPts(g.pts)} points` : `Raté sur la cible ${shots}.`,
-            win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.',
+          const g = c.store.league().minigame, pts = g.ptsFor(hits), gain = `+${fmtPts(pts)} point${pts > 1 ? 's' : ''}`;
+          card.innerHTML = tirEndHtml(win, hits, win ? `Cibles blanchies ! ${gain}` : `Raté sur la cible ${shots}.${pts ? ` ${gain}` : ''}`,
+            win ? 'Bravo, ces points s\'ajoutent à votre total Fantasy.' : pts ? 'Chaque cible touchée compte dans votre total Fantasy. Nouvelle tentative demain à partir de 5 h.' : 'Pas de points aujourd\'hui. Nouvelle tentative demain à partir de 5 h.',
             (newRecord ? '<p class="tir-newrec">Nouveau record de la saison !</p>' : '') + recordLine(g), win ? ms : null);
           haptic(win ? 'success' : 'error');
           card.dispatchEvent(new CustomEvent('tir-end', { bubbles: true }));   // la story débloque sa navigation
