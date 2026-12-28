@@ -109,7 +109,9 @@ export const DEFAULT_SCORING = {
   worldsMedalExact: 30,  // Mondiaux : nation à la bonne place du tableau des médailles (top 3)
   worldsMedalPresence: 10, // Mondiaux : nation dans le top 3 du tableau mais mal placée
   stageWinnerCoef: 2,    // Stage winner : points du biathlète choisi multipliés sur l'étape
-  minigameWin: 5,       // Tir du jour : points pour 5 cibles blanchies
+  minigameHit: 1,       // Tir du jour : points par cible touchée (depuis TIR_PER_HIT_FROM)
+  minigameBonus: 2,     // Tir du jour : bonus pour un 5/5 (5 × 1 + 2 = 7 pts)
+  minigameWin: 5,       // Tir du jour, ancien barème (avant TIR_PER_HIT_FROM) : points pour un 5/5, rien sinon
   minigameRecord: 200,  // Tir du jour : meilleur chrono de la saison sur un 5/5, attribué en fin de saison
   quizRight: 4,         // Quiz de Noël (un quiz, du 25/12 au 01/01) : points par bonne réponse (10 × 4 + bonus 10 = 50 pts max)
   quizPerfect: 10,      // Quiz de Noël : bonus pour 10 bonnes réponses sur 10
@@ -159,6 +161,9 @@ export const SEASON_EVENTS_FROM = Date.parse('2026-12-02T00:00:00+01:00');
 // les biathlètes du pays organisateur rapportent hostNationCoef fois leurs points Fantasy (scores passés inchangés).
 export const HOST_NATION_FROM = Date.parse('2026-12-08T00:00:00+01:00');
 export const HOME_NATION = 'FRA';            // étape à domicile = étape organisée en France (Le Grand-Bornand cette saison)
+// Tir du jour : depuis cette journée (demandé par Benjamin le 28/12/2026), chaque cible touchée rapporte des points,
+// avec un bonus pour un 5/5. Les tirs des jours précédents gardent l'ancien barème (5/5 ou rien).
+export const TIR_PER_HIT_FROM = '2026-12-28';
 // Tir du jour « spécial » : cibles plus petites, points doublés.
 // Dates fixes, plus le 1er jour de course du Grand-Bornand et des Mondiaux et le dernier jour de la finale.
 export const TIR_SPECIAL_FIXED = { '12-25': 'Noël', '01-01': 'Nouvel An' };   // mois-jour, chaque année
@@ -175,7 +180,9 @@ export const SCORING_LABELS = {
   globeExact: 'Globes : place exacte au général (pts)', globePresence: 'Globes : dans le top 10 mais mal placé (pts)', globePerfect: 'Globes : top 3 exact (pts)',
   worldsMedalExact: 'Mondiaux : nation bien placée au tableau des médailles (pts)', worldsMedalPresence: 'Mondiaux : nation dans le top 3 mais mal placée (pts)',
   stageWinnerCoef: 'Stage winner : coefficient des points',
-  minigameWin: 'Tir du jour : points pour 5/5',
+  minigameHit: 'Tir du jour : points par cible touchée',
+  minigameBonus: 'Tir du jour : bonus 5/5 (pts)',
+  minigameWin: 'Tir du jour : points pour 5/5 avant le 28/12/2026 (ancien barème)',
   minigameRecord: 'Tir du jour : record de la saison (meilleur chrono)',
   quizRight: 'Quiz de Noël : points par bonne réponse',
   quizPerfect: 'Quiz de Noël : bonus 10/10 (pts)',

@@ -162,7 +162,7 @@ export function pageTir(L) {
     <div class="sty-center tir-card">
       <div class="calc-hero tir-hero"><img src="assets/photos/tir-coach.webp" alt="" loading="lazy" decoding="async"></div>
       <h1>${g.special ? 'Le tir spécial' : 'Le tir du jour'}</h1>
-      <p class="sty-lead">5 cibles${g.special ? ' plus petites' : ''}, un seul essai. Blanchis les 5 et gagne ${fmtPts(g.pts)} points.</p>
+      <p class="sty-lead">5 cibles${g.special ? ' plus petites' : ''}, un seul essai : la première faute arrête le tir. ${fmtPts(g.ptsFor(1))} point${g.ptsFor(1) > 1 ? 's' : ''} par cible touchée, ${fmtPts(g.pts)} pour un 5/5.</p>
       ${specialLine(g)}
       <span class="sty-wind">🌬️ Vent du jour : <b>${esc(windOfDay(g.day).text)}</b></span>
       ${recordLine(g)}

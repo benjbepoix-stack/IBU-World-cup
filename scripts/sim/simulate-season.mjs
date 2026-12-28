@@ -156,7 +156,9 @@ function runSeason() {
     timeline.push({ race: race.id, stage: race.stageId, players: players.map(p => ({ wealth: p.cash + value(p), cash: p.cash, value: value(p), fantasy: p.fantasy, pred: p.pred })), dream: dream('M') + dream('F') });
   }
   // Tir du jour : ~120 jours de saison, réussite 25 à 40 %
-  players.forEach(p => { p.mini = Math.round(120 * (0.25 + rnd() * 0.15)) * scoring.minigameWin; p.fantasy += p.mini; });
+  // de 5/5, soit q par balle (une faute arrête le tir) : espérance = points par cible × (q + q² + … + q⁵) + bonus × q⁵
+  players.forEach(p => { const win = 0.25 + rnd() * 0.15, q = win ** (1 / 5);
+    p.mini = Math.round(120 * (scoring.minigameHit * [1, 2, 3, 4, 5].reduce((s, k) => s + q ** k, 0) + scoring.minigameBonus * win)); p.fantasy += p.mini; });
   // Globes : classement final simulé
   const standings = Object.fromEntries(['M', 'F'].map(g => [g, list(g).sort((x, y) => (wcPts[y.id] || 0) - (wcPts[x.id] || 0)).slice(0, 10).map(a => a.id)]));
   players.forEach(p => { p.globePts = evaluateGlobes(p.globes, standings, scoring).pts; p.fantasy += p.globePts; p.general = p.fantasy + p.pred * settings.generalPredictionWeight; });
