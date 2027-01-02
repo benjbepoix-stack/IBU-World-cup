@@ -38,6 +38,8 @@ jobs:
           # Arrêt au temps écoulé (et non au nombre de tours) : reste sous la limite timeout-minutes
           END=$((SECONDS + 320 * 60)); [ "${{ github.event_name }}" = "push" ] && END=0
           while true; do
+            # Repart de la dernière version publiée (script corrigé, résultat ajouté à la main…), même en cours de passage
+            git fetch -q origin main && { git rebase --abort 2>/dev/null; git reset -q --hard origin/main; } || echo "Mise à jour du dépôt impossible"
             node scripts/biathlonlive-sync.mjs || echo "Échec de la synchronisation, nouvel essai dans 10 min"
             if git diff --quiet -- data/ibu && [ -z "$(git ls-files --others -- data/ibu)" ]; then echo "Aucun changement"
             else

@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2027-01-02T12:42:45.000Z"
+  "generatedAt": "2027-01-02T12:55:48.470Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -3817,7 +3817,7 @@
    "name": "Lucas FRATZSCHER",
    "nation": "GER",
    "gender": "M",
-   "active": false,
+   "active": true,
    "price": 7.3,
    "basePrice": 7.3,
    "formBonus": 0,
@@ -4520,6 +4520,90 @@
     "1797005700000": 4,
     "1797093900000": 3.9
    }
+  },
+  "bl-mehis-udam": {
+   "name": "Mehis UDAM",
+   "nation": "EST",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
+  },
+  "bl-fabian-suchodolski": {
+   "name": "Fabian SUCHODOLSKI",
+   "nation": "POL",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
+  },
+  "bl-matiss-meirans": {
+   "name": "Matiss MEIRANS",
+   "nation": "LAT",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
+  },
+  "bl-dragos-barbieru": {
+   "name": "Dragos BARBIERU",
+   "nation": "ROU",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
+  },
+  "bl-darius-dinda": {
+   "name": "Darius DINDA",
+   "nation": "LTU",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
+  },
+  "bl-vadim-kurales": {
+   "name": "Vadim KURALES",
+   "nation": "KAZ",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
+  },
+  "bl-nikita-akimov": {
+   "name": "Nikita AKIMOV",
+   "nation": "KAZ",
+   "gender": "M",
+   "active": true,
+   "price": 4,
+   "basePrice": 4,
+   "formBonus": 0,
+   "history": {
+    "1793491200000": 4
+   }
   }
  },
  "stages": {
@@ -4871,7 +4955,7 @@
    "format": "relay",
    "gender": "M",
    "start": 1798885500000,
-   "status": "scheduled",
+   "status": "finished",
    "label": "Men's 4x7.5 km Relay",
    "slug": "mens-4x7-5km-relay",
    "source": "ibu",
@@ -18009,6 +18093,776 @@
    "provider": "biathlon.live",
    "official": true,
    "ibuStatus": "Official results"
+  },
+  "2026-27-world-cup-pokljuka-mens-4x7-5km-relay": {
+   "rows": [
+    {
+     "rank": 1,
+     "nation": "CZE",
+     "athleteIds": [
+      "bl-tomas-mikyska",
+      "bl-vitezslav-hornig",
+      "bl-jonas-marecek",
+      "bl-michal-krcmar"
+     ],
+     "time": "1:21:17.6",
+     "penalties": 0,
+     "misses": 6,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-tomas-mikyska",
+       "pen": 0,
+       "spare": 1,
+       "split": "20:20.6"
+      },
+      {
+       "id": "bl-vitezslav-hornig",
+       "pen": 0,
+       "spare": 1,
+       "split": "40:47.4"
+      },
+      {
+       "id": "bl-jonas-marecek",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:01:11.5"
+      },
+      {
+       "id": "bl-michal-krcmar",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:21:17.6"
+      }
+     ]
+    },
+    {
+     "rank": 2,
+     "nation": "FRA",
+     "athleteIds": [
+      "bl-emilien-claude",
+      "bl-gaetan-paturel",
+      "bl-oscar-lombardot",
+      "bl-eric-perrot"
+     ],
+     "time": "+6.3",
+     "penalties": 0,
+     "misses": 7,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-emilien-claude",
+       "pen": 0,
+       "spare": 3,
+       "split": "20:38.5"
+      },
+      {
+       "id": "bl-gaetan-paturel",
+       "pen": 0,
+       "spare": 0,
+       "split": "41:20.0"
+      },
+      {
+       "id": "bl-oscar-lombardot",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:01:41.5"
+      },
+      {
+       "id": "bl-eric-perrot",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:21:23.9"
+      }
+     ]
+    },
+    {
+     "rank": 3,
+     "nation": "NOR",
+     "athleteIds": [
+      "bl-martin-uldal",
+      "bl-sturla-holm-laegreid",
+      "bl-johan-olav-smoerdal-botn",
+      "bl-vetle-sjaastad-christiansen"
+     ],
+     "time": "+17.9",
+     "penalties": 1,
+     "misses": 5,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-martin-uldal",
+       "pen": 1,
+       "spare": 3,
+       "split": "21:03.4"
+      },
+      {
+       "id": "bl-sturla-holm-laegreid",
+       "pen": 0,
+       "spare": 0,
+       "split": "41:18.8"
+      },
+      {
+       "id": "bl-johan-olav-smoerdal-botn",
+       "pen": 0,
+       "spare": 0,
+       "split": "1:01:05.3"
+      },
+      {
+       "id": "bl-vetle-sjaastad-christiansen",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:21:35.5"
+      }
+     ]
+    },
+    {
+     "rank": 4,
+     "nation": "GER",
+     "athleteIds": [
+      "bl-lucas-fratzscher",
+      "bl-philipp-nawrath",
+      "bl-justus-strelow",
+      "bl-philipp-horn"
+     ],
+     "time": "+29.1",
+     "penalties": 0,
+     "misses": 9,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-lucas-fratzscher",
+       "pen": 0,
+       "spare": 2,
+       "split": "20:20.1"
+      },
+      {
+       "id": "bl-philipp-nawrath",
+       "pen": 0,
+       "spare": 4,
+       "split": "41:14.9"
+      },
+      {
+       "id": "bl-justus-strelow",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:01:40.1"
+      },
+      {
+       "id": "bl-philipp-horn",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:21:46.7"
+      }
+     ]
+    },
+    {
+     "rank": 5,
+     "nation": "SWE",
+     "athleteIds": [
+      "bl-viktor-brandt",
+      "bl-philip-lindkvist-floetten",
+      "bl-martin-ponsiluoma",
+      "bl-sebastian-samuelsson"
+     ],
+     "time": "+2:19.3",
+     "penalties": 2,
+     "misses": 9,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-viktor-brandt",
+       "pen": 0,
+       "spare": 2,
+       "split": "20:23.0"
+      },
+      {
+       "id": "bl-philip-lindkvist-floetten",
+       "pen": 2,
+       "spare": 4,
+       "split": "42:50.3"
+      },
+      {
+       "id": "bl-martin-ponsiluoma",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:03:07.0"
+      },
+      {
+       "id": "bl-sebastian-samuelsson",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:23:36.9"
+      }
+     ]
+    },
+    {
+     "rank": 6,
+     "nation": "ITA",
+     "athleteIds": [
+      "bl-nicola-romanin",
+      "bl-elia-zeni",
+      "bl-christoph-pircher",
+      "bl-tommaso-giacomel"
+     ],
+     "time": "+2:35.5",
+     "penalties": 1,
+     "misses": 4,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-nicola-romanin",
+       "pen": 0,
+       "spare": 0,
+       "split": "20:39.1"
+      },
+      {
+       "id": "bl-elia-zeni",
+       "pen": 0,
+       "spare": 0,
+       "split": "41:52.9"
+      },
+      {
+       "id": "bl-christoph-pircher",
+       "pen": 1,
+       "spare": 3,
+       "split": "1:03:53.1"
+      },
+      {
+       "id": "bl-tommaso-giacomel",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:23:53.1"
+      }
+     ]
+    },
+    {
+     "rank": 7,
+     "nation": "USA",
+     "athleteIds": [
+      "bl-vincent-bonacci",
+      "bl-campbell-wright",
+      "bl-vaclav-cervenka",
+      "bl-maxime-germain"
+     ],
+     "time": "+2:36.6",
+     "penalties": 0,
+     "misses": 10,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-vincent-bonacci",
+       "pen": 0,
+       "spare": 1,
+       "split": "20:48.1"
+      },
+      {
+       "id": "bl-campbell-wright",
+       "pen": 0,
+       "spare": 3,
+       "split": "41:19.3"
+      },
+      {
+       "id": "bl-vaclav-cervenka",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:03:18.0"
+      },
+      {
+       "id": "bl-maxime-germain",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:23:54.2"
+      }
+     ]
+    },
+    {
+     "rank": 8,
+     "nation": "UKR",
+     "athleteIds": [
+      "bl-dmytro-pidruchnyi",
+      "bl-taras-lesiuk",
+      "bl-bohdan-borkovskyi",
+      "bl-vitalii-mandzyn"
+     ],
+     "time": "+2:41.2",
+     "penalties": 2,
+     "misses": 9,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-dmytro-pidruchnyi",
+       "pen": 0,
+       "spare": 1,
+       "split": "20:22.5"
+      },
+      {
+       "id": "bl-taras-lesiuk",
+       "pen": 0,
+       "spare": 3,
+       "split": "41:53.1"
+      },
+      {
+       "id": "bl-bohdan-borkovskyi",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:02:39.5"
+      },
+      {
+       "id": "bl-vitalii-mandzyn",
+       "pen": 2,
+       "spare": 3,
+       "split": "1:23:58.8"
+      }
+     ]
+    },
+    {
+     "rank": 9,
+     "nation": "SUI",
+     "athleteIds": [
+      "bl-james-pacal",
+      "bl-niklas-hartweg",
+      "bl-sebastian-stalder",
+      "bl-joscha-burkhalter"
+     ],
+     "time": "+2:42.3",
+     "penalties": 2,
+     "misses": 6,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-james-pacal",
+       "pen": 0,
+       "spare": 0,
+       "split": "20:58.5"
+      },
+      {
+       "id": "bl-niklas-hartweg",
+       "pen": 2,
+       "spare": 3,
+       "split": "42:50.7"
+      },
+      {
+       "id": "bl-sebastian-stalder",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:03:40.2"
+      },
+      {
+       "id": "bl-joscha-burkhalter",
+       "pen": 0,
+       "spare": 0,
+       "split": "1:23:59.9"
+      }
+     ]
+    },
+    {
+     "rank": 10,
+     "nation": "AUT",
+     "athleteIds": [
+      "bl-dominic-unterweger",
+      "bl-magnus-oberhauser",
+      "bl-fredrik-muehlbacher",
+      "bl-lukas-haslinger"
+     ],
+     "time": "+2:42.5",
+     "penalties": 2,
+     "misses": 6,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-dominic-unterweger",
+       "pen": 0,
+       "spare": 3,
+       "split": "20:47.0"
+      },
+      {
+       "id": "bl-magnus-oberhauser",
+       "pen": 0,
+       "spare": 0,
+       "split": "41:52.2"
+      },
+      {
+       "id": "bl-fredrik-muehlbacher",
+       "pen": 2,
+       "spare": 3,
+       "split": "1:03:39.5"
+      },
+      {
+       "id": "bl-lukas-haslinger",
+       "pen": 0,
+       "spare": 0,
+       "split": "1:24:00.1"
+      }
+     ]
+    },
+    {
+     "rank": 11,
+     "nation": "EST",
+     "athleteIds": [
+      "bl-rene-zahkna",
+      "bl-kristo-siimer",
+      "bl-mark-markos-kehva",
+      "bl-mehis-udam"
+     ],
+     "time": "+2:53.1",
+     "penalties": 1,
+     "misses": 8,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-rene-zahkna",
+       "pen": 0,
+       "spare": 1,
+       "split": "20:34.9"
+      },
+      {
+       "id": "bl-kristo-siimer",
+       "pen": 0,
+       "spare": 2,
+       "split": "41:54.4"
+      },
+      {
+       "id": "bl-mark-markos-kehva",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:02:24.7"
+      },
+      {
+       "id": "bl-mehis-udam",
+       "pen": 1,
+       "spare": 4,
+       "split": "1:24:10.7"
+      }
+     ]
+    },
+    {
+     "rank": 12,
+     "nation": "FIN",
+     "athleteIds": [
+      "bl-tuomas-harjula",
+      "bl-olli-hiidensalo",
+      "bl-tero-seppala",
+      "bl-otto-invenius"
+     ],
+     "time": "+2:55.2",
+     "penalties": 0,
+     "misses": 6,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-tuomas-harjula",
+       "pen": 0,
+       "spare": 2,
+       "split": "21:37.4"
+      },
+      {
+       "id": "bl-olli-hiidensalo",
+       "pen": 0,
+       "spare": 0,
+       "split": "42:48.9"
+      },
+      {
+       "id": "bl-tero-seppala",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:03:33.9"
+      },
+      {
+       "id": "bl-otto-invenius",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:24:12.8"
+      }
+     ]
+    },
+    {
+     "rank": 13,
+     "nation": "BEL",
+     "athleteIds": [
+      "bl-thierry-langer",
+      "bl-florent-claude",
+      "bl-marek-mackels",
+      "bl-sam-parmantier"
+     ],
+     "time": "+3:37.1",
+     "penalties": 0,
+     "misses": 7,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-thierry-langer",
+       "pen": 0,
+       "spare": 3,
+       "split": "21:02.5"
+      },
+      {
+       "id": "bl-florent-claude",
+       "pen": 0,
+       "spare": 1,
+       "split": "41:54.0"
+      },
+      {
+       "id": "bl-marek-mackels",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:02:50.0"
+      },
+      {
+       "id": "bl-sam-parmantier",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:24:54.7"
+      }
+     ]
+    },
+    {
+     "rank": 14,
+     "nation": "SLO",
+     "athleteIds": [
+      "bl-miha-dovzan",
+      "bl-jakov-fak",
+      "bl-lovro-planko",
+      "bl-ruj-groselj-simic"
+     ],
+     "time": "+3:45.3",
+     "penalties": 0,
+     "misses": 5,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-miha-dovzan",
+       "pen": 0,
+       "spare": 0,
+       "split": "20:51.6"
+      },
+      {
+       "id": "bl-jakov-fak",
+       "pen": 0,
+       "spare": 3,
+       "split": "41:50.5"
+      },
+      {
+       "id": "bl-lovro-planko",
+       "pen": 0,
+       "spare": 0,
+       "split": "1:02:54.8"
+      },
+      {
+       "id": "bl-ruj-groselj-simic",
+       "pen": 0,
+       "spare": 2,
+       "split": "1:25:02.9"
+      }
+     ]
+    },
+    {
+     "rank": 15,
+     "nation": "POL",
+     "athleteIds": [
+      "bl-konrad-badacz",
+      "bl-jan-gunka",
+      "bl-grzegorz-galica",
+      "bl-fabian-suchodolski"
+     ],
+     "time": "+4:10.0",
+     "penalties": 3,
+     "misses": 10,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-konrad-badacz",
+       "pen": 0,
+       "spare": 2,
+       "split": "20:40.2"
+      },
+      {
+       "id": "bl-jan-gunka",
+       "pen": 0,
+       "spare": 1,
+       "split": "41:09.4"
+      },
+      {
+       "id": "bl-grzegorz-galica",
+       "pen": 1,
+       "spare": 4,
+       "split": "1:02:24.2"
+      },
+      {
+       "id": "bl-fabian-suchodolski",
+       "pen": 2,
+       "spare": 3,
+       "split": "1:25:27.6"
+      }
+     ]
+    },
+    {
+     "rank": 16,
+     "nation": "LAT",
+     "athleteIds": [
+      "bl-renars-birkentals",
+      "bl-andrejs-rastorgujevs",
+      "bl-aleksandrs-patrijuks",
+      "bl-matiss-meirans"
+     ],
+     "time": "+5:59.8",
+     "penalties": 0,
+     "misses": 10,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-renars-birkentals",
+       "pen": 0,
+       "spare": 1,
+       "split": "20:35.1"
+      },
+      {
+       "id": "bl-andrejs-rastorgujevs",
+       "pen": 0,
+       "spare": 4,
+       "split": "42:33.7"
+      },
+      {
+       "id": "bl-aleksandrs-patrijuks",
+       "pen": 0,
+       "spare": 4,
+       "split": "1:04:54.1"
+      },
+      {
+       "id": "bl-matiss-meirans",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:27:17.4"
+      }
+     ]
+    },
+    {
+     "rank": 17,
+     "nation": "SVK",
+     "athleteIds": [
+      "bl-jakub-borgula",
+      "bl-martin-matko",
+      "bl-markus-sklenarik",
+      "bl-simon-adamov"
+     ],
+     "time": "+6:43.5",
+     "penalties": 0,
+     "misses": 10,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-jakub-borgula",
+       "pen": 0,
+       "spare": 3,
+       "split": "21:33.7"
+      },
+      {
+       "id": "bl-martin-matko",
+       "pen": 0,
+       "spare": 3,
+       "split": "43:30.0"
+      },
+      {
+       "id": "bl-markus-sklenarik",
+       "pen": 0,
+       "spare": 1,
+       "split": "1:06:12.0"
+      },
+      {
+       "id": "bl-simon-adamov",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:28:01.1"
+      }
+     ]
+    },
+    {
+     "rank": 18,
+     "nation": "ROU",
+     "athleteIds": [
+      "bl-dmitrii-shamaev",
+      "bl-george-coltea",
+      "bl-cornel-puchianu",
+      "bl-dragos-barbieru"
+     ],
+     "time": "+7:23.8",
+     "penalties": 1,
+     "misses": 11,
+     "status": "OK",
+     "legs": [
+      {
+       "id": "bl-dmitrii-shamaev",
+       "pen": 0,
+       "spare": 1,
+       "split": "20:54.8"
+      },
+      {
+       "id": "bl-george-coltea",
+       "pen": 0,
+       "spare": 3,
+       "split": "42:32.8"
+      },
+      {
+       "id": "bl-cornel-puchianu",
+       "pen": 0,
+       "spare": 3,
+       "split": "1:04:37.4"
+      },
+      {
+       "id": "bl-dragos-barbieru",
+       "pen": 1,
+       "spare": 4,
+       "split": "1:28:41.4"
+      }
+     ]
+    },
+    {
+     "rank": null,
+     "nation": "BUL",
+     "athleteIds": [
+      "bl-konstantin-vasilev",
+      "bl-blagoy-todev",
+      "bl-vladimir-iliev",
+      "bl-georgi-dzhorgov"
+     ],
+     "time": "",
+     "penalties": null,
+     "misses": null,
+     "status": "LAP"
+    },
+    {
+     "rank": null,
+     "nation": "LTU",
+     "athleteIds": [
+      "bl-maksim-fomin",
+      "bl-nikita-cigak",
+      "bl-jokubas-mackine",
+      "bl-darius-dinda"
+     ],
+     "time": "",
+     "penalties": null,
+     "misses": null,
+     "status": "LAP"
+    },
+    {
+     "rank": null,
+     "nation": "KAZ",
+     "athleteIds": [
+      "bl-vadim-kurales",
+      "bl-asset-dyussenov",
+      "bl-nikita-akimov",
+      "bl-kirill-bauer"
+     ],
+     "time": "",
+     "penalties": null,
+     "misses": null,
+     "status": "LAP"
+    }
+   ],
+   "source": "ibu",
+   "provider": "biathlonlive.com",
+   "official": false,
+   "ibuStatus": ""
   }
  },
  "prevRanking": {
