@@ -1,5 +1,5 @@
 import { esc, fmtDate, fmtDateTime, fmtM, fmtPts, round1 } from '../core/utils.js';
-import { NATIONS, STATUSES } from '../core/defaults.js';
+import { FORMATS, NATIONS, STATUSES } from '../core/defaults.js';
 import { icon, hostLabel, raceTitle, raceWhere, flag, empty, demoBadge, athleteName, teamName, avatar, userAvatar, rankBadge, stageTitle, stageKind, picto, foldBtn } from '../ui.js';
 import { analyze, athletePoints, isRelay, relayMembers } from '../core/scoring.js';
 import { RESULT_REACTIONS } from '../core/store.js';
@@ -170,6 +170,9 @@ function athleteLines(L, race, pts, id, ownedV) {
   const p = pts[id];
   if (!p) return [{ l: 'N\'a pas couru', v: 0 }];
   const lines = (p.lines || []).map(x => ({ l: x.l, v: x.v }));
+  // Coefficient du format (relais × 0,6…) : montré comme une ligne, pour que le détail retombe sur le total affiché
+  const k = round1((Number(p.total) || 0) - lines.reduce((t, x) => t + (Number(x.v) || 0), 0));
+  if (k && p.coef && p.coef !== 1) lines.push({ l: `${FORMATS[race.format]?.label || 'Format'} : coefficient × ${fmtPts(p.coef)}`, v: k });
   const extra = round1(ownedV - (Number(p.total) || 0));
   if (extra) lines.push({ l: ownedV === 0 ? 'Équipe incomplète' : 'Bonus (stage winner, étape, Mondiaux)', v: extra });
   return lines;
