@@ -27,6 +27,16 @@ const SITE = 'https://biathlon.live';
 // Au changement de saison, le fichier de la saison finie est d'abord rangé dans data/ibu/archive/<saison>.json.
 const SEASON = process.env.BL_SEASON || seasonShort(seasonAt(Date.now()));
 const PREV_SEASON = SEASON.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${+a - 1}-${String(+b - 1).padStart(2, '0')}`);
+// Changements de programme annoncés par l'IBU que le calendrier de biathlon.live n'a pas repris : [heure du site, heure réelle].
+// La correction ne s'applique que tant que le site affiche l'ancienne heure ; s'il se met à jour, c'est lui qui fait foi.
+// Pokljuka, chutes de neige : relais avancés au samedi 2 janvier, sprints repoussés au dimanche 3 (communiqué IBU).
+const RESCHEDULED = {
+  '2026-27-world-cup-pokljuka-mens-4x7-5km-relay': ['2027-01-03T11:35+01:00', '2027-01-02T11:25+01:00'],
+  '2026-27-world-cup-pokljuka-womens-4x6km-relay': ['2027-01-03T14:15+01:00', '2027-01-02T14:10+01:00'],
+  '2026-27-world-cup-pokljuka-mens-10km-sprint': ['2027-01-02T11:25+01:00', '2027-01-03T11:35+01:00'],
+  '2026-27-world-cup-pokljuka-womens-7-5km-sprint': ['2027-01-02T14:10+01:00', '2027-01-03T14:15+01:00'],
+};
+const realStart = (raceId, start) => { const [from, to] = RESCHEDULED[raceId] || []; return from && start === Date.parse(from) ? Date.parse(to) : start; };
 const DRY = process.argv.includes('--dry-run');
 const FULL = process.argv.includes('--full'); // relit tout, sans cache
 const UA = 'fantasy-biathlon-sync/1.0 (ligue privée, usage non commercial; 1 requête/s)';
@@ -295,7 +305,7 @@ async function main() {
     for (const r of info.races) {
       const format = raceFormat(r.title), gender = raceGender(r.title, format);
       if (!format || !gender) continue;
-      races[`${ev.id}-${r.slug}`] = { stageId: ev.id, format, gender, start: r.start, status: 'scheduled', label: r.title, slug: r.slug, source: 'ibu', provider: 'biathlon.live' };
+      races[`${ev.id}-${r.slug}`] = { stageId: ev.id, format, gender, start: realStart(`${ev.id}-${r.slug}`, r.start), status: 'scheduled', label: r.title, slug: r.slug, source: 'ibu', provider: 'biathlon.live' };
     }
   }
   log(`${Object.keys(races).length} course(s) au calendrier`);
