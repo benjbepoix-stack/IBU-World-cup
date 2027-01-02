@@ -4,7 +4,7 @@
   "provider": "biathlon.live",
   "source": "Résultats officiels IBU, via biathlon.live",
   "season": "2026-27",
-  "generatedAt": "2026-12-14T22:14:43.924Z"
+  "generatedAt": "2027-01-02T12:42:45.000Z"
  },
  "athletes": {
   "bl-campbell-wright": {
@@ -4848,7 +4848,7 @@
    "stageId": "2026-27-world-cup-pokljuka",
    "format": "sprint",
    "gender": "M",
-   "start": 1798885500000,
+   "start": 1798972500000,
    "status": "scheduled",
    "label": "Men's 10 km Sprint",
    "slug": "mens-10km-sprint",
@@ -4859,7 +4859,7 @@
    "stageId": "2026-27-world-cup-pokljuka",
    "format": "sprint",
    "gender": "F",
-   "start": 1798895400000,
+   "start": 1798982100000,
    "status": "scheduled",
    "label": "Women's 7.5 km Sprint",
    "slug": "womens-7-5km-sprint",
@@ -4870,7 +4870,7 @@
    "stageId": "2026-27-world-cup-pokljuka",
    "format": "relay",
    "gender": "M",
-   "start": 1798972500000,
+   "start": 1798885500000,
    "status": "scheduled",
    "label": "Men's 4x7.5 km Relay",
    "slug": "mens-4x7-5km-relay",
@@ -4881,7 +4881,7 @@
    "stageId": "2026-27-world-cup-pokljuka",
    "format": "relay",
    "gender": "F",
-   "start": 1798982100000,
+   "start": 1798895400000,
    "status": "scheduled",
    "label": "Women's 4x6 km Relay",
    "slug": "womens-4x6km-relay",
